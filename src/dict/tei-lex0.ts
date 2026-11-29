@@ -1124,6 +1124,13 @@ export class Lex0Reader {
     for (let i = s; i < end; i++) out.push(this.sortedKeys[i]);
     return out;
   }
+
+  /** 全部詞頭（排序快照，TOC 索引用）。 */
+  listKeys(): string[] {
+    this.ensureIndex();
+    if (!this.sortedKeys) this.sortedKeys = Array.from(this.index.keys()).sort();
+    return this.sortedKeys;
+  }
 }
 
 /** 剝掉頂層 entry 的開閉標籤（頂層 article 渲染用——自身不再包 subentry 殼）。

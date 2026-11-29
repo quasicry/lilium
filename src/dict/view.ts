@@ -1091,6 +1091,7 @@ export class LiDictView extends ItemView {
           }
         });
         const actions = card.createDiv({ cls: 'li-actions' });
+        this.addCbetaTocBtn(actions, hit);
         const copyBtn = actions.createEl('button', { cls: 'li-mini-btn li-bm-plain-btn', text: this.plugin.T('dict.copy') });
         copyBtn.addEventListener('click', () => {
           const api = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
@@ -1209,6 +1210,7 @@ export class LiDictView extends ItemView {
           flatQueue.push({ frame, hit });
         }
         const actions = card.createDiv({ cls: 'li-actions' });
+        this.addCbetaTocBtn(actions, hit);
         const copyBtn = actions.createEl('button', { cls: 'li-mini-btn li-bm-plain-btn', text: this.plugin.T('dict.copy') });
         copyBtn.addEventListener('click', () => {
           const api = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
@@ -1553,6 +1555,22 @@ export class LiDictView extends ItemView {
       liNotice(this.plugin.T('dict.audio.missing', { word: keyText }));
       btn.classList.remove('is-active');
     }
+  }
+
+  /** CBETA 經文 TOC 行動列按鈕（Lex0Dict 且具 ¶/· 分層結構才掛）。 */
+  private addCbetaTocBtn(actions: HTMLElement, hit: LookupHit & { dictId: string }): void {
+    const dict = this.plugin.service.get(hit.dictId);
+    const toc = dict?.cbetaToc?.();
+    if (!toc) return;
+    const btn = actions.createEl('button', {
+      cls: 'li-mini-btn li-cbeta-toc-btn',
+      text: 'TOC',
+      attr: { 'aria-label': `經文目錄（${dict?.meta.name ?? ''}）`, title: '經文目錄' },
+    });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation(); // 不觸發 headRow 折疊
+      new CbetaTocModal(this.plugin.app, toc, (w) => this.doLookup(w), hit.keyText).open();
+    });
   }
 
   private fillFrame(frame: HTMLIFrameElement, html: string, keyText: string, dictId?: string): void {
@@ -2583,6 +2601,67 @@ class TocModal extends Modal {
       const next = nav.createEl('button', { cls: 'li-mini-btn', text: '→' });
       next.disabled = this.page >= pages.length - 1;
       next.addEventListener('click', () => { if (this.page < pages.length - 1) { this.page += 1; this.render(); } });
+    }
+  }
+}
+
+/** CBETA 經文 TOC 彈窗：三層導航（經名下拉 → 卷/段/偈頌分頁 → 詞條網格）。
+ *  詞條點擊 → onLookup（關閉彈窗後 doLookup 跳轉）。 */
+export class CbetaTocModal extends Modal {
+  private sutraIdx = 0;
+  private level: 'fascicles' | 'sections' | 'verses' = 'fascicles';
+  constructor(app: App, private toc: { sutras: string[]; bySutra: Map<string, { fascicles: string[]; sections: string[]; verses: string[] }> },
+    private onLookup: (word: string) => void, private initialWord?: string) {
+    super(app);
+    // 初始定位：從當前查詢詞反解所屬經名（詞頭帶 ¶/· 前綴）。
+    if (initialWord) {
+      const name = initialWord.split('¶')[0].split('·')[0];
+      const idx = toc.sutras.indexOf(name);
+      if (idx >= 0) this.sutraIdx = idx;
+    }
+  }
+  onOpen(): void {
+    this.contentEl.addClass('li-toc-modal li-cbeta-toc');
+    this.titleEl.setText('CBETA 經文目錄');
+    this.render();
+  }
+  private render(): void {
+    const c = this.contentEl;
+    c.empty();
+    const sutra = this.toc.sutras[this.sutraIdx] || '';
+    const bucket = this.toc.bySutra.get(sutra) || { fascicles: [], sections: [], verses: [] };
+    // 頂列：經名下拉
+    const bar = c.createDiv({ cls: 'li-toc-bar' });
+    const sel = bar.createEl('select', { cls: 'li-input li-toc-page-sel' });
+    this.toc.sutras.forEach((s, i) => sel.createEl('option', { value: String(i), text: s }));
+    sel.value = String(this.sutraIdx);
+    sel.addEventListener('change', () => { this.sutraIdx = parseInt(sel.value, 10) || 0; this.render(); });
+    bar.createSpan({ cls: 'li-toc-count', text: `${this.toc.sutras.length} 經` });
+    // 層級切換（有內容的層級才顯示）
+    const levels: Array<{ key: 'fascicles' | 'sections' | 'verses'; label: string }> = [
+      { key: 'fascicles', label: '卷' },
+      { key: 'sections', label: '段' },
+      { key: 'verses', label: '偈頌' },
+    ];
+    const lvRow = c.createDiv({ cls: 'li-toc-bar' });
+    for (const lv of levels) {
+      const words = bucket[lv.key];
+      if (!words.length) continue;
+      const b = lvRow.createEl('button', {
+        cls: 'li-mini-btn li-cbeta-toc-lv' + (this.level === lv.key ? ' is-on' : ''),
+        text: `${lv.label}（${words.length}）`,
+      });
+      b.addEventListener('click', () => { this.level = lv.key; this.render(); });
+    }
+    // 詞條網格
+    const words = bucket[this.level];
+    const grid = c.createDiv({ cls: 'li-toc-grid' });
+    for (const w of words) {
+      const b = grid.createEl('button', { cls: 'li-toc-word', text: w });
+      b.addEventListener('click', () => { this.close(); this.onLookup(w); });
+    }
+    if (!words.length) {
+      c.createEl('p', { cls: 'li-none-hint', text: '此經無該層級詞條' });
     }
   }
 }

@@ -90,6 +90,8 @@ export interface LiDict {
    * 共用同一條降級鏈（精確 → 大小寫 → 去標點 → 前綴），而不是各自為政。
    */
   headwords?(): HeadwordSource;
+  /** CBETA 經文 TOC 索引（僅 Lex0Dict 實作；非 CBETA 結構回 null）。 */
+  cbetaToc?(): { sutras: string[]; bySutra: Map<string, { fascicles: string[]; sections: string[]; verses: string[] }> } | null;
 }
 
 let idCounter = 0;
@@ -652,6 +654,29 @@ export class Lex0Dict implements LiDict {
 
   prefix(word: string, limit = 15): string[] {
     return this.reader.prefix(word, limit);
+  }
+
+  /** CBETA 經文轉辭典的 TOC 索引（層級：經名/卷/段/偈頌）。
+   *  詞頭語法「經名·卷N」「經名¶卷N§M」「經名¶偈頌§M」（cbeta2lex0 慣例）；
+   *  非 CBETA 結構（無 ¶/· 分層特徵）回 null＝行動列不顯示 TOC 按鈕。 */
+  cbetaToc(): { sutras: string[]; bySutra: Map<string, { fascicles: string[]; sections: string[]; verses: string[] }> } | null {
+    const keys = this.reader.listKeys();
+    if (!keys.length || !keys.some((k) => /[¶·]/.test(k))) return null;
+    const sutras: string[] = [];
+    const bySutra = new Map<string, { fascicles: string[]; sections: string[]; verses: string[] }>();
+    for (const k of keys) {
+      const fasc = k.match(/^(.+?)·(卷\d+)$/);
+      const name = fasc ? fasc[1] : k.split('¶')[0];
+      if (!bySutra.has(name)) {
+        bySutra.set(name, { fascicles: [], sections: [], verses: [] });
+        sutras.push(name);
+      }
+      const bucket = bySutra.get(name)!;
+      if (fasc) bucket.fascicles.push(k);
+      else if (/¶偈頌§/.test(k)) bucket.verses.push(k);
+      else if (/¶/.test(k)) bucket.sections.push(k);
+    }
+    return { sutras, bySutra };
   }
 
   searchable(): SearchableDict {
