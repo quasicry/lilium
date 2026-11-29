@@ -102,7 +102,7 @@ export function parseSutra(xml: string): { title: string; juanNo: string; charDe
 
 /** 組單一 Lex-0 條目。 */
 function entry(orth: string, def: string): string {
-  return `<entry><form><orth>${escXml(orth)}</orth></form><sense><def>${def}</def></sense></entry>`;
+  return `<entry><form type="lemma"><orth>${escXml(orth)}</orth></form><sense><def>${def}</def></sense></entry>`;
 }
 
 /**

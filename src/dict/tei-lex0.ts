@@ -1016,9 +1016,13 @@ export class Lex0Reader {
       const hw = renderer.renderHeadword(entryXml);
       renderer.entryHw = textOf(hw) || renderer.entryHw; // TEI 10.4：oRef/pRef 佔位用
       const body = renderer.renderTopGrams(entryXml);
-      renderer.renderBody(entryXml, 0, '');
+      // 頂層 entry 自身不進 renderBody（會被 case 'entry' 再包一層 subentry 殼＋
+      // subentry-hw＝詞頭重複顯示兩處）；剝掉頂層開閉標籤只渲染內容。
+      // 嵌套 entry（homonymic/related）不受影響——它們由 case 'entry' 分支處理。
+      const bodyXml = stripOuterEntryTag(entryXml);
+      renderer.renderBody(bodyXml, 0, '');
       let html = renderer.result();
-      if (!html.trim()) return null;
+      if (!html.trim() && !hw.trim()) return null; // 純 lemma form（體全在 headword 內）仍建條
       html =
         `<div class="li-lex0-entry"${entryLang ? ` data-lang="${esc(entryLang)}"` : ''}>` +
         `<div class="li-lex0-hw-line">${hw}${body ? ' ' + body : ''}</div>` +
@@ -1120,6 +1124,16 @@ export class Lex0Reader {
     for (let i = s; i < end; i++) out.push(this.sortedKeys[i]);
     return out;
   }
+}
+
+/** 剝掉頂層 entry 的開閉標籤（頂層 article 渲染用——自身不再包 subentry 殼）。
+ *  entryFree 塊（無 </entry> 閉）或未閉合 entry：回傳原樣（保留舊容錯行為）。 */
+function stripOuterEntryTag(entryXml: string): string {
+  const openTag = entryXml.match(/<entry\b[^>]*>/)?.[0] || '';
+  if (!openTag) return entryXml;
+  const close = entryXml.lastIndexOf('</entry>');
+  if (close < openTag.length) return entryXml;
+  return entryXml.slice(openTag.length, close);
 }
 
 /** 剝掉嵌套 <entry>…</entry>（供頂層 form 提取）。

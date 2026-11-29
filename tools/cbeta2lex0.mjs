@@ -88,18 +88,18 @@ export function toLex0(parsed, levels = [1, 2, 3]) {
 
   if (levels.includes(1)) {
     const text = segments.map((s) => cleanSegment(s.xml)).filter(Boolean).join('\n');
-    if (text) entries.push(`<entry><form><orth>${esc(title)}·卷${juanNo}</orth></form><sense><def>${text}</def></sense></entry>`);
+    if (text) entries.push(`<entry><form type="lemma"><orth>${esc(title)}·卷${juanNo}</orth></form><sense><def>${text}</def></sense></entry>`);
   }
   if (levels.includes(2)) {
     segments.forEach((s, i) => {
       const text = cleanSegment(s.xml);
-      if (text) entries.push(`<entry><form><orth>${esc(title)}¶卷${juanNo}§${i + 1}</orth></form><sense><def>${text}</def></sense></entry>`);
+      if (text) entries.push(`<entry><form type="lemma"><orth>${esc(title)}¶卷${juanNo}§${i + 1}</orth></form><sense><def>${text}</def></sense></entry>`);
     });
   }
   if (levels.includes(3)) {
     lgs.forEach((lg, i) => {
       const text = cleanSegment(lg.xml);
-      if (text) entries.push(`<entry><form><orth>${esc(title)}¶偈頌§${i + 1}</orth></form><sense><def>${text}</def></sense></entry>`);
+      if (text) entries.push(`<entry><form type="lemma"><orth>${esc(title)}¶偈頌§${i + 1}</orth></form><sense><def>${text}</def></sense></entry>`);
     });
   }
 
