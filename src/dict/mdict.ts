@@ -15,6 +15,7 @@
 
 import { decompressSync as zlibInflate } from 'fflate';
 import { lzo1x } from './lzo1x';
+import { xxh64, salsa20Xor } from './mdx-crypto';
 import { ripemd128 } from './ripemd128';
 import { readBE } from './util';
 import { SortedKeyIndex } from './sorted-index';
@@ -80,6 +81,11 @@ export class MdictReader {
   readonly keyCaseSensitive: boolean;
   /** header StripKey：false＝不剝首尾空格/標點（P2-1） */
   readonly stripKey: boolean;
+  /** MDX v3 加密派生 key（header UUID 前後半各 xxh64，BE 拼接 16B）；null＝未啟用 */
+  private encryptedKey: Uint8Array | null = null;
+  /** MDX 內嵌 StyleSheet：style 編號 → [begin, end]（header 三行一組） */
+  private styleSheet: Map<string, [string, string]> | null = null;
+  private styleSheetRe: RegExp | null = null;
   entries: MdictEntry[] = [];
 
   private buf: Uint8Array;
@@ -123,9 +129,14 @@ export class MdictReader {
 
     const enc = (this.header.Encoding || 'utf-8').trim();
     if (this.isMdd || /utf-?16/i.test(enc)) this.encoding = UTF16LE;
-    else if (/^(gbk|gb2312)$/i.test(enc)) this.encoding = 'gb18030';
+    // mdict-utils writer.py:106 會產 Encoding="GB18030"（無連字號）——漏匹配會被當 UTF-8 全篇亂碼
+    else if (/^(gbk|gb2312|gb18030)$/i.test(enc)) this.encoding = 'gb18030';
     else if (/^big5$/i.test(enc)) this.encoding = 'big5';
+    else if (/^(shift[-_]?jis|euc-?(kr|jp))$/i.test(enc)) this.encoding = enc.toLowerCase().replace(/_/g, '-');
     else this.encoding = 'utf-8';
+    if (this.encoding === 'utf-8' && !/^utf-?8$/i.test(enc)) {
+      console.warn(`[lilium] MDict: unknown Encoding "${enc}" — falling back to utf-8`);
+    }
     try {
       this.decoder = new TextDecoder(this.encoding);
     } catch {
@@ -141,6 +152,18 @@ export class MdictReader {
     // 僅明確宣告 true/yes/1 才啟用大小寫區分。
     this.keyCaseSensitive = /^(true|yes|1)$/i.test((this.header.KeyCaseSensitive || '').trim());
     this.stripKey = !/^(false|no|0)$/i.test((this.header.StripKey || '').trim());
+
+    // MDX 內嵌 StyleSheet 解析（header 三行一組：編號/begin/end）
+    const ssRaw = this.header.StyleSheet;
+    if (ssRaw) {
+      const lines = ssRaw.split(/\r\n|\r|\n/);
+      const ss = new Map<string, [string, string]>();
+      for (let i = 0; i + 2 < lines.length; i += 3) ss.set(lines[i], [lines[i + 1], lines[i + 2]]);
+      if (ss.size > 0) {
+        this.styleSheet = ss;
+        this.styleSheetRe = new RegExp('`(\\d+)`', 'g');
+      }
+    }
 
     this.parse();
   }
@@ -195,11 +218,12 @@ export class MdictReader {
 
     let data = block.subarray(8);
     if (encMethod !== 0) {
-      const key = ripemd128(block.subarray(4, 8));
+      // v3：有派生 key 時用它；v2 舊式＝ripemd128(BE adler32 欄)
+      const key = this.encryptedKey ?? ripemd128(block.subarray(4, 8));
       if (encMethod === 1) {
         data = concat(fastDecrypt(data.subarray(0, encSize), key), data.subarray(encSize));
       } else if (encMethod === 2) {
-        data = concat(fastDecrypt(data.subarray(0, encSize), key), data.subarray(encSize));
+        data = concat(salsa20Xor(data.subarray(0, encSize), key), data.subarray(encSize));
       } else {
         throw new Error(`MDict: unsupported per-block encryption ${encMethod}`);
       }
@@ -218,20 +242,41 @@ export class MdictReader {
   }
 
   private parse(): void {
+    // MDX v3.0 加密：header UUID 派生 per-file key（mdict-utils readmdict.py 語義）
+    if (this.version >= 3.0) {
+      const uuidRaw = this.header.UUID;
+      if (uuidRaw) {
+        const uuid = new TextEncoder().encode(uuidRaw.trim());
+        const mid = (uuid.length + 1) >> 1;
+        this.encryptedKey = concat(xxh64(uuid.slice(0, mid)), xxh64(uuid.slice(mid)));
+      } else if (this.encrypt) {
+        throw new Error('MDict: v3.0 encrypted dictionary requires a UUID header — not supported');
+      }
+    }
+
     const dv = new DataView(this.buf.buffer, this.buf.byteOffset, this.buf.byteLength);
     const headerLen = dv.getUint32(0);
     let pos = 4 + headerLen + 4; // skip header len + header + adler32
 
     // ---- key header ----
-    pos += this.numWidth;
-    readBE(this.buf, pos, this.numWidth); // numEntriesTotal
-    pos += this.numWidth;
-    if (this.version >= 2.0) pos += this.numWidth; // key info decompressed size
-    const keyInfoCompSize = readBE(this.buf, pos, this.numWidth);
-    pos += this.numWidth;
-    const keyBlocksTotalSize = readBE(this.buf, pos, this.numWidth);
-    pos += this.numWidth;
-    if (this.version >= 2.0) pos += 4; // adler32
+    // v3 加密（Encrypted 含 1 且有派生 key）：前導數字區整塊 Salsa20 解密後再讀（mdict-utils _read_keys 語義）
+    const khNums = this.numWidth >= 8 ? 5 : 4;
+    let khBuf: Uint8Array = this.buf.subarray(pos, pos + khNums * this.numWidth);
+    if (this.encrypt & 0x01 && this.encryptedKey) {
+      khBuf = salsa20Xor(khBuf, this.encryptedKey);
+    }
+    readBE(khBuf, 0, this.numWidth); // numKeyBlocks
+    const numEntriesTotal = readBE(khBuf, this.numWidth, this.numWidth);
+    let khOff = this.numWidth * 2;
+    if (this.version >= 2.0) khOff += this.numWidth; // key info decompressed size
+    const keyInfoCompSize = readBE(khBuf, khOff, this.numWidth);
+    khOff += this.numWidth;
+    const keyBlocksTotalSize = readBE(khBuf, khOff, this.numWidth);
+    const keyHeaderEnd = pos + khNums * this.numWidth + (this.version >= 2.0 ? 4 : 0);
+    // 記錄供 adler 校驗／後續使用
+    void numEntriesTotal;
+    void keyBlocksTotalSize;
+    pos = keyHeaderEnd;
 
     // ---- key block info ----
     let keyInfo = this.buf.subarray(pos, pos + keyInfoCompSize);
@@ -578,7 +623,37 @@ export class MdictReader {
       }
       return '';
     }
-    return text;
+    return this.expandStyleSheet(this.stripTrailingNul(text));
+  }
+
+  private stripTrailingNul(text: string): string {
+    // eslint-disable-next-line no-control-regex -- \x00 剝除屬詞典解析必需（無嵌套量詞，無 ReDoS）
+    return text.replace(/\x00+$/, '');
+  }
+
+  /**
+   * MDX 內嵌 StyleSheet：header「StyleSheet」欄三行一組（style 編號/begin/end），
+   * 正文 Compact 標記 `N` 展開為 begin+片段+end（readmdict._substitute_stylesheet 語義：
+   * 標記後的整段內容包進該樣式；片段以換行收尾時 close tag 補在換行前，避免標籤跨行）。
+   * 無 StyleSheet 時原樣返回。
+   */
+  private expandStyleSheet(text: string): string {
+    if (!this.styleSheet || !this.styleSheet.size || !this.styleSheetRe) return text;
+    const parts = text.split(/`\d+`/);
+    const tags = text.match(/`\d+`/g);
+    if (!tags || !tags.length) return text;
+    let out = parts[0];
+    for (let j = 0; j < tags.length; j++) {
+      const style = this.styleSheet.get(tags[j].slice(1, -1));
+      const seg = parts[j + 1] ?? '';
+      if (!style) {
+        out += tags[j] + seg; // 未定義編號原樣保留
+        continue;
+      }
+      if (seg.endsWith('\n')) out += style[0] + seg.slice(0, -1) + style[1] + '\n';
+      else out += style[0] + seg + style[1];
+    }
+    return out;
   }
 
   private lookupEntryExact(word: string): MdictEntry | null {

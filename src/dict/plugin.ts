@@ -919,7 +919,7 @@ export class DictFeature {
       for (const files of bucket.resSub.values()) for (const x of files) {
         const lower = x.name.toLowerCase();
         if (!isMergeableCompanion(lower)) continue;
-        if (!entry.files.includes(x)) entry.files.push(x);
+        if (!entry.files.some((y) => y.path === x.path)) entry.files.push(x);
       }
       // 直接子檔案：同名配套（與該組任一辭典基名同名）或 .mdd 收進該組
       const bases = new Set(entry.files.filter((f) => !isMergeableCompanion(f.name.toLowerCase())).map((f) => dictBaseName(f.name).toLowerCase()));
@@ -927,7 +927,7 @@ export class DictFeature {
         const lower = f.name.toLowerCase();
         if (!isMergeableCompanion(lower)) continue;
         if (/\.(css|js|ttf|otf|woff2?|eot)$/i.test(lower) && !bases.has(dictBaseName(f.name).toLowerCase())) continue;
-        if (!entry.files.includes(f)) entry.files.push(f);
+        if (!entry.files.some((y) => y.path === f.path)) entry.files.push(f);
       }
     }
     return [...byFolder.values()]
@@ -1209,7 +1209,7 @@ export class DictFeature {
   ): Promise<void> {
     /* 磁盤緩存鍵提前（TEI 序列化緩存同用；原在 mdx 段宣告，TEI 段先用） */
     const folderKey0 = this.scanFolderKey(folder.path);
-    const mdxFiles = new Map<string, { mdx?: TFile; mdd?: TFile }>();
+    const mdxFiles = new Map<string, { mdx?: TFile; mdds: TFile[] }>();
     /** standalone css/js/fonts keyed by base name — attached to dict with same base */
     const companions = new Map<string, { css?: TFile; js: TFile[]; fonts: TFile[]; images?: TFile[] }>();
     const lex0Pending = new Map<string, LiDict>();
@@ -1232,10 +1232,11 @@ export class DictFeature {
       const lower = child.name.toLowerCase();
 
       if (lower.endsWith('.mdx') || lower.endsWith('.mdd')) {
-        const base = child.name.replace(/\.(mdx|mdd)$/i, '');
-        const entry = mdxFiles.get(base) || {};
+        // 序號 MDD（base.1.mdd / base.2.mdd…）歸併到主 base——同名多段資源合併
+        const base = child.name.replace(/\.(mdx|mdd)$/i, '').replace(/\.\d+$/i, '');
+        const entry = mdxFiles.get(base) || { mdds: [] };
         if (lower.endsWith('.mdx')) entry.mdx = child;
-        else entry.mdd = child;
+        else if (!entry.mdds.includes(child)) entry.mdds.push(child);
         mdxFiles.set(base, entry);
       } else if (this.settings.teiLexEnabled && (lower.endsWith('.lex0.xml') || lower.endsWith('.p5.xml') || lower.endsWith('.xml') || lower.endsWith('.tar.gz') || lower.endsWith('.tar.xz') || lower.endsWith('.tgz') || lower.endsWith('.zip'))) {
         // 模塊③：TEI Lex-0 掃描掛載——開關默認關；關閉時 .xml 完全忽略（原樣）。
@@ -1356,8 +1357,8 @@ export class DictFeature {
         /* 掃描緩存——mdx/mdd 檔案簽名（mtime+size）未變時直接復用
            上次解析的實例，免重複 readBinary＋解析＋keyIndex 構建。 */
         const mdxStat = files.mdx.stat;
-        const mddStat = files.mdd ? files.mdd.stat : null;
-        const sig = mdxStat ? `${mdxStat.mtime}:${mdxStat.size}` + (mddStat ? `|${mddStat.mtime}:${mddStat.size}` : '') : '';
+        const mddSig = files.mdds.map((f) => (f.stat ? `${f.stat.mtime}:${f.stat.size}` : 'na')).join(',');
+        const sig = mdxStat ? `${mdxStat.mtime}:${mdxStat.size}` + (mddSig ? `|${mddSig}` : '') : '';
         /* r59②：記憶體緩存鍵補資料夾成分——對齊磁盤鍵 mdx-<folderKey>-<base> 與 TEI 體例，
            同名 base 不同資料夾不再互相污染實例。 */
         const cached = sig && this.settings.scanCache ? this.scanCacheMap.get(`mdx-${folderKey}-${base}`) : undefined;
@@ -1397,10 +1398,16 @@ export class DictFeature {
             }
           } catch { /* 緩存檔不存在/損壞 → 走正常解析 */ }
         }
-        const mddData = files.mdd ? new Uint8Array(await this.plugin.app.vault.readBinary(files.mdd)) : undefined;
+        const mddDatas: Uint8Array[] = [];
+        let mddTotal = 0;
+        for (const f of files.mdds) {
+          const buf = new Uint8Array(await this.plugin.app.vault.readBinary(f));
+          mddDatas.push(buf);
+          mddTotal += buf.length;
+        }
         // 大辭典卡頓防範：mdd 龐大時提示（不阻斷；提取後 buffer 即釋放）
-        if (mddData && mddData.length > 300 * 1024 * 1024) {
-          liNotice(this.T('dict.scan.largeMdd', { name: base, mb: Math.round(mddData.length / 1048576) }), 8000);
+        if (mddTotal > 300 * 1024 * 1024) {
+          liNotice(this.T('dict.scan.largeMdd', { name: base, mb: Math.round(mddTotal / 1048576) }), 8000);
         }
         const dictId = `mdx-${base}`;
         // r59 ①：mdx 載入進度接入 Obsidian Notice（階段性提示，節流防刷屏）。
@@ -1410,7 +1417,7 @@ export class DictFeature {
         let progressNotice: Notice | null = null;
         const progressNoticeMs = 2000; // 節流：同階段至少隔 2s 才更新 Notice
         const result = await loadMdict(mdxData, files.mdx.name, {
-          mddData,
+          mddData: mddDatas.length ? mddDatas : undefined,
           assetWriter: this.settings.extractMddAssets ? this.assetWriter() : undefined,
           dictId,
           extractAssets: this.settings.extractMddAssets,

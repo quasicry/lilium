@@ -36,6 +36,9 @@ execFileSync(esbuild, [path.join(ROOT, "src", "dict", "mdict.ts"), "--bundle", "
 
 const { MdictReader } = await import(out);
 
+const cryptoOut = path.join(TMP, "mdx-crypto-link.mjs");
+execFileSync(esbuild, [path.join(ROOT, "src", "dict", "mdx-crypto.ts"), "--bundle", "--format=esm", "--platform=node", `--outfile=${cryptoOut}`], { stdio: "pipe" });
+
 // -------------------------------------------------- fixture 生成（v2.0 + zlib）
 
 /** BE 無號整數寫入（numWidth 字節；>4 字節用 BigInt）。 */
@@ -53,10 +56,10 @@ function blockPrefix() {
 }
 
 /** 生成最小 .mdx：entries = [{ head, html }]（別名條目 html 以 '@@@LINK=' 開頭）。 */
-function buildMdx(entries, extraHeader = "") {
+function buildMdx(entries, extraHeader = "", encLabel = "UTF-8") {
   // --- 詞條內容 → record blocks（單一 zlib 壓縮 record block 足夠）---
-  const texts = entries.map((e) => e.html);
-  const recordRaw = Buffer.concat(texts.map((t) => Buffer.from(t, "utf-8")));
+  const texts = entries.map((e) => e.bytes ?? Buffer.from(e.html, "utf-8"));
+  const recordRaw = Buffer.concat(texts);
   const recordBlock = Buffer.concat([blockPrefix(), zlib.deflateSync(recordRaw)]);
 
   // --- key block：u64 recordStart(BE) + key utf-8 + NUL ---
@@ -64,8 +67,8 @@ function buildMdx(entries, extraHeader = "") {
   let off = 0;
   entries.forEach((e) => {
     keyBlockParts.push(writeBE(off, 8));
-    keyBlockParts.push(Buffer.from(e.head, "utf-8"), Buffer.from([0]));
-    off += Buffer.byteLength(e.html, "utf-8");
+    keyBlockParts.push(e.headBytes ?? Buffer.from(e.head, "utf-8"), Buffer.from([0]));
+    off += (e.bytes ?? Buffer.from(e.html, "utf-8")).length;
   });
   const keyBlockRaw = Buffer.concat(keyBlockParts);
   const keyBlock = Buffer.concat([blockPrefix(), zlib.deflateSync(keyBlockRaw)]);
@@ -87,7 +90,7 @@ function buildMdx(entries, extraHeader = "") {
   // --- header（UTF-16LE XML）---
   const headerText = Buffer.from(
     `<Library Title="Test Dict" Description="minimal fixture" ` +
-    `Encoding="UTF-8" GeneratedByEngineVersion="2.0"${extraHeader}></Library>`,
+    `Encoding="${encLabel}" GeneratedByEngineVersion="2.0"${extraHeader}></Library>`,
     "utf-16le",
   );
   const headerLen = Buffer.alloc(4);
@@ -220,6 +223,74 @@ await test("B3：restore 缺省 keyCaseSensitive（undefined）＝小寫歸一�
   const p2cs = path.join(TMP, "dict-mdict-fixture-cs.mdx"); const rcs = new MdictReader(new Uint8Array(fs.readFileSync(p2cs)), "mdx");
   const restoredCs = MdictReader.restore(new Uint8Array(fs.readFileSync(p2cs)), "mdx", rcs.serialize());
   assert.equal(restoredCs.keyCaseSensitive, true, "KeyCaseSensitive=1 restore 後仍 true");
+});
+
+// gb18030 字節常量（Python `bytes(s,'gb18030').hex()` 生成；Node Buffer 不支援 gb18030 編碼端）：
+const GB = {
+  你好: [0xc4, 0xe3, 0xba, 0xc3],
+  漢語釋義: [0x9d, 0x68, 0xd5, 0x5a, 0xe1, 0x8c, 0xc1, 0x78],
+  地圖: [0xb5, 0xd8, 0x88, 0x44],
+  描繪地表: [0xc3, 0xe8, 0xc0, 0x4c, 0xb5, 0xd8, 0xb1, 0xed],
+};
+
+await test("F1 Encoding=GB18030：header 無連字號也歸 gb18030 解碼（不再亂碼）", () => {
+  const p4 = path.join(TMP, "dict-mdict-fixture-gb18030.mdx");
+  fs.writeFileSync(p4, buildMdx([
+    { head: "", headBytes: new Uint8Array(GB.你好),
+      html: "", bytes: new Uint8Array(GB.漢語釋義) },
+  ], '', "GB18030"));
+  const r = new MdictReader(new Uint8Array(fs.readFileSync(p4)));
+  assert.equal(r.encoding, "gb18030", "encoding 應歸 gb18030");
+  // 詞頭查詢走輸入端 TextEncoder（utf-8→gb 解碼比對），直接驗內部鍵集合與定義解碼：
+  const keys = r.keys ?? r.keyList ?? null;
+  const hits = r.lookupAll("你好");
+  assert.equal(hits.length, 1, "gb18030 詞頭應命中");
+  assert.ok(hits[0].definition.includes("漢語釋義"), "gb18030 定義應正確解碼");
+});
+
+await test("F1 Encoding=GB2312 既有歸一不變（回歸）", () => {
+  const p5 = path.join(TMP, "dict-mdict-fixture-gb2312.mdx");
+  fs.writeFileSync(p5, buildMdx([
+    { head: "", headBytes: new Uint8Array(GB.地圖),
+      html: "", bytes: new Uint8Array(GB.描繪地表) },
+  ], '', "GB2312"));
+  const r = new MdictReader(new Uint8Array(fs.readFileSync(p5)));
+  assert.equal(r.encoding, "gb18030", "GB2312 應沿用歸一為 gb18030");
+  assert.equal(r.lookupAll("地圖").length, 1, "GB2312 詞頭應命中");
+});
+
+await test("F3 StyleSheet `N` Compact marks expanded (deferred close tag)", () => {
+  const ss = "1\r\n<b>\r\n</b>\r\n2\r\n<i>\r\n</i>";
+  const p6 = path.join(TMP, "dict-mdict-fixture-ss.mdx");
+  fs.writeFileSync(p6, buildMdx([
+    { head: "term", html: "plain`1`bold`2`italic tail" },
+  ], ` StyleSheet="${ss}"`));
+  const r = new MdictReader(new Uint8Array(fs.readFileSync(p6)));
+  const hits = r.lookupAll("term");
+  assert.equal(hits.length, 1);
+  const def = hits[0].definition ?? "";
+  assert.ok(!def.includes("`"), "backtick marks expanded: " + def);
+  assert.ok(def.includes("<b>bold</b>"), "style 1 -> b: " + def);
+  assert.ok(def.includes("<i>italic tail</i>"), "style 2 wraps rest until end: " + def);
+  assert.ok(def.startsWith("plain"), "prefix kept: " + def);
+});
+
+await test("F4 xxh64 official vectors (BE digest)", async () => {
+  const { xxh64 } = await import(cryptoOut);
+  const te = new TextEncoder();
+  assert.equal(Buffer.from(xxh64(te.encode("abc"))).toString("hex"), "44bc2cf5ad770999");
+  assert.equal(Buffer.from(xxh64(new Uint8Array(0))).toString("hex"), "ef46db3751d8e999");
+  assert.equal(Buffer.from(xxh64(Uint8Array.from({ length: 16 }, (_, i) => i))).toString("hex"), "44b6ef2fb84169f7");
+});
+
+await test("F4 Salsa20 8-rounds cross-checked vs mdict-utils pureSalsa20", async () => {
+  const { salsa20Xor } = await import(cryptoOut);
+  const key = Uint8Array.from({ length: 16 }, (_, i) => i);
+  const data = Uint8Array.from({ length: 64 }, (_, i) => i);
+  assert.equal(
+    Buffer.from(salsa20Xor(data, key)).toString("hex"),
+    "b945fb76fe4a518584da9fe75c2f4ac8fc9dd7d32f1d43213f0b1321132353608d0418138a03e083fd7a1faa446362bda9c8697930e5d6cc3c67d696a48480e6",
+  );
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

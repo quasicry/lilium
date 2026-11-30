@@ -379,6 +379,63 @@ await test("辭典名含路徑分隔符時被清洗（不產生路徑穿越）",
   assert.ok(!report.targetDir.includes(".."), `targetDir 不該含 ..：${report.targetDir}`);
 });
 
+
+// buildMdd：與 buildMdx 同構的最小 MDD v2 fixture（mdd key＝UTF-16LE 資源路徑；record comp=0 不壓縮）
+function buildMdd(keys) {
+  const recordRawParts = keys.map(([, v]) => Buffer.from(v));
+  const keyEntries = keys.map(([k], i) => ({
+    key: k,
+    off: recordRawParts.slice(0, i).reduce((s, b) => s + b.length, 0),
+    len: recordRawParts[i].length,
+  }));
+  const recordRaw = Buffer.concat(recordRawParts);
+  // mdd record block 不壓縮（comp=0）——8 字節前綴低位 0
+  const recPrefix = Buffer.alloc(8);
+  const recordBlock = Buffer.concat([recPrefix, recordRaw]);
+  // mdd key block：key 為 UTF-16LE，NUL 雙字節終止
+  const keyBlockParts = [];
+  keyEntries.forEach((e) => {
+    keyBlockParts.push(writeBE(e.off, 8));
+    keyBlockParts.push(Buffer.from(e.key, "utf-16le"), Buffer.from([0, 0]));
+  });
+  const keyBlockRaw = Buffer.concat(keyBlockParts);
+  const kbPrefix = Buffer.alloc(8);
+  const keyBlock = Buffer.concat([kbPrefix, keyBlockRaw]);
+  // key info：mdd 每塊 numEntries u64 + firstKey u16len+utf16 + lastKey u16len+utf16 + compSize + unpackSize
+  const kf = (k) => { const b = Buffer.from(k, "utf-16le"); return Buffer.concat([Buffer.from([0, b.length]), b]); };
+  const infoRaw = Buffer.concat([
+    writeBE(keyEntries.length, 8),
+    kf(keyEntries[0].key),
+    kf(keyEntries[keyEntries.length - 1].key),
+    writeBE(keyBlock.length, 8),
+    writeBE(keyBlockRaw.length, 8),
+  ]);
+  // mdd key info 無前綴無壓縮（明文）
+  const keyInfo = infoRaw;
+  const headerText = Buffer.from(
+    `<Library Title="Test MDD" Description="" Encoding="UTF-8" GeneratedByEngineVersion="2.0"></Library>`,
+    "utf-16le");
+  const headerLen = Buffer.alloc(4);
+  headerLen.writeUInt32BE(headerText.length);
+  const adler = Buffer.alloc(4);
+  const keyHeader = Buffer.concat([
+    writeBE(1, 8),
+    writeBE(keyEntries.length, 8),
+    writeBE(keyInfo.length, 8), // keyInfoDecompSize: plain == comp size
+    writeBE(keyInfo.length, 8),
+    writeBE(keyBlock.length, 8),
+    Buffer.alloc(4),
+  ]);
+  const recordHeader = Buffer.concat([
+    writeBE(1, 8),
+    writeBE(keyEntries.length, 8),
+    writeBE(16, 8),
+    writeBE(recordBlock.length, 8),
+  ]);
+  const recordInfo = Buffer.concat([writeBE(recordBlock.length, 8), writeBE(recordRaw.length, 8)]);
+  return Buffer.concat([headerLen, headerText, adler, keyHeader, keyInfo, keyBlock, recordHeader, recordInfo, recordBlock]);
+}
+
 /* ---------------- 同典跨夾配套＋img 桶掛 MDict ---------------- */
 
 await test("【同典跨夾配套】辭典A/test.mdx＋辭典A/css/test.css＋辭典A/img/x.png → css/x.png 進 meta.assets", async () => {
@@ -422,6 +479,34 @@ await test("【img 桶掛 MDict】'' 桶圖片（同夾散置 png）attach 給 m
   assert.ok(assets.some((a) => a.kind === "image" && a.mddKey === "pic.png"), `圖片應進 assets：${JSON.stringify(assets)}`);
   v.files.delete("dictionaries/m/Test.mdx");
   v.files.delete("dictionaries/m/pic.png");
+});
+
+/* ---------------- 多段 MDD（base.1.mdd）合併 ---------------- */
+
+await test("【多段 MDD】Test.1.mdd 序號段資源與 Test.mdd 一併提取（不再孤兒）", async () => {
+  const v = makeVault();
+  const mdx = buildMdx([{ head: "hello", html: "<b>hi</b>" }]);
+  const pngA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const pngB = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x03]);
+  v.files.set("dictionaries/m/Test.mdx", mdx);
+  v.files.set("dictionaries/m/Test.mdd", buildMdd([["\\pic\\a.png", pngA]]));
+  v.files.set("dictionaries/m/Test.1.mdd", buildMdd([["\\pic\\b.png", pngB]]));
+  if (process.env.PROBE_SKIP_MDD1) v.files.delete("dictionaries/m/Test.1.mdd");
+  const p7 = makeMockPlugin(v.vault);
+  const f7 = new DictFeature(p7);
+  await f7.init();
+  await f7.rescanAndLoadGuarded(false);
+  console.error("PROBE service.all:", f7.service.all.map((d) => d.meta.name || d.meta.baseName || "?"));
+  assert.equal(f7.service.all.length, 1, "Test.1.mdd 應歸併進 Test 組（不產生孤兒辭典）");
+  const assets = f7.service.all[0].meta.assets || [];
+  const keys = assets.map((a) => a.mddKey);
+  const hasA = keys.some((k) => /a\.png$/.test(k));
+  const hasB = keys.some((k) => /b\.png$/.test(k));
+  assert.ok(hasA, `主段 a.png 應在 assets：${JSON.stringify(keys)}`);
+  assert.ok(hasB, `序號段 b.png 應合併進 assets：${JSON.stringify(keys)}`);
+  v.files.delete("dictionaries/m/Test.mdx");
+  v.files.delete("dictionaries/m/Test.mdd");
+  v.files.delete("dictionaries/m/Test.1.mdd");
 });
 
 /* ---------------- 收尾 ---------------- */

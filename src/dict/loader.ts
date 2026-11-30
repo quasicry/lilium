@@ -70,7 +70,7 @@ export async function loadMdict(
   mdxData: Uint8Array,
   fileName: string,
   opts: {
-    mddData?: Uint8Array;
+    mddData?: Uint8Array | Uint8Array[];
     assetWriter?: AssetWriter;
     dictId?: string;
     extractAssets?: boolean;
@@ -86,14 +86,18 @@ export async function loadMdict(
     let skipped = 0;
     let mddEntryCount: number | undefined;
 
-    if (opts.mddData) {
+    const mddBuffers = opts.mddData
+      ? (Array.isArray(opts.mddData) ? opts.mddData : [opts.mddData]).filter((b) => b.length > 0)
+      : [];
+    const mddReaders: MdictReader[] = [];
+    for (const buf of mddBuffers) {
       try {
-        mddReader = new MdictReader(opts.mddData, 'mdd');
-        mddEntryCount = mddReader.entryCount;
-      } catch {
-        mddReader = null;
-      }
+        const r = new MdictReader(buf, 'mdd');
+        mddReaders.push(r);
+        mddEntryCount = (mddEntryCount ?? 0) + r.entryCount;
+      } catch { /* 壞段跳過，其餘段照常 */ }
     }
+    mddReader = mddReaders[0] ?? null;
 
     const dict = new MdictDict(reader, fileName, {
       mddReader: mddReader || undefined,
@@ -101,22 +105,24 @@ export async function loadMdict(
     });
 
     // extract assets so <img>/<audio>/css work inside the article sandbox
-    if (mddReader && opts.assetWriter && opts.extractAssets !== false && opts.dictId) {
-      const res = await extractMddAssets(mddReader, {
-        writeBinary: (p, d) => opts.assetWriter!.writeBinary(p, d),
-        vaultFolder: ASSET_FOLDER,
-        dictId: opts.dictId,
-        // P2-6：設定頁 mddAssetBudgetMb 透傳（此前該設定是安慰劑——僅存不讀）
-        maxTotalBytes: opts.mddAssetBudgetBytes,
-        onProgress: (done, total) => opts.onProgress?.('mdd', done, total),
-      });
-      assets = res.assets;
-      skipped = res.skipped;
+    if (mddReaders.length > 0 && opts.assetWriter && opts.extractAssets !== false && opts.dictId) {
+      for (const r of mddReaders) {
+        const res = await extractMddAssets(r, {
+          writeBinary: (p, d) => opts.assetWriter!.writeBinary(p, d),
+          vaultFolder: ASSET_FOLDER,
+          dictId: opts.dictId,
+          // P2-6：設定頁 mddAssetBudgetMb 透傳（此前該設定是安慰劑——僅存不讀）
+          maxTotalBytes: opts.mddAssetBudgetBytes,
+          onProgress: (done, total) => opts.onProgress?.('mdd', done, total),
+        });
+        assets = assets.concat(res.assets);
+        skipped += res.skipped;
+      }
       dict.meta.assets = assets;
     }
 
     // 大辭典防範：資源提取完成後釋放 mdd buffer（數百 MB 不再駐留內存）
-    try { mddReader?.dispose(); } catch { /* 忽略 */ }
+    for (const r of mddReaders) { try { r.dispose(); } catch { /* 忽略 */ } }
     return { ok: true, dict, name: dict.meta.name, format: 'mdict', assets, skipped };
   } catch (e) {
     return { ok: false, error: describeError(e), name: fileName, format: 'mdict' };
