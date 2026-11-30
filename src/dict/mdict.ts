@@ -15,7 +15,7 @@
 
 import { decompressSync as zlibInflate } from 'fflate';
 import { lzo1x } from './lzo1x';
-import { xxh64, salsa20Xor } from './mdx-crypto';
+import { xxh64, salsa20Xor, adler32 } from './mdx-crypto';
 import { ripemd128 } from './ripemd128';
 import { readBE } from './util';
 import { SortedKeyIndex } from './sorted-index';
@@ -215,6 +215,7 @@ export class MdictReader {
     const comp = info & 0xf;
     const encMethod = (info >> 4) & 0xf;
     const encSize = (info >> 8) & 0xff;
+    const adler = dv.getUint32(4, false); // BE（mdict-utils unpack('>I', block[4:8])）
 
     let data = block.subarray(8);
     if (encMethod !== 0) {
@@ -229,16 +230,34 @@ export class MdictReader {
       }
     }
 
-    if (comp === 0) return data;
+    if (comp === 0) {
+      this.verifyAdler(adler32(data), adler, 'record block');
+      return data;
+    }
     if (comp === 1) {
       const hdr = new Uint8Array(5);
       hdr[0] = 0xf0;
       new DataView(hdr.buffer).setUint32(1, decompressedSize, false);
       const out = lzo1x.decompress(concat(hdr, data));
+      this.verifyAdler(adler32(out.subarray(0, decompressedSize)), adler, 'lzo record block');
       return out.subarray(0, decompressedSize);
     }
-    if (comp === 2) return zlibInflate(data);
+    if (comp === 2) {
+      const out = zlibInflate(data);
+      this.verifyAdler(adler32(out), adler, 'zlib record block');
+      return out;
+    }
     throw new Error(`MDict: unknown compression method ${comp}`);
+  }
+
+  /**
+   * 塊 adler32 校驗（mdict-utils _decode_block assert 語義：v3 校驗解密後、v2 校驗解壓後）。
+   * warn-not-throw——校驗失敗記診斷繼續（受損塊容錯是本 reader 既有策略，mdict-utils 為硬 assert）。
+   */
+  private verifyAdler(got: number, expect: number, where: string): void {
+    if (got !== expect) {
+      console.warn(`[lilium] MDict: adler32 mismatch in ${where} (got ${got.toString(16)}, expected ${expect.toString(16)}) — block may be corrupted`);
+    }
   }
 
   private parse(): void {
@@ -246,7 +265,8 @@ export class MdictReader {
     if (this.version >= 3.0) {
       const uuidRaw = this.header.UUID;
       if (uuidRaw) {
-        const uuid = new TextEncoder().encode(uuidRaw.trim());
+        // readmdict 語義：UUID 原樣 bytes 派生（不 trim——工具產出的空格屬 key 的一部分，trim 會派生出不同的 key）
+        const uuid = new TextEncoder().encode(uuidRaw);
         const mid = (uuid.length + 1) >> 1;
         this.encryptedKey = concat(xxh64(uuid.slice(0, mid)), xxh64(uuid.slice(mid)));
       } else if (this.encrypt) {
@@ -287,7 +307,11 @@ export class MdictReader {
         keyInfo = concat(keyInfo.subarray(0, 8), fastDecrypt(keyInfo.subarray(8), key));
       }
       if (keyInfo[0] === 2) {
-        keyInfo = zlibInflate(keyInfo.subarray(8));
+        // readmdict _decode_key_block_info：[4:8] BE adler32 對拍解壓結果
+        const infoAdler = new DataView(keyInfo.buffer, keyInfo.byteOffset, keyInfo.byteLength).getUint32(4, false);
+        const inflated = zlibInflate(keyInfo.subarray(8));
+        this.verifyAdler(adler32(inflated), infoAdler, 'key block info');
+        keyInfo = inflated;
       }
       // else: MdxBuilder 2.x wrote plain (non-compressed) key info with Encrypted flag absent
     }

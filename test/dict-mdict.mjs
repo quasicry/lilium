@@ -48,11 +48,17 @@ function writeBE(value, width) {
   return width === 4 ? buf.subarray(4) : buf;
 }
 
-/** MDX 容器 block 前綴（8 字節）：LE u32 低 4 位 comp=2（zlib），高 bits 0。 */
-function blockPrefix() {
+/** MDX 容器 block 前綴（8 字節）：LE u32 低 4 位 comp=2（zlib）＋ BE adler32(明文)。 */
+function blockPrefix(raw) {
   const b = Buffer.alloc(8);
   b.writeUInt32LE(2, 0); // comp=2 zlib
+  b.writeUInt32BE(zlib.adler32Sync ? zlib.adler32Sync(raw) : adler32Of(raw), 4);
   return b;
+}
+function adler32Of(buf) {
+  let a = 1, b = 0;
+  for (const byte of buf) { a = (a + byte) % 65521; b = (b + a) % 65521; }
+  return ((b << 16) | a) >>> 0;
 }
 
 /** 生成最小 .mdx：entries = [{ head, html }]（別名條目 html 以 '@@@LINK=' 開頭）。 */
@@ -60,7 +66,7 @@ function buildMdx(entries, extraHeader = "", encLabel = "UTF-8") {
   // --- 詞條內容 → record blocks（單一 zlib 壓縮 record block 足夠）---
   const texts = entries.map((e) => e.bytes ?? Buffer.from(e.html, "utf-8"));
   const recordRaw = Buffer.concat(texts);
-  const recordBlock = Buffer.concat([blockPrefix(), zlib.deflateSync(recordRaw)]);
+  const recordBlock = Buffer.concat([blockPrefix(recordRaw), zlib.deflateSync(recordRaw)]);
 
   // --- key block：u64 recordStart(BE) + key utf-8 + NUL ---
   const keyBlockParts = [];
@@ -71,7 +77,7 @@ function buildMdx(entries, extraHeader = "", encLabel = "UTF-8") {
     off += (e.bytes ?? Buffer.from(e.html, "utf-8")).length;
   });
   const keyBlockRaw = Buffer.concat(keyBlockParts);
-  const keyBlock = Buffer.concat([blockPrefix(), zlib.deflateSync(keyBlockRaw)]);
+  const keyBlock = Buffer.concat([blockPrefix(keyBlockRaw), zlib.deflateSync(keyBlockRaw)]);
 
   // --- key block info（v2：整體 zlib 壓縮；每塊 numEntries u64 + firstKey u16len+bytes
   //     + lastKey u16len+bytes + compSize u64 + unpackSize u64）---
@@ -85,6 +91,7 @@ function buildMdx(entries, extraHeader = "", encLabel = "UTF-8") {
   // comp=2 前綴（LE u32 低 4 位=2）＋ 4 字節佔位 ＋ zlib 流（reader 讀 keyInfo[0..8]）
   const keyInfoPrefix = Buffer.alloc(8);
   keyInfoPrefix.writeUInt32LE(2, 0);
+  keyInfoPrefix.writeUInt32BE(adler32Of(infoRaw), 4); // readmdict：[4:8] BE adler32(infoRaw)
   const keyInfo = Buffer.concat([keyInfoPrefix, zlib.deflateSync(infoRaw)]);
 
   // --- header（UTF-16LE XML）---

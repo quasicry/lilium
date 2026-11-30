@@ -102,6 +102,26 @@ export function xxh64(input: Uint8Array): Uint8Array {
   return out;
 }
 
+// ------------------------------------------------------------ adler32（MDX 塊校驗用）
+
+/** adler32（BE 序 match MDict header 欄位）；limit 可選只讀前 N 字節。 */
+export function adler32(data: Uint8Array): number {
+  let a = 1;
+  let b = 0;
+  // 5552 字節一批（mod 65521 前最大不溢出批大小，RFC 1950 慣例）
+  for (let i = 0; i < data.length; ) {
+    const n = Math.min(5552, data.length - i);
+    for (let j = 0; j < n; j++) {
+      a += data[i + j];
+      b += a;
+    }
+    a %= 65521;
+    b %= 65521;
+    i += n;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+
 // ------------------------------------------------------------ Salsa20（8 rounds，IV 全零）
 
 function rotl32(x: number, n: number): number {
