@@ -584,5 +584,21 @@ await test("CBETA 缺字慣例：charDecl 無 mapping 時退回 charProp 組字�
   assert.match(a.html, /<span class="li-lex0-g"[^>]*>\[少\/兔\]</, "無 mapping 時組字式退回渲染");
 });
 
+// 詞頭重複防回歸：頂層裸 form（無 type，舊 CBETA/DILA 格式）由 renderHeadword 消費後，
+// renderBody 不得再渲染（06aa502 修 lemma 型；此處補裸 form 型——用戶實測詞頭重複實錘）
+await test("hw-dedup: 頂層裸 form 不重複渲染詞頭", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0" type="lex-0">
+<teiHeader><fileDesc><titleStmt><title>T</title></titleStmt></fileDesc></teiHeader>
+<text><body>
+<entry><form><orth>長阿含經¶卷001§1</orth></form><sense><def>夫宗極絕於稱謂。</def></sense></entry>
+</body></text></TEI>`;
+  const r = new Lex0Reader(xml, "t.lex0.xml");
+  const a = r.articles[0];
+  assert.ok(a, "條目存在");
+  const count = a.html.split("長阿含經¶卷001§1").length - 1;
+  assert.equal(count, 1, `詞頭僅出現 1 次（實際 ${count} 次）`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -161,6 +161,9 @@ class EntryRenderer {
   /** 當前 entry 的 headword 純文本（oRef/pRef 佔位渲染用）。 */
   entryHw = '';
 
+  /** 頂層詞頭 form 已被 renderHeadword 消費（頂層裸 form 不再進 renderBody 重複渲染）。 */
+  hwConsumed = false;
+
   /** 當前 entry 的 xml:id → 發音文本（pRef target 解析用，TEI 10.4）。 */
   pronById = new Map<string, string>();
 
@@ -220,6 +223,7 @@ class EntryRenderer {
       const pron = block.match(/<pron\b[^>]*>([\s\S]*?)<\/pron>/);
       if (pron) bits.push(`<span class="li-lex0-pron">${esc(textOf(pron[1]))}</span>`);
     }
+    this.hwConsumed = bits.length > 0;
     return bits.join(' ');
   }
 
@@ -565,6 +569,10 @@ class EntryRenderer {
         // 非 lemma form（variant/inflected）：不吞子樞——遞迴渲染內容（orth/pron/lbl/gramGrp）
         const ftype = attr(openTag, 'type') || '';
         if (ftype === 'lemma') return; // lemma 已由 renderHeadword 渲染
+        // 頂層裸 form（無 type）：詞頭成分已被 renderHeadword 消費（hwConsumed）——
+        // 再渲染＝詞頭重複（舊 CBETA/DILA 裸 form 實錘）。嵌套（depth>0）與明確 type 的
+        // variant form 不受影響；renderHeadword 未產出詞頭時保留渲染（不丟內容）。
+        if (depth === 0 && !ftype && this.hwConsumed) return;
         this.parts.push(`<span class="li-lex0-form"${ftype ? ` data-form-type="${esc(ftype)}"` : ''}>`);
         const before = this.parts.length;
         this.renderBody(inner, depth + 1, senseNo);
