@@ -124,8 +124,8 @@ function salsaBlock(key: Uint8Array, iv: Uint8Array, rounds: number): Uint32Arra
   x[5] = c[1];
   x[6] = iv[0] | (iv[1] << 8) | (iv[2] << 16) | (iv[3] << 24);
   x[7] = iv[4] | (iv[5] << 8) | (iv[6] << 16) | (iv[7] << 24);
-  x[8] = 0; // counter lo
-  x[9] = 0; // counter hi
+  x[8] = iv[8] | (iv[9] << 8) | (iv[10] << 16) | (iv[11] << 24); // counter lo
+  x[9] = iv[12] | (iv[13] << 8) | (iv[14] << 16) | (iv[15] << 24); // counter hi
   x[10] = c[2];
   const kOff = is16 ? 0 : 16;
   x[11] = key[kOff] | (key[kOff + 1] << 8) | (key[kOff + 2] << 16) | (key[kOff + 3] << 24);
@@ -164,10 +164,17 @@ export function salsa20Xor(data: Uint8Array, key: Uint8Array, rounds = 8, iv = n
   const out = new Uint8Array(data.length);
   let blockCount = 0;
   for (let off = 0; off < data.length; off += 64) {
-    // counter 放 iv 之後的 8 字節（Salsa20 佈局：iv[16:20]=counter lo）
-    const ivc = Uint8Array.from(iv);
+    // 佈局＝pureSalsa20.setCounter 語義：x[6..7]=IV、x[8..9]=64-bit LE 塊計數器
+    // （counter=1 → x[8]=0x00000001）。ivc 必須 16 字節——8 字節陣列寫 [8..11] 會靜默丟棄。
+    const ivc = new Uint8Array(16);
+    ivc.set(iv.subarray(0, 8), 0);
     const c = blockCount;
-    ivc[8] = c & 0xff; ivc[9] = (c >>> 8) & 0xff; ivc[10] = (c >>> 16) & 0xff; ivc[11] = (c >>> 24) & 0xff;
+    // x[8]=counter 低 32 位 LE、x[9]=高 32 位 LE（pureSalsa20.setCounter 語義）。
+    // 高位不得用 c >>> 32——JS 移位量 mod 32（c<2^32 時 c>>>32===c），會把低 32 位錯寫進高半！
+    const cLo = c >>> 0;
+    const cHi = Math.floor(c / 0x100000000);
+    ivc[8] = cLo & 0xff; ivc[9] = (cLo >>> 8) & 0xff; ivc[10] = (cLo >>> 16) & 0xff; ivc[11] = (cLo >>> 24) & 0xff;
+    ivc[12] = cHi & 0xff; ivc[13] = (cHi >>> 8) & 0xff; ivc[14] = (cHi >>> 16) & 0xff; ivc[15] = (cHi >>> 24) & 0xff;
     const ks = salsaBlock(key, ivc, rounds);
     const kb = new Uint8Array(64);
     for (let k = 0; k < 16; k++) {

@@ -293,5 +293,17 @@ await test("F4 Salsa20 8-rounds cross-checked vs mdict-utils pureSalsa20", async
   );
 });
 
+// 多塊（跨 64B 邊界）對拍：counter 遞增佈局（x[8]=lo LE、x[9]=hi LE）——
+// 單塊測試抓不到 counter bug（150B 跨 3 塊，與 pureSalsa20 端到端實測一致）
+await test("F4 Salsa20 multi-block counter increment (pureSalsa20 对拍)", async () => {
+  const { salsa20Xor } = await import(cryptoOut);
+  const key = Uint8Array.from({ length: 16 }, (_, i) => parseInt("251ed342ae0cd6c14fe739e126c2f7c8".slice(i * 2, i * 2 + 2), 16));
+  const data = Uint8Array.from({ length: 150 }, (_, i) => i);
+  assert.equal(
+    Buffer.from(salsa20Xor(data, key)).toString("hex"),
+    "2b96941bc046bcbf602fcdfea6439b11ef260f4ffaf16bda3f457f427f8205367bd9aeb1592b1f8d11ee7f8c1c5a69ae3a935d49053809a73d94dd4280292008e456fd340729f6a68c88ce923e8afb7c787236affccb61a6faad2f5c8448d47126082b0ee562d9774f1974487e2f9930d5c18bacc5d386ce5431cea3142d85202364d704eaf860852dbeead32af3cae3689cb6d0dccd",
+  );
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
