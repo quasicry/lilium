@@ -20,7 +20,7 @@ I18N = os.path.join(ROOT, "src", "i18n.ts")
 # 慣例：至少補 zh 與 en；其餘 18 語回退 en（i18n.ts t() 的 fallback 鏈）。
 ENTRIES = [
     # 面板 / 分頁
-    ("dict.panel.title", "li 詞典", "li Dictionary", "ཚིག་མཛོད", "لۇغەت", "Толь"),
+    ("dict.panel.title", "辭典", "Dictionary", "ཚིག་མཛོད", "لۇغەت", "Толь"),
     ("dict.tab.lookup", "查询", "Lookup", "འཚོལ་ཞིབ", "ئىزدە", "Хайлт"),
     ("dict.tab.bookmarks", "书签", "Bookmarks", "ཞིག་བྲམ", "خەتكە", "Тэмдэглэл"),
     ("dict.tab.history", "历史", "History", "ལོ་རྒྱུས", "تارىخ", "Түүх"),
