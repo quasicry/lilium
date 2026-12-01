@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 
-/* 生成「lilium 原定位邏輯 vs li 直排座標服務」對比圖。
+/* 生成「lilium 原定位邏輯 vs lilium 直排座標服務」對比圖。
  * 用途：交付存證 / 文件配圖。
  * 執行：node scripts/render-vertical-compare.mjs <輸出PNG路徑>
  */
