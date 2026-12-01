@@ -65,7 +65,7 @@
     "W4-idle-callback|src/reader-paged.ts": {
       "level": "info",
       "count": 5,
-      "note": "r42（v2.9.49）H2 大文件分頁分片讓路：requestIdleCallback 無則 setTimeout 0 回退（paginateChunked 內建 fallback），行動端走 setTimeout 降級，非風險。"
+      "note": "H2 大文件分頁分片讓路：requestIdleCallback 無則 setTimeout 0 回退（paginateChunked 內建 fallback），行動端走 setTimeout 降級，非風險。"
     },
     "W4-idle-callback|src/dict/service.ts": {
       "level": "info",
