@@ -140,12 +140,18 @@ export class HoverLookupController {
     // mouse inside our own popup keeps it alive——並清掃已排程的離開隱藏：
     // 若先離開詞（排了 LEAVE_GRACE_MS 的 hide）再移入彈窗，此分支若不 clear，
     // 遲到 hide 會在游標正位於彈窗內時把彈窗關掉。
+    // 性能修復（殘留窗卡頓）：判定須含**脫管殘留窗**——只查主窗時，滑鼠移過
+    // 任一殘留窗會掉進後續取詞排程，在殘留窗文本上再開查詢（連環脫管＋
+    // DOMParser/lookup 連跑＝pin 後第二、三詞懸停可感卡頓，實機回報）。
     if (this.popupEl && (e.target === this.popupEl || this.popupEl.contains(e.target as Node))) {
       if (this.leaveTimer) {
         window.clearTimeout(this.leaveTimer);
         this.leaveTimer = null;
       }
       return;
+    }
+    for (const d of this.detached) {
+      if (d.el.contains(e.target as Node)) return;
     }
     if (this.pinned) return;
     if (!this.modifierHeld(e)) {

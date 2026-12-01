@@ -63,16 +63,22 @@ function caretRangeFromPoint(doc: Document, x: number, y: number): { node: Node;
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
     caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
   };
+  const hitInPopup = (n: Node): boolean => {
+    // 取詞排除懸停彈窗（含殘留窗）：caret 命中 .li-hover-popup 內文本＝在浮窗
+    // 內容上取詞，會對摘要文本再開查詢（連環查詢卡頓的另一半機制）。
+    const el = n.nodeType === Node.TEXT_NODE ? n.parentElement : n as Element | null;
+    return !!el?.closest?.('.li-hover-popup');
+  };
   if (typeof anyDoc.caretRangeFromPoint === 'function') {
     const r = anyDoc.caretRangeFromPoint(x, y);
-    if (r && r.startContainer.nodeType === Node.TEXT_NODE) {
+    if (r && r.startContainer.nodeType === Node.TEXT_NODE && !hitInPopup(r.startContainer)) {
       return { node: r.startContainer, offset: r.startOffset };
     }
     return null;
   }
   if (typeof anyDoc.caretPositionFromPoint === 'function') {
     const p = anyDoc.caretPositionFromPoint(x, y);
-    if (p && p.offsetNode.nodeType === Node.TEXT_NODE) return { node: p.offsetNode, offset: p.offset };
+    if (p && p.offsetNode.nodeType === Node.TEXT_NODE && !hitInPopup(p.offsetNode)) return { node: p.offsetNode, offset: p.offset };
     return null;
   }
   return null;
