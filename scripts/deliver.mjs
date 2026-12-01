@@ -211,7 +211,7 @@ step("4/5 package");
 //     確保交付包內的「可安裝目錄」與源碼樹根完全一致（過去曾出現相差 443KB 的漂移）。
 const installDir = path.join(ROOT, "插件安裝包", "lilium");
 if (fs.existsSync(installDir)) {
-  // v2.9.38（r32）：assets/（收款二維碼，用戶本人所有）隨安裝包同步——
+  // assets/（收款二維碼，本人所有）隨安裝包同步——
   // main.js 運行時經 getResourcePath 讀插件目錄 assets/，缺檔即豆腐圖。
   const assetDir = path.join(ROOT, "assets");
   const assets = fs.existsSync(assetDir)
