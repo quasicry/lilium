@@ -26,19 +26,19 @@ os.makedirs(TMP, exist_ok=True)
 
 # name -> (export name -> TS 型別)
 TABLES = {
-    # v2.9.18：buddhist-chars 已隨 CBETA 三表剝離移入附錄（附录/佛學資料-cbeta-gaiji/data/），
+    # buddhist-chars 已隨 CBETA 三表剝離移入附錄（附录/佛學資料-cbeta-gaiji/data/），
     # 不再生成；如需重生成，把兩檔放回 src/dict/data/ 並補回本條目。
-    # v2.9.28：pali-sanskrit 已隨巴利-梵文表剝離移入附錄（附录/佛學資料-pali-sanskrit/data/），
+    # pali-sanskrit 已隨巴利-梵文表剝離移入附錄（附录/佛學資料-pali-sanskrit/data/），
     # 不再生成；恢復方法見該附錄 README。
-    # v2.9.12：tibetan-lexicon 已隨藏文詞條剝離移入附錄，不再生成
-    # v2.8.37：stopwords-spacy 已隨語料功能剝離移入附錄，不再生成
+    # tibetan-lexicon 已隨藏文詞條剝離移入附錄，不再生成
+    # stopwords-spacy 已隨語料功能剝離移入附錄，不再生成
     "collation-chars": {
         "ZH_T2S_EXT": "Record<string, string>",
         "ZH_S2T_EXT": "Record<string, string>",
         "VARIANT_COMMON": "Record<string, string>",
     },
     "ranjana": {"RANJANA_MAP": "Record<string, { char?: string; pua?: string; romanized?: string }>"},
-    # r153：zh-convert 已併入 collation-chars 共享 EXT 表（shim 再導出），
+    # zh-convert 已併入 collation-chars 共享 EXT 表（shim 再導出），
     # 其 .lazy.ts 為手寫委派檔（loadZhT2s=loadZhT2sExt），不再由本腳本生成。
     # "zh-convert": {"ZH_T2S": "Record<string, string>", "ZH_S2T": "Record<string, string>"},
     "lemma-lookup-en": {"SPACY_LEMMA_LOOKUP_EN": "Record<string, string[]>"},
