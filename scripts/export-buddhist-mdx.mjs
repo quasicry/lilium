@@ -20,10 +20,10 @@
  *
  * 用法：node scripts/export-buddhist-mdx.mjs [輸出目錄]（默認 ../mdx-export）
  *
- * ⚠️ 凍結（v2.9.18）：buddhist-chars 兩檔已剝離遷出 → 附录/佛學資料-cbeta-gaiji/data/。
- * ⚠️ 凍結（v2.9.28）：pali-sanskrit 兩檔亦已剝離遷出 → 附录/佛學資料-pali-sanskrit/data/。
+ * ⚠️ 凍結：buddhist-chars 兩檔已剝離遷出 → 附录/佛學資料-cbeta-gaiji/data/。
+ * ⚠️ 凍結：pali-sanskrit 兩檔亦已剝離遷出 → 附录/佛學資料-pali-sanskrit/data/。
  * mdx 成品已備（附录/mdx-export/），本腳本不再隨主體維護；重生成須先按各附錄 README
- * 「恢復方法」放回源檔（tibetan-lemmas/lexicon 亦已於 v2.9.12 遷出）。詳見
+ * 「恢復方法」放回源檔（tibetan-lemmas/lexicon 亦已遷出）。詳見
  * 附录/佛學資料-cbeta-gaiji/export-buddhist-mdx.md。
  *
  * 授權提示（寫入每本詞典末條目與 NOTICE）：
@@ -224,7 +224,7 @@ const results = [];
 // ---- 1. 缺字碼 ----
 {
   const entries = [];
-  // GAIJI_META 有而 CODE_MAP 無顯示字的條目（v2.8.85 補收：卡片顯示組字式＋PUA 碼，
+  // GAIJI_META 有而 CODE_MAP 無顯示字的條目（補收：卡片顯示組字式＋PUA 碼，
   // 讓 CBETA 讀者對得上 CBETA 補字字型）
   const metaOnly = Object.keys(cbGaiji).filter((c) => !(c in cbCode));
   for (const [code, ch] of Object.entries(cbCode)) {
@@ -289,7 +289,7 @@ const results = [];
   results.push(writeMdx('li 巴利梵文對應詞典', 'Pāli → Sanskrit equivalence（DPD dpd-db，li v2.8.85）', entries, join(OUT, 'li-巴利梵文對應.mdx')));
 }
 
-// ---- 5. 藏文分詞詞典（POS 標籤版，v2.8.85 新增） ----
+// ---- 5. 藏文分詞詞典（POS 標籤版，新增） ----
 {
   const POS_ZH = { NOUN: '名詞', VERB: '動詞', ADJ: '形容詞', ADV: '副詞', DET: '限定詞',
     PRON: '代詞', PROPN: '專有名詞', ADP: '介詞', NUM: '數詞', PART: '助詞', INTJ: '感嘆詞',
