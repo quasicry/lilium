@@ -782,10 +782,12 @@ export class Lex0Reader {
 
   /* ---------------- 序列化緩存（tar.gz 冷解析一次、啟動還原 ~0.65s vs 5.1s） ---------------- */
 
-  /** 序列化為可 gzip 落盤的緊湊結構（articles＋charDecl＋meta；索引查詢期惰性重建） */
+  /** 序列化為可 gzip 落盤的緊湊結構（articles＋charDecl＋meta；索引查詢期惰性重建）。
+   *  v＝渲染器語義版本——articles 含渲染完成的 html，渲染層修復（如詞頭去重）後必須升版，
+   *  舊緩存還原會把舊版渲染的 html 帶回來（82da07e 詞頭重複實錘：sig 只看 xml 檔，插件更新不失效緩存）。 */
   serialize(): string {
     return JSON.stringify({
-      v: 1,
+      v: 2,
       meta: this.meta,
       warnings: { missingHeadword: this.warnings.missingHeadword, droppedEntries: this.warnings.droppedEntries },
       charDecl: [...this.charDecl],
@@ -802,7 +804,7 @@ export class Lex0Reader {
       charDecl: Array<[string, CharDeclInfo]>;
       articles: Lex0Article[];
     };
-    if (o.v !== 1) throw new Error(`lex0 cache version mismatch: ${o.v}`);
+    if (o.v !== 2) throw new Error(`lex0 cache version mismatch: ${o.v}`);
     const rd = Object.create(Lex0Reader.prototype) as Lex0Reader;
     (rd as unknown as { meta: Lex0Meta }).meta = o.meta;
     (rd as unknown as { warnings: Lex0Warnings }).warnings = {

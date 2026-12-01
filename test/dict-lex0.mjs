@@ -364,6 +364,9 @@ await test("charDecl glyph＋多 mapping：serialize/restore 保 altTexts（向�
   assert.deepEqual(r2.charDecl.get("id003"), r.charDecl.get("id003"));
   // 舊快取（無 altTexts 欄位）讀入不炸
   const legacy = JSON.parse(r.serialize());
+  legacy.v = 1; // 舊渲染版快取 → 必須拒絕還原（否則舊版 html 帶回來＝詞頭重復修復失效）
+  assert.throws(() => Lex0Reader.deserialize(JSON.stringify(legacy)), /version mismatch/);
+  legacy.v = 2;
   delete legacy.charDecl.find(([k]) => k === "id003")[1].altTexts;
   const r3 = Lex0Reader.deserialize(JSON.stringify(legacy));
   assert.equal(r3.charDecl.get("id003").text, "偽");
