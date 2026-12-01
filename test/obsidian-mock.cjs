@@ -186,6 +186,37 @@ if (typeof globalThis.customElements === "undefined") {
   globalThis.customElements = { define() {}, get() { return undefined; }, upgrade() {} };
 }
 
+/* 2026-12 排查補齊（與 obsidian-device-mock.cjs 同配方）：attachGlobalKbGate
+   （dict/viewport-fit 行動端鍵盤閘）走 window.addEventListener("focusin"/"focusout")
+   與 document.body——headless Node 無此全域，onload 在命令註冊前炸＝全命令 0。
+   僅求值/記錄，不做分發。 */
+if (typeof globalThis.window === "undefined" || !globalThis.window.addEventListener) {
+  const winStub = globalThis.window || {};
+  winStub.addEventListener = winStub.addEventListener || (() => {});
+  winStub.removeEventListener = winStub.removeEventListener || (() => {});
+  winStub.requestAnimationFrame = winStub.requestAnimationFrame || (() => 0);
+  winStub.cancelAnimationFrame = winStub.cancelAnimationFrame || (() => {});
+  winStub.requestIdleCallback = winStub.requestIdleCallback || undefined;
+  winStub.matchMedia = winStub.matchMedia || ((q) => ({
+    matches: false, media: q, addEventListener() {}, removeEventListener() {},
+    addListener() {}, removeListener() {},
+  }));
+  globalThis.window = winStub;
+}
+if (typeof globalThis.document === "undefined") {
+  const docBody = makeEl("body");
+  globalThis.document = {
+    body: docBody,
+    // documentElement 亦須備（CodeMirror 頂層瀏覽器偵測讀
+    // document.documentElement.style——缺了會炸 import 期，device-smoke 實錘）。
+    documentElement: makeEl("html"),
+    createElement: (tag) => makeEl(tag),
+    createDocumentFragment: () => makeEl("#fragment"),
+    addEventListener() {}, removeEventListener() {},
+    querySelector: () => null, querySelectorAll: () => [],
+  };
+}
+
 module.exports = {
   Plugin, PluginSettingTab, ItemView, Modal, Component, Setting, FuzzySuggestModal,
   ButtonComponent, DropdownComponent, Menu, MarkdownRenderer, Notice,

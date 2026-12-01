@@ -250,8 +250,15 @@ export function unicodeToMongolian(mongolian: string, opts?: MongolianTranslitOp
       // 吃掉 low surrogate（i+=2 以 high surrogate 為「一碼位」），輸出 ill-formed
       // 且鏈式不可逆。孤立代理對本就是無效 Unicode：一律原樣透傳、不註記，
       // 與 manchu C2 守衛及其餘方案的 passthrough 行為一致。
+      // 2026-12 排查修正：「孤立」＝high 後未跟 low（或單 low）。合法代理對
+      // （high+low 相連，如 Modi 數字誤入 U+11B05）不透傳——落到下方 fullCp
+      // 判定走 ⟨U+XXXX⟩ 標註（否則 SMP 碼位永遠被 high-unit 短路原樣吐回）。
       const cu = text.charCodeAt(i);
-      if (cu >= 0xd800 && cu <= 0xdfff) {
+      const isHighUnit = cu >= 0xd800 && cu <= 0xdbff;
+      const nextIsLow = i + 1 < text.length &&
+        (() => { const c2 = text.charCodeAt(i + 1); return c2 >= 0xdc00 && c2 <= 0xdfff; })();
+      const isLoneUnit = (cu >= 0xd800 && cu <= 0xdfff) && !(isHighUnit && nextIsLow);
+      if (isLoneUnit) {
         result += text[i];
         i += 1;
         continue;
@@ -272,7 +279,9 @@ export function unicodeToMongolian(mongolian: string, opts?: MongolianTranslitOp
         i += isSurrogate ? 2 : 1;
         continue;
       }
-      result += ch;
+      // 區段外透傳：SMP 完整碼位須寫整個字元（fromCodePoint）——舊版寫 ch（單
+      // 16-bit unit）＋i+=2 跳過 low unit＝輸出 ill-formed 孤立代理（😀 實證）。
+      result += isSurrogate ? String.fromCodePoint(fullCp) : ch;
       i += isSurrogate ? 2 : 1;
     }
   }

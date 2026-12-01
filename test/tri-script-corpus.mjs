@@ -67,7 +67,7 @@ const SUBJ = "\u11A47";
 const expl = [
   ["soyombo", `𑩜${"\u11A99"}𑩮${"\u11A99"}𑩝`],   // sa+ta+ma（U+11A99 SOYOMBO SUBJOINER）
   ["zanabazar", `𑨋${SUBJ}𑨮${SUBJ}𑨆`],             // ka+sa+ga（U+11A47 SUBJOINER）
-  ["marchen", "𑨆\u11C92𑨋"],                          // ma+subjoined-ka（隱式 subjoined 碼位）
+  ["marchen", "𑨆\u{11C92}𑨋"],                        // ma+subjoined-ka（隱式 subjoined 碼位；\u{...} 寫法——\u11C92 會被切成 U+11C9+ASCII 2）
 ];
 for (const [id, nat] of expl) {
   const sc = getScheme(id);
