@@ -4,7 +4,7 @@
 # Copyright (C) 2026 quasicry
 
 # -*- coding: utf-8 -*-
-"""把 li 的直排座標服務接入 Universal Dictionary 的懸停彈窗定位。
+"""把 lilium 的直排座標服務接入 Universal Dictionary 的懸停彈窗定位。
 
 背景
 ────
@@ -14,7 +14,7 @@ UD `src/hover-lookup.ts` 的 `position()` 是純水平邏輯（below-anchor + vi
   - 橫排：座標與 UD 原邏輯逐像素一致（見 test/vertical-anchor.mjs 零回歸門禁）
   - 直排：彈窗置於換列方向側，不遮擋閱讀流
   - 錨點溢出視口時額外鉗制（修正 UD 既有缺陷）
-  - **直排↔橫排切換後自動重新定位；錨點失效則隱藏**（li 兩種排版皆可寫）
+  - **直排↔橫排切換後自動重新定位；錨點失效則隱藏**（lilium 兩種排版皆可寫）
 
 改動（皆可重複執行、冪等，支持從任何歷史版本升級）
 ──────────────────────────────────────────────────
@@ -67,7 +67,7 @@ WDD_RETURN_OLD = """  return {
 WDD_RETURN_NEW = """  return {
     word,
     rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
-    // li: 直排上下文判定需要真實元素（writing-mode 可能宣告在任何祖先層）
+    // lilium: 直排上下文判定需要真實元素（writing-mode 可能宣告在任何祖先層）
     element: (textNode.parentElement as HTMLElement) ?? null,
   };"""
 
@@ -81,28 +81,28 @@ WDD_ENTRIES = [
 HL_IMPORT_ANCHOR = "import { getWordAtOffsetFromPoint } from './word-detection-dom';"
 HL_IMPORT_V1 = (
     HL_IMPORT_ANCHOR
-    + "\n// li: 直排座標服務（階段 3）——取代原本純水平的 position() 邏輯\n"
+    + "\n// lilium: 直排座標服務（階段 3）——取代原本純水平的 position() 邏輯\n"
     + "import { applyPopupPosition } from './vertical-anchor';"
 )
 HL_IMPORT_V2 = (
     HL_IMPORT_ANCHOR
-    + "\n// li: 直排座標服務（階段 3）——取代原本純水平的 position() 邏輯\n"
+    + "\n// lilium: 直排座標服務（階段 3）——取代原本純水平的 position() 邏輯\n"
     + "import { applyPopupPosition, observeWritingModeChanges } from './vertical-anchor';"
 )
 
 HL_FIELD_V1 = (
     "  private anchorRect: RectLike | null = null;\n"
-    "  /** li: 詞所在元素，供直排上下文判定；無則退化為橫排行為 */\n"
+    "  /** lilium: 詞所在元素，供直排上下文判定；無則退化為橫排行為 */\n"
     "  private anchorEl: HTMLElement | null = null;"
 )
 HL_FIELD_V2 = HL_FIELD_V1 + (
-    "\n  /** li: 直排↔橫排切換監聽的取消函式 */\n"
+    "\n  /** lilium: 直排↔橫排切換監聽的取消函式 */\n"
     "  private layoutWatcher: (() => void) | null = null;"
 )
 
 HL_TRIGGER_V1 = "    this.anchorRect = hit.rect;\n    this.anchorEl = hit.element ?? null;"
 HL_TRIGGER_V2 = HL_TRIGGER_V1 + (
-    "\n    // li: 直排↔橫排切換後重新量測並重定位（li 兩種排版皆可寫，切換會改變佈局）\n"
+    "\n    // lilium: 直排↔橫排切換後重新量測並重定位（li 兩種排版皆可寫，切換會改變佈局）\n"
     "    if (this.anchorEl && !this.layoutWatcher) {\n"
     "      this.layoutWatcher = observeWritingModeChanges(this.anchorEl, (a) => {\n"
     "        // 切換後詞的位置會變，必須用新矩形而非快取的舊值\n"
@@ -144,7 +144,7 @@ HL_POSITION_OLD = """  /** below-anchor with viewport flip (ntsiris popup.ts:216
   }"""
 
 _HL_POSITION_DOC = """  /**
-   * li: 交由直排座標服務計算（階段 3）。
+   * lilium: 交由直排座標服務計算（階段 3）。
    *
    * 原邏輯（below-anchor + viewport flip，ntsiris popup.ts:216-245）為純水平設計，
    * 在直排下會把彈窗壓在同列後續文字上。新邏輯：
@@ -174,7 +174,7 @@ POS_RE = re.compile(
 HL_DETACH_OLD = """  detach(): void {
     for (const off of this.listeners) off();"""
 HL_DETACH_NEW = """  detach(): void {
-    // li: 先撤掉排版切換監聽，避免在 detach 後仍觸發 position()
+    // lilium: 先撤掉排版切換監聽，避免在 detach 後仍觸發 position()
     if (this.layoutWatcher) { this.layoutWatcher(); this.layoutWatcher = null; }
     for (const off of this.listeners) off();"""
 
@@ -185,7 +185,7 @@ HL_HIDE_NEW = """    if (this.layoutWatcher) { this.layoutWatcher(); this.layout
     this.popupEl = null;"""
 
 HL_CONST_OLD = "const POPUP_OFFSET = 6;\n"
-HL_CONST_NEW = "// li: POPUP_OFFSET 已由 vertical-anchor.ts 的 POPUP_GAP(=6) 承接\n"
+HL_CONST_NEW = "// lilium: POPUP_OFFSET 已由 vertical-anchor.ts 的 POPUP_GAP(=6) 承接\n"
 
 # 每條目：(舊文本候選 list, 新文本, 說明)
 # patch_text 會依序嘗試候選，第一個命中者被替換 —— 讓腳本能從任何歷史版本升級
