@@ -79,8 +79,9 @@ export const TRIGGER_CHARS = new Set<string>([
 ]);
 
 /** f2-A：esc 標註 token 正則（全方案通用；escAnnotationToken 聲明時啓用）——
- * parseEscCp 同序：先 6 位（出向體例 padStart(6)）後 4 位（舊文本相容）。 */
-const ESC_TOKEN_RE = /^(?:\\u[0-9A-Fa-f]{6}|\\u[0-9A-Fa-f]{4})/;
+ * parseEscCp 同序：先 \u{XXXXXX} 括號體例（無歧義定界，長於截窗的須同步放寬
+ * slice 截窗——\u{11C92} 全長 9 cu），後 6 位（出向體例 padStart(6)）後 4 位（舊文本相容）。 */
+const ESC_TOKEN_RE = /^(?:\\u\{[0-9A-Fa-f]{1,8}\}|\\u[0-9A-Fa-f]{6}|\\u[0-9A-Fa-f]{4})/;
 
 /** 文本是否含 surrogate 區間 code unit（合法 SMP 字或孤立代理皆然；emoji 等非
  * BMP 碼位的 UTF-16 表示即兩個 surrogate cu）。審核體例：不在字符類寫
@@ -394,7 +395,7 @@ export function transliterateLongText(
     // 含 esc 的文本掃描層整體 skipped 原樣透傳（真機實錘 converted:0 skipped:3）。
     // esc 命中即整段原子送轉換器（引擎 parseEscCp 體例原樣：6 位出向、4 位相容）。
     if (native && scheme.escAnnotationToken && ch === "\\") {
-      const m = ESC_TOKEN_RE.exec(text.slice(i, i + 8));
+      const m = ESC_TOKEN_RE.exec(text.slice(i, i + 12));
       if (m !== null) {
         flush();
         const seg = m[0];

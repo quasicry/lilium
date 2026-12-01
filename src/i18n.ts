@@ -3014,13 +3014,13 @@ export const DICT: Record<string, Entry> = {
     "de": "Ausbuchstabiert (approximative phonemische Schreibung)"
   },
   "dict.translit.xApproxCodepoint": {
-    "zh": "码位保留（\\uXXXX 标注，可逆）",
-    "zh-TW": "碼位保留（\\uXXXX 標註，可逆）",
-    "en": "Codepoint preserved (\\uXXXX annotation, reversible)",
-    "ja": "コードポイント保持（\\uXXXX 注記、可逆）",
-    "ko": "코드포인트 보존(\\uXXXX 주석, 가역)",
-    "fr": "Point de code préservé (annotation \\uXXXX, réversible)",
-    "de": "Codepoint erhalten (\\uXXXX-Notation, reversibel)"
+    "zh": "码位保留（\\u{XXXXXX} 标注，可逆；兼容 \\uXXXX）",
+    "zh-TW": "碼位保留（\\u{XXXXXX} 標註，可逆；相容 \\uXXXX）",
+    "en": "Codepoint preserved (\\u{XXXXXX} annotation, reversible; \\uXXXX also accepted)",
+    "ja": "コードポイント保持（\\u{XXXXXX} 注記、可逆；\\uXXXX も可）",
+    "ko": "코드포인트 보존(\\u{XXXXXX} 주석, 가역; \\uXXXX 허용)",
+    "fr": "Point de code préservé (annotation \\u{XXXXXX}, réversible ; \\uXXXX accepté)",
+    "de": "Codepoint erhalten (\\u{XXXXXX}-Notation, reversibel; \\uXXXX zulässig)"
   },
   "dict.translit.xApproxLongvowel": {
     "zh": "长式优先（僧伽罗 ē/ō）",

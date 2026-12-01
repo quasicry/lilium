@@ -22,6 +22,7 @@ import {
   TransliterationOptions,
   registerScheme,
 } from "./translit-common";
+import { parseEscCp } from "./indic";
 
 const cp = (n: number): string => String.fromCodePoint(n);
 
@@ -1862,6 +1863,16 @@ export function wylieExtToTibetan(input: string): string {
   };
   let i = 0;
   while (i < input.length) {
+    // \u{...}／\uXXXX 顯式碼位標註（parseEscCp 體例：括號優先、6 位出向、4 位相容）——
+    // 先於 PUNCT_TOKENS 命中：\u0F3E 型 token 即表內鍵位，括號寫法 \u{0F3E} 須由
+    // 此分支原樣還原（統一格式；PUNCT_TOKEN_TO_CP 只收非括號字面鍵）。
+    const esc = parseEscCp(input.slice(i));
+    if (esc !== null) {
+      flush();
+      out += cp(esc.cp);
+      i += esc.width;
+      continue;
+    }
     const tok = PUNCT_TOKENS.find((t) => input.startsWith(t, i));
     if (tok !== undefined) {
       flush();
@@ -1992,6 +2003,15 @@ function buildTibetanCharTable(): CharTableEntry[] {
     native: "—",
     roman: "<s-ka…ha|W|Y|R>",
     note: "孤立下加字標註：下加字不依附基字時（符號清單輸入）出 <s-*> 顯式 token（真實藏文下加字永遠以疊字連寫 kka 型輸入）；規範鍵為 EWTS 單字母 <s-k> 型，入向兼容全名寫法 <s-ka>；fixed-form 系 <s-W>/<s-Y>/<s-R> 對應 0FBA/0FBB/0FBC",
+    section: SECTION_STRUCT,
+  });
+  // 碼位直寫體例注明：\u{...} 括號體例統一格式（JS 風格、無歧義定界——
+  // 不帶括號的 \uXXXX 會被 4 位 hex 規則貪婪截斷，如 \u11C92 切成 \u11C9+"2"；
+  // 兼容 \uXXXX 舊寫法）；⟨U+XXXX⟩ 為引擎出向標註（roman 方向），入向同樣還原。
+  rows.push({
+    native: "—",
+    roman: "\\u{11C92}（碼位直寫）",
+    note: "說明列：EWTS 無鍵的碼位用 \\u{XXXXXX} 括號轉義直寫（推薦；無歧義定界——不帶括號的 \\uXXXX 只吃 4 位 hex，5-6 位碼位如 \\u11C92 會被切成 \\u11C9＋「2」），兼容 \\uXXXX 舊寫法；表中 \\uXXXX 型鍵位（如 \\u0F3E）輸入時亦可寫 \\u{0F3E}；引擎出向標註體例為 ⟨U+XXXX⟩，入向同樣原樣還原",
     section: SECTION_STRUCT,
   });
   return rows;

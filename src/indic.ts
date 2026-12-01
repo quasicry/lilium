@@ -311,6 +311,14 @@ type Unit =
 export function parseEscCp(rest: string): { cp: number; width: number } | null {
   // B2/r156：⟨U+XXXX⟩ 註記體例（roman 出向新慣例，translit-common escapeRomanCp）
   // ——與 esc 同樣原樣還原碼位；與 6/4 位 esc 同為顯式標註（舊 \uXXXX 輸入體例仍兼容）。
+  // \u{XXXXXX} 括號體例（JS 風格；最長匹配天然無歧義——\u 後 4 位 hex 體例下
+  // 標註緊接 2 位 hex 會被貪婪誤吞，如 \u11C9 之後接「92」拼成 \u11C92；
+  // 括號定界從根上消除歧義，5-6 位碼位寫 \u{11C92} 不再被切成 \u11C9+"2"）。
+  const brace = /^\\u\{([0-9A-Fa-f]{1,8})\}/.exec(rest);
+  if (brace) {
+    const v = parseInt(brace[1], 16);
+    if (v <= 0x10FFFF) return { cp: v, width: brace[0].length };
+  }
   const ann = ANN_RE.exec(rest);
   if (ann) {
     const v = parseInt(ann[1], 16);
@@ -1708,8 +1716,8 @@ function buildCharTable(mode: IndicMode, pali = false): CharTableEntry[] {
   rows.push({ native: "—", roman: AVAGRAHA_ROMAN, note: "上下文相依鍵（無固定單鍵輸出）：avagraha ऽ U+093D 三態分流——前文元音結尾黏合 ऽ（rāmo'sti）、孤立/句讀後補 अ、引號語境透傳；單鍵輸入透傳為正確行為", section: "符號" });
   rows.push({ native: "—", roman: "（合字）", note: "說明列（非獨立輸入鍵）：virama U+094D 去除固有 a，由叢集長鍵或詞尾規則產生", section: "符號" });
   // 18.0 §12.1 對照註記（Unicode 18.0 精讀，2026-11-20）
-  rows.push({ native: "—", roman: "（吠陀吟誦）", note: "說明列：Sāmaveda 吟誦符 A8E0–A8F1（組合數字 0–9＋KA，直接疊於音節上方、緊隨所修飾音節；可雙疊，如 A8E3+A8EC）；A8F2 spacing candrabindu 低於 U+0901；A8F8–A8FB 編輯符（pushpika 親緣雙 danda、caret 零寬插補、headstroke 須與旁字頭筆斷開以計缺字數）——本引擎均 \\uXXXX 透傳往返", section: "符號" });
-  rows.push({ native: "—", roman: "（吠陀聲調）", note: "說明列：Vedic Extensions 1CD0–1CFF——udātta/anudātta/svarita 聲調符緊隨所修飾元音（visarga 三聲調可標）；1CD3 nihshvasa 為分節斷符（禁停處分段）；1CF2 ardhavisarga、1CF3 jihvamuliya/upadhmaniya；Devanagari Extended-A 11B00–11B5F Bhale Mīṇḍu 耆那吉祥符（序列：頭符 11B00/11B01＋bhale 11B02–06＋mīṇḍu 11B09 或 0966，後接 0965）不在本引擎鍵域，\\uXXXX 透傳往返無損", section: "符號" });
+  rows.push({ native: "—", roman: "（吠陀吟誦）", note: "說明列：Sāmaveda 吟誦符 A8E0–A8F1（組合數字 0–9＋KA，直接疊於音節上方、緊隨所修飾音節；可雙疊，如 A8E3+A8EC）；A8F2 spacing candrabindu 低於 U+0901；A8F8–A8FB 編輯符（pushpika 親緣雙 danda、caret 零寬插補、headstroke 須與旁字頭筆斷開以計缺字數）——本引擎均 \\u{XXXXXX}／\\uXXXX 透傳往返（括號體例統一格式）", section: "符號" });
+  rows.push({ native: "—", roman: "（吠陀聲調）", note: "說明列：Vedic Extensions 1CD0–1CFF——udātta/anudātta/svarita 聲調符緊隨所修飾元音（visarga 三聲調可標）；1CD3 nihshvasa 為分節斷符（禁停處分段）；1CF2 ardhavisarga、1CF3 jihvamuliya/upadhmaniya；Devanagari Extended-A 11B00–11B5F Bhale Mīṇḍu 耆那吉祥符（序列：頭符 11B00/11B01＋bhale 11B02–06＋mīṇḍu 11B09 或 0966，後接 0965）不在本引擎鍵域，\\u{XXXXXX}／\\uXXXX 透傳往返無損（括號體例統一格式）", section: "符號" });
   return rows;
 }
 
