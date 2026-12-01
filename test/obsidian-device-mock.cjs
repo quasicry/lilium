@@ -85,6 +85,12 @@ function makeApp(mobile) {
   for (const k of ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame"]) {
     if (globalThis[k] && globalThis.window[k] === undefined) globalThis.window[k] = (...a) => globalThis[k](...a);
   }
+  // attachGlobalKbGate（viewport-fit）走 window.addEventListener("focusin"/"focusout")——
+  // Node 無此全局，補 no-op 訂閱（語義等價：mock 環境無真實焦點事件）。
+  if (!globalThis.window.addEventListener) globalThis.window.addEventListener = () => {};
+  if (!globalThis.window.removeEventListener) globalThis.window.removeEventListener = () => {};
+  // attachGlobalKbGate 讀 win.document（真實環境 window.document 恆存在）。
+  globalThis.window.document = doc;
   globalThis.window.matchMedia = (q) => ({ matches: !!mobile && /coarse/.test(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   globalThis.document = doc;
   return {

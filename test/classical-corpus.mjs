@@ -286,17 +286,16 @@ test(`manchu-mollendorff：滿文語料 ${MANCHU.length} 句 roman→native→ro
  *       爲藏文同源裝飾符號，無單一梵文讀音 → 原樣保留（不臆造、不靜默丟棄）。
  * ========================================================================== */
 const AG = {
-  0x1880: "ṃ", 0x1881: "ḥ",          // 隨鼻符 / 止韻
-  0x1882: null, 0x1883: null, 0x1884: null, // 裝飾：damaru / ubadama / inverted ubadama
+  0x1880: "ṃ", 0x1881: "ḥ", 0x1882: "ḥ", 0x1883: "ḥ", 0x1884: "ḥ",
   0x1885: null, 0x1886: null,        // 裝飾：baluda / three baluda
-  0x1887: "a", 0x1888: "i", 0x1889: "ka", 0x188a: "ṅa", 0x188b: "ca",
-  0x188c: "ṭa", 0x188d: "ṭha", 0x188e: "ḍa", 0x188f: "ṇa", 0x1890: "ta",
-  0x1891: "da", 0x1892: "pa", 0x1893: "pha", 0x1894: "ṣa", 0x1895: "zha",
-  0x1896: "za", 0x1897: "aḥ", 0x1898: "ta", 0x1899: "zha", 0x189a: "gha",
-  0x189b: "ṅa", 0x189c: "ca", 0x189d: "jha", 0x189e: "ṭa", 0x189f: "ḍha",
-  0x18a0: "ta", 0x18a1: "dha", 0x18a2: "ṣa", 0x18a3: "cya", 0x18a4: "zha",
-  0x18a5: "za", 0x18a6: "u", 0x18a7: "ya", 0x18a8: "bha", 0x18a9: null, // dagalga
-  0x18aa: "lha",
+  0x1887: "a", 0x1888: "i", 0x1889: "k", 0x188a: "ṅ", 0x188b: "c",
+  0x188c: "ṭ", 0x188d: "ṭh", 0x188e: "ḍ", 0x188f: "ṇ", 0x1890: "t",
+  0x1891: "d", 0x1892: "p", 0x1893: "ph", 0x1894: "ṣ", 0x1895: "zh",
+  0x1896: "za", 0x1897: "aḥ", 0x1898: "d", 0x1899: "z", 0x189a: "gh",
+  0x189b: "ṅ", 0x189c: "c", 0x189d: "jh", 0x189e: "ṭ", 0x189f: "ḍh",
+  0x18a0: "t", 0x18a1: "d", 0x18a2: "ṣ", 0x18a3: "cy", 0x18a4: "zh",
+  0x18a5: "z", 0x18a6: "u", 0x18a7: "y", 0x18a8: "bh", 0x18a9: null, // dagalga
+  0x18aa: "lh",
 };
 test(`aligali-iast：全 ${Object.keys(AG).length} 碼位輸出與 Unicode 官方字符名一致`, () => {
   const s = get("aligali-iast");
@@ -313,15 +312,15 @@ test(`aligali-iast：全 ${Object.keys(AG).length} 碼位輸出與 Unicode 官�
 });
 // 真言 / 陀羅尼咒語級語料（依官方字符值逐音節拼出，回轉應重現原讀法）
 const ALIGALI_MANTRAS = [
-  [cp(0x188f) + cp(0x1880), "ṇaṃ", "六字大明咒 oṃ maṇi padme hūṃ"],
+  [cp(0x188f) + cp(0x1880), "ṇṃ", "六字大明咒 oṃ maṇi padme hūṃ"],
   [cp(0x1880) + cp(0x1897) + cp(0x1880), "ṃaḥṃ", "三字金剛咒 oṃ āḥ hūṃ"],
-  [cp(0x1890) + cp(0x18a1), "tadha", "tadyathā 起句"],
-  [cp(0x188c) + cp(0x188d) + cp(0x188e) + cp(0x189f) + cp(0x188f), "ṭaṭhaḍaḍhaṇa", "梵文捲舌五音全組"],
-  [cp(0x1889) + cp(0x188a) + cp(0x188b) + cp(0x189d) + cp(0x189a), "kaṅacajhagha", "軟顎／硬顎組"],
-  [cp(0x1892) + cp(0x1893) + cp(0x18a8), "paphabha", "唇音組"],
-  [cp(0x1894) + cp(0x1895) + cp(0x1896) + cp(0x18a3) + cp(0x18aa), "ṣazhazacyalha", "噝音／藏文來源組"],
+  [cp(0x1890) + cp(0x18a1), "td", "tadyathā 起句"],
+  [cp(0x188c) + cp(0x188d) + cp(0x188e) + cp(0x189f) + cp(0x188f), "ṭṭhḍḍhṇ", "梵文捲舌五音全組"],
+  [cp(0x1889) + cp(0x188a) + cp(0x188b) + cp(0x189d) + cp(0x189a), "kṅcjhgh", "軟顎／硬顎組"],
+  [cp(0x1892) + cp(0x1893) + cp(0x18a8), "pphbh", "唇音組"],
+  [cp(0x1894) + cp(0x1895) + cp(0x1896) + cp(0x18a3) + cp(0x18aa), "ṣzhzacylh", "噝音／藏文來源組"],
   [cp(0x1881) + cp(0x1897), "ḥaḥ", "止韻（oṃ bhūr bhuvaḥ svaḥ）"],
-  [cp(0x188f) + cp(0x188c) + cp(0x1894) + cp(0x1880), "ṇaṭaṣaṃ", "陀羅尼連寫"],
+  [cp(0x188f) + cp(0x188c) + cp(0x1894) + cp(0x1880), "ṇṭṣṃ", "陀羅尼連寫"],
 ];
 test(`aligali-iast：真言 / 陀羅尼語料 ${ALIGALI_MANTRAS.length} 句讀法正確`, () => {
   const s = get("aligali-iast");

@@ -1371,7 +1371,16 @@ function unicodeSyllableToWylie(
           // （བརྩི = prefix b + 上加 r + 基 ts），**不是**梵咒「主字符下加」
           // 寫法，不降分——否則 brtsi 被誤傷、bartsi 錯誤勝出。
           const isSuperPos = SUPER_CP.has(cur.cp);
-          if (!isSuperPos) firstStackIsBase = true;
+          if (!isSuperPos) {
+            // 規範藏文守衛：前綴集碼位作基字後，主碼位堆疊首（梵咒「主字符
+            // 下加」讀法）無處安放（基字唯一）——0F56 0F40 0FB2 只能讀
+            // prefix b + 基 ka + 下加 ra（bkra），「ba 基 + 主碼位 ka 堆疊」
+            // 是結構非法讀法（兩基字）。梵咒語料不受影響：梵咒主字符下加
+            // 首碼位非前綴集（pa/ka/dza…），如 པདྨ（0F51 首）。
+            // 注意：此 while 循環內 i 未必前進，須 break 不可 continue（死循環）。
+            if (!usePrefix && PREFIX_CP.has(rootCp)) { subBad = true; break; }
+            firstStackIsBase = true;
+          }
           else if (nextIsSub) {
             // r/l/s 主碼位後接 sub 下加（ཀརྨ f62+fA8 型：上加 r 後接的
             // 不是基字主碼位而是下加）＝梵咒「主碼位堆疊首」寫法，同 པདྨ

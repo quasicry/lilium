@@ -36,6 +36,8 @@ export const SCRIPT_PREFERRED_SCHEME: Partial<Record<ScriptId, string>> = {
   // 回鶻文（U+10F70–U+10FAF）與現代維吾爾文（阿拉伯字母）是**不同文種、不同區段**：
   // 舊版暫指 uyghur-uly 會把回鶻文送去阿拉伯字母方案。現已註冊獨立方案 olduyghur。
   olduyghur: "olduyghur",
+  // 摩尼文（U+10AC0–U+10AFF）：獨立方案（拉丁 ↔ Unicode，依 Unicode L2/11-123R）
+  manichaean: "manichaean",
   manchu: "manchu-mollendorff",
   xibe: "manchu-mollendorff",
   sinhala: "sinhala-pali",

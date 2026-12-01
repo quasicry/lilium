@@ -88,9 +88,11 @@ test("romanToNative：學術層優先（蒙科立別名刻意不接收，保證 
   // x 在學術層是 Galik kha（U+183B），非蒙科立 sha；z 是 ZA（U+183D），非 tsa
   assert.strictEqual(s.romanToNative("x"), KHA, "x → ᠻ(Galik kha)");
   assert.strictEqual(s.romanToNative("z"), ZA, "z → ᠵ(ZA)");
-  // c / j 在學術層沒有對應 token（學術用 č / ǰ），故原樣透傳，不承載蒙科立別名
+  // c 在學術層沒有對應 token（學術用 č），故原樣透傳，不承載蒙科立別名
   assert.strictEqual(s.romanToNative("c"), "c", "c 非學術 token，原樣透傳");
-  assert.strictEqual(s.romanToNative("j"), "j", "j 非學術 token，原樣透傳");
+  // j 是 Poppe 體例輸入側別名（→JA U+1835；嚴式鍵 ǰ；反表不收 j、出向歸一 ǰ）
+  assert.strictEqual(s.romanToNative("j"), JA, "j → ᠵ(JA，Poppe 別名)");
+  assert.strictEqual(s.nativeToRoman(JA), "ǰ", "出向 JA 歸一嚴式 ǰ");
 });
 test("romanToNative：q/g 不因前後元音和諧改 k（嚴式鼻音無關）", () => {
   const s = get("mongolian");

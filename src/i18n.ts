@@ -1640,7 +1640,7 @@ export const DICT: Record<string, Entry> = {
     "fr": "Recherche plein texte dans les dictionnaires",
     "de": "Volltextsuche in Wörterbüchern"
   },
-    "dict.hover.pinHint": {
+  "dict.hover.pinHint": {
     "zh": "点击弹窗固定 · esc 关闭",
     "zh-TW": "點選彈窗固定 · esc 關閉",
     "en": "Click to pin · esc to close",
@@ -1649,7 +1649,7 @@ export const DICT: Record<string, Entry> = {
     "fr": "Clic pour épingler · esc pour fermer",
     "de": "Klicken zum Anheften · esc zum Schließen"
   },
-"dict.hover.notFound": {
+  "dict.hover.notFound": {
     "zh": "未找到「{word}」",
     "zh-TW": "未找到「{word}」",
     "en": "Not found: \"{word}\"",

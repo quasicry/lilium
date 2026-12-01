@@ -9,8 +9,6 @@
     "typecheck": "tsc -noEmit -skipLibCheck",
     "test": "node test/run.mjs",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
-    "audit": "node test/ui-audit.mjs",
-    "preview": "node test/ui-preview.mjs",
     "lint": "eslint 'src/**/*.ts'",
     "lint:ci": "eslint 'src/**/*.ts' --max-warnings 64",
     "test:hardening": "node test/hardening.mjs",

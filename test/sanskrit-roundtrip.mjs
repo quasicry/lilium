@@ -142,10 +142,12 @@ for (const s of schemes) {
   // 大小寫探針
   let cPass = 0, cFail = 0, cSkipped = false;
   const cfails = [];
-  if (CASE_INSENSITIVE_BY_DESIGN.has(s.id)) {
+  // 大小寫探針：僅對 CASE_PAIRS 有定義對的方案執行（其餘方案未定義探針對＝跳過；
+  // 原引用 CASE_INSENSITIVE_BY_DESIGN 常量未定義＝測試代碼缺失，2026-12 排查修復）。
+  if (!(CASE_PAIRS[s.id] || []).length) {
     cSkipped = true;
   } else {
-    const pairs = CASE_PAIRS[s.id] || [];
+    const pairs = CASE_PAIRS[s.id];
     for (const [lo, up] of pairs) {
       const dLo = s.romanToNative(lo), dUp = s.romanToNative(up);
       // 兩者都必須真的轉成天城體（否則是 token 未定義，屬 bug），且彼此不同（大小寫具語義）

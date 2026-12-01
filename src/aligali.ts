@@ -379,12 +379,6 @@ function buildCharTable(): CharTableEntry[] {
     section: "音節基底（蒙古基字＋FVS1）",
   });
   rows.push({
-    native: "\u18aa",
-    roman: "lh",
-    note: "LHA（Todo Ali Gali 專碼位；反向組合鍵 lh→18AA 對稱出向）",
-    section: "Ali Gali 借音字母",
-  });
-  rows.push({
     native: "\u182f\u1822",
     roman: "ḷ",
     note: "vocalic L（音節映射 ᠯᠢ；La+i 過渡亦可讀 li）",

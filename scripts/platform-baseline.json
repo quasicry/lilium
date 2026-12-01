@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-11",
+  "updated": "2026-12-01",
   "entries": {
     "I1-pointer-only|src/dict/hover-lookup.ts": {
       "level": "info",
@@ -66,6 +66,16 @@
       "level": "info",
       "count": 5,
       "note": "r42（v2.9.49）H2 大文件分頁分片讓路：requestIdleCallback 無則 setTimeout 0 回退（paginateChunked 內建 fallback），行動端走 setTimeout 降級，非風險。"
+    },
+    "W4-idle-callback|src/dict/service.ts": {
+      "level": "info",
+      "count": 3,
+      "note": "dict/service.ts scheduleTreeBuild：typeof 守門 + setTimeout 0 回退（BK-tree idle 建樹）。"
+    },
+    "W4-idle-callback|src/dict/view.ts": {
+      "level": "info",
+      "count": 3,
+      "note": "dict/view.ts flatFill：typeof 守門 + requestAnimationFrame 回退（分幀逐塊填充）。"
     }
   }
 }

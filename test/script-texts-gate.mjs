@@ -68,8 +68,12 @@ const OSC_WHITELIST = new Set([
   "lotus__Tibetan.txt:4", "lotus__Tibetan.txt:10",
   "lotus__Tibetan.txt:12", "lotus__Tibetan.txt:82", "lotus__Tibetan.txt:147",
   "lotus__Tibetan.txt:130", "dhammachakka__Tibetan.txt:1", "dhammachakka__Tibetan.txt:2",
-  "khuddakapatha__Tibetan.txt:157",
-]);
+ // khuddakapatha:98（filter 後索引）：kkingali dhāraṇī 行「पम्त्त」段 wylie 出向
+ // 拉丁殘留交替（པམཏtta↔pamtta）、「ཏེ་བྷྦཾ」段堆疊/並列二讀交替——梵咒連寫無規範
+ // 切分，canon 折疊因拉丁殘留碼位入集而失效，逐行固化豁免。
+ "khuddakapatha__Tibetan.txt:98",
+ "khuddakapatha__Tibetan.txt:157",
+ ]);
 
 for (const f of files.sort()) {
   const tgt = f.split("__")[1].replace(".txt", "");

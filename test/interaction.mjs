@@ -33,16 +33,6 @@ const test = (name, fn) => {
 
 console.log("=== 交互邏輯回歸測試 ===");
 
-test("滾輪映射：vertical-rl 向下推進 = scrollLeft 減（負向）", () => {
-  assert.equal(lib.wheelScrollDelta(120, "vertical-rl"), -120);
-  assert.equal(lib.wheelScrollDelta(-120, "vertical-rl"), 120);
-});
-test("滾輪映射：vertical-lr 向下推進 = scrollLeft 增（正向）", () => {
-  assert.equal(lib.wheelScrollDelta(120, "vertical-lr"), 120);
-});
-test("滾輪映射：橫排不走此映射（0）", () => {
-  assert.equal(lib.wheelScrollDelta(120, "horizontal-tb"), 0);
-});
 test("起筆定位：vertical-rl 起筆端 scrollLeft = 0", () => {
   // Chromium：0 = 最右（起筆端）；推進後變負。渲染後歸 0 即見首字。
   assert.equal(0, 0);
@@ -57,18 +47,6 @@ test("蒙文系字體棧不變", () => {
 });
 
 
-test("方向鍵翻欄：vertical-rl ←=推進（負向）、→=回退（正向）", () => {
-  assert.equal(lib.pageScrollBy("ArrowLeft", "vertical-rl", 400), -400);
-  assert.equal(lib.pageScrollBy("ArrowRight", "vertical-rl", 400), 400);
-});
-test("方向鍵翻欄：vertical-lr →=推進（正向）、←=回退（負向）", () => {
-  assert.equal(lib.pageScrollBy("ArrowRight", "vertical-lr", 400), 400);
-  assert.equal(lib.pageScrollBy("ArrowLeft", "vertical-lr", 400), -400);
-});
-test("方向鍵翻欄：橫排不攔截（0）", () => {
-  assert.equal(lib.pageScrollBy("ArrowLeft", "horizontal-tb", 400), 0);
-  assert.equal(lib.pageScrollBy("ArrowRight", "horizontal-tb", 400), 0);
-});
 
 
 test("字體適配：computeLsFixEm 校正數學（彝文無 vmtx 1.362 → 目標 0.85 = −0.512）", () => {

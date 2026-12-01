@@ -561,11 +561,10 @@ function buildBrahmiCharTable(): CharTableEntry[] {
   for (const [r, c] of Object.entries(BRAHMI_NUM)) push(r, cp(c), "數字（加法系）", "高值在前組合；;100/;1000 後接 <jm> 為乘法");
   push("<jm>", cp(BRAHMI_NUM_JOINER), "數字（加法系）", "NUMBER JOINER 乘法連接符（;100<jm>;4＝400）");
   push("_.", "—", "符號", "Old Tamil puḷḷi（不形成連字）；入向 _. 透傳原樣，出向 U+11070 → _.；表列鍵僅供反查");
-  for (const [r, c] of Object.entries(BRAHMI_OT_VOWELS)) push(r, cp(c), "獨立元音", "Old Tamil 原子短元音");
+  for (const [r, c] of Object.entries(BRAHMI_OT_VOWELS)) push(r, cp(c), "獨立元音", r === ".ā" ? "Bhattiprolu 長 a 變體附標（U+11039）" : "Old Tamil 原子短元音");
   for (const [r, c] of Object.entries(BRAHMI_OT_EXTRA)) push(r, cp(c), "輔音", "Old Tamil 專有字母");
   push("~h", cp(BRAHMI_UPADHMANIYA), "符號", "upadhmaniya（後接同部位清塞音）");
   push("~j", cp(0x11003), "符號", "jihvamuliya（後接同部位清塞音；舊草案誤派 avagraha、U18 名表正為 JIHVAMULIYA）");
-  push(".ā", cp(0x11039), "元音符號", "Bhattiprolu 長 a 變體附標（U+11039）");
   return rows;
 }
 
