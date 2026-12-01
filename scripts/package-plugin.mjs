@@ -4,9 +4,9 @@
 // Copyright (C) 2026 quasicry
 
 /**
- * lilium 插件安裝包白名單打包（v0.1.75-r1 紀律固化）。
+ * lilium 插件安裝包白名單打包（紀律固化）。
  *
- * 規則（落地記錄 v0.1.75-r1：打包污染勘誤）：
+ * 規則（落地記錄：打包污染勘誤）：
  *  1. 白名單逐檔打包，絕不整目錄 tar——杜絕鄰工作線（lilith）殘留混入；
  *  2. 打包前三項核對：manifest version/id、main.js md5 對工作線根目錄正本、
  *     icon.svg md5 對工作線根目錄正本（交接卷 snapshot 固有污染實錄）；
