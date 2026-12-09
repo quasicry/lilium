@@ -1,3 +1,12 @@
+## 0.3.22（2026-12-10）
+
+### 新增——代碼區塊直排（提取自 lilith v2.9.6-P4 方案 C＋r35 終態＋v3.1.3）
+- **閱讀態**：`pre` 整體直排化——代碼沿列向下推進、填滿一列換列（列長上限觸頂軟折）＋列堆疊 40vw 上限、超出區塊內滾動；`width: auto` 顯式釋放 intrinsic 寬（真機陷阱：只寫 max-width 對 intrinsic 貢獻無效）。
+- **編輯態**（r35 終態，兩態對稱）：`.cm-line.HyperMD-codeblock` 補齊直排；CM6 量測鏈風險由幾何上限 `!important` 安全網兜底（CM6 每幀重寫 inline style，無 important 讀回 none）；overflow-y auto＝區塊內滾動（v3.1.3，hidden 會物理裁切）。
+- **行內代碼隨直排列流**：閱讀態 `code:not(pre *)`（CSS L4 只摘行內 code、代碼塊維持隔離）——兩態對稱。
+- 適配 B' lr-only（書向收口 vertical-lr）；lilith typeset 變數（--li-vv-height/--li-code-*）lilium 無，fallback 直掛 Obsidian 官方變數（100vh／--code-background）。
+- CDP＋截圖雙態實證：兩態 vertical-lr、40vw 上限命中、語法高亮/行號正常、無溢出破版。
+
 ## 0.3.21（2026-12-10）
 
 ### 修復——閱讀態直排三修（提取自 lilith 定讞組）＋偵測競態
