@@ -2540,3 +2540,91 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ex
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] img.cm-widgetBuffer {
   height: 0 !important;
 }
+
+/* ============================================================
+   閱讀態直排三修（v0.3.21，提取自 lilith 定讞組）
+   ============================================================ */
+/* ① preview-sizer 幾何（lilith v2.8.76/31）：vertical-* 下 sizer 實體 width/max-width
+   落在塊軸（列數方向），Obsidian --file-line-width(700px) 把「能顯示幾列」鉗死且
+   sizer 溢出視圖被裁——使用者所見即內容區之外大片空白。以邏輯屬性重設：
+   塊軸交給內容自然增長、行內軸（列長）100% 跟隨視圖高；並清 runtime padding-bottom
+   （直排下映射行內結束側，壓縮 content-box inline-size）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-sizer {
+  inline-size: 100% !important;
+  block-size: auto !important;
+  max-block-size: none !important;
+  max-inline-size: none !important;
+  min-inline-size: 0 !important;
+  padding-inline-end: 0 !important;
+  padding-bottom: 0 !important;
+  min-block-size: 0 !important;
+}
+/* ② 標題錨定（lilith v2.9.142）：官方 heading margin-top 40px（橫排語義）在直排下
+   映射為物理 top（列首軸）把標題整體推下 40px（＝「標題沒錨定頁面左邊」的錯位源）。
+   margin-top 歸零；列間距語義由 margin-block-start 正確承擔。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(h1,h2,h3,h4,h5,h6) {
+  margin-top: 0;
+}
+/* 標題錨側貼交叉起點（vertical-lr＝物理左）——Obsidian 標題預設 inline-start 無 margin，
+   直排下被 sizer 錨中殘留推移；顯式歸零保證錨左。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(h1,h2,h3,h4,h5,h6) {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+/* ③ 公式橫排孤島（lilith r66 v2.9.72 終審）：mjx-math 內容層回 horizontal-tb
+   （直排公式側躺不可讀；r57 直排適配已被 lilith r66 取代）；LaTeX 源碼行
+   （HyperMD-math）同取橫排；編輯態公式行幾何隔離（縮排/字距歸位）＋
+   max-width 40vw 觸發區塊內滾動防溢葉。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content mjx-math,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view mjx-math {
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+}
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] :is(.markdown-preview-view, .cm-content) mjx-math {
+  writing-mode: horizontal-tb;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-math {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.li-math-block-line,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-math {
+  text-indent: 0;
+  letter-spacing: normal;
+  max-width: 40vw !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ④ 標題摺疊指示器（lilith v2.8.98/v2.9.63/v2.9.140 定讞組）：
+   直排環境恢復官方「僅 hover 顯示」（常駐顯示會被誤認語法記號）；
+   摺疊態例外恢復可點性（v2.9.63）；
+   指示器 static 流內佔位（v2.9.140）——標題字落在指示器下方不疊上去、
+   hover 鏈不斷；padding 14.75px 6px 佔位高 ≈39.5px（真機校準）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .heading-collapse-indicator {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(h1,h2,h3,h4,h5,h6):hover .heading-collapse-indicator {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(h1,h2,h3,h4,h5,h6).is-collapsed .heading-collapse-indicator,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .heading-collapse-indicator.is-collapsed {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(h1,h2,h3,h4,h5,h6) {
+  position: relative;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator {
+  position: static !important;
+  display: inline-flex !important;
+  margin: 0 !important;
+  padding: 14.75px 6px !important;
+  justify-content: center;
+  align-items: center;
+}
