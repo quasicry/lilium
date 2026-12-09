@@ -48,6 +48,10 @@ import "./mongolian-ime-scheme";
 import { manchuToMollendorff, mollendorffToManchu, looksLikeManchuUnicode } from "./manchu"; // B34：Notice 判定用（pre-B2 原狀）
 import { paraHighlightExtension } from "./editor-para-highlight";
 import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pinch-zoom";
+import { flowFor } from "./vertical/script-flow";
+import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
+import { buildVerticalViewportExtension, syncEditorViewport } from "./vertical/editor-vertical-viewport";
+import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
@@ -286,6 +290,18 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 段落高亮初始化失敗（已隔離）:", e);
     }
 
+    // —— B' 案：文種驅動 auto 直排（錨定蒙/滿/回鶻/錫伯/八思巴五文種；rl 明確排除）——
+    // 基建兩件（方向無關）：viewport patch（CM6 直排虛擬化塌縮實錘的解）＋選區/點擊修正。
+    try {
+      this.registerEditorExtension(buildVerticalViewportExtension());
+      this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
+      this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.refreshVerticalFlow()));
+      this.registerEvent(this.app.workspace.on("layout-change", () => this.refreshVerticalFlow()));
+      this.refreshVerticalFlow();
+    } catch (e) {
+      console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);
+    }
+
     // 捏合縮放字級（提取自 lilith editor-pinch-zoom；縮的是字級非畫面——CM6 幾何假設保護）。
     // 範圍＝編輯＋閱讀兩態（用戶裁定）：within() 命中 .cm-editor / .markdown-preview-view。
     try {
@@ -340,6 +356,7 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.kbgate", () => this.kbGateDetach?.());
     guardSync("onunload.pinch", () => this.disposePinchZoom?.());
     if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
+    guardSync("onunload.verticalFlow", () => teardownEditorFlow());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
   }
@@ -387,6 +404,40 @@ export default class VerticalWriterPlugin extends Plugin {
       return;
     }
     liNotice(t(this.uiLang(), "LI_PLUS_DICT_NOT_READY"), 6000);
+  }
+
+  /** 當前文檔是否直排（vertical-select 擴充閉包消費） */
+  isDocVertical(): boolean {
+    try {
+      const body = (typeof activeDocument !== "undefined" ? activeDocument : document).body;
+      return !!body?.classList?.contains("li-editor-vertical-active");
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 應用書向（B' 案核心）：文種偵測→flowFor 解析→DOM 寫入。
+   * 文種來源＝dict.refreshCurrentScript 已維護的 currentScriptId（frontmatter
+   * script:/lang: 優先、正文偵測次之、葉切換自動刷新）；dict 未載入時退橫排。
+   */
+  refreshVerticalFlow(): void {
+    try {
+      const scriptId = this.dict?.currentScriptId ?? "han";
+      const mode = flowFor(scriptId, this.settings.verticalFlow ?? "auto");
+      applyEditorFlow(mode);
+      // 直排 viewport patch 驅動（lilith 107ad 教訓：extension 遲到的 editor 無人驅動
+      // sync——主鏈直驅所有葉，確保 patch／分批視口在每次書向刷新後就位）
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const mdView = leaf.view as unknown as { editor?: { cm?: unknown } } | undefined;
+        syncEditorViewport(() => (mdView?.editor?.cm as never) ?? null);
+      });
+      // 書向切換後 CM 量測失效，請求重測
+      const md = this.app.workspace.getActiveViewOfType(MarkdownView) as unknown as { editor?: { cm?: { requestMeasure?: () => void } } } | null;
+      md?.editor?.cm?.requestMeasure?.();
+    } catch (e) {
+      console.warn("[lilium] refreshVerticalFlow failed:", e);
+    }
   }
 
   async loadSettings(): Promise<void> {

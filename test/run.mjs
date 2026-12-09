@@ -1847,6 +1847,61 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
   });
 }
 
+// ── B' 案直排整合（提取自 lilith，錨定五草原文種）斷言 ──
+{
+  const sf = fs.readFileSync(path.join(ROOT, "src", "vertical", "script-flow.ts"), "utf8");
+  const aem = fs.readFileSync(path.join(ROOT, "src", "vertical", "apply-editor-mode.ts"), "utf8");
+  const vp = fs.readFileSync(path.join(ROOT, "src", "vertical", "editor-vertical-viewport.ts"), "utf8");
+  const vs = fs.readFileSync(path.join(ROOT, "src", "vertical", "vertical-select.ts"), "utf8");
+  const main = fs.readFileSync(path.join(ROOT, "src", "main.ts"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  test("script-flow：五草原文種錨定＋三態解析語義", () => {
+    for (const s of ["mongolian", "manchu", "olduyghur", "xibe", "phagspa"]) {
+      assert.ok(sf.includes(`"${s}"`), `錨定文種: ${s}`);
+    }
+    assert.ok(sf.includes('"auto" | "off" | "on"'), "三態設置型別");
+    assert.ok(sf.includes('flow === "on"') && sf.includes('flow === "off"'), "on/off 分支");
+    assert.ok(!sf.includes("vertical-rl"), "rl 明確排除（用戶裁定）");
+  });
+  test("apply-editor-mode：lilith class 契約＋容器寫入＋teardown", () => {
+    assert.ok(aem.includes('li-editor-vertical-active') && aem.includes('li-vert-lr'), "body class 契約");
+    assert.ok(aem.includes("--li-editor-writing-mode"), "變數契約（vertical-anchor 消費）");
+    assert.ok(aem.includes(".cm-scroller, .markdown-preview-view"), "容器寫入");
+    assert.ok(aem.includes("teardownEditorFlow"), "卸載清場");
+    assert.ok(!aem.includes("li-native-page"), "分頁閱讀不取（用戶令）");
+  });
+  test("viewport/select 基建移植：方向無關＋body 閘命中條件", () => {
+    assert.ok(vp.includes("li-editor-vertical-active"), "viewport 閘＝lilith 契約 class");
+    assert.ok(vp.includes("buildVerticalViewportExtension") && vp.includes("syncEditorViewport"), "viewport 兩入口");
+    assert.ok(vs.includes("buildVerticalSelectExtension"), "select 入口");
+    assert.ok(vs.includes("activeDoc()"), "activeDocument 彈出窗安全");
+  });
+  test("main.ts 接線：refreshVerticalFlow＋setCurrentScript 通知＋onunload 清場", () => {
+    assert.ok(main.includes("refreshVerticalFlow") && main.includes("flowFor("), "書向刷新鏈");
+    assert.ok(main.includes("buildVerticalViewportExtension()") && main.includes("buildVerticalSelectExtension("), "兩擴充註冊");
+    assert.ok(main.includes("teardownEditorFlow()"), "onunload 清場");
+    assert.ok(main.includes("syncEditorViewport"), "viewport 主鏈直驅（107ad 教訓）");
+  });
+  test("CSS：fold＋indent lr 分支入樹（僅此兩類）", () => {
+    assert.ok(css.includes(".cm-fold-indicator"), "fold lr 分支");
+    assert.ok(css.includes(".cm-indent::before"), "indent lr 分支");
+    const lrCss = css.slice(css.indexOf("直排 lr 適配——折疊指示器"));
+    assert.ok(lrCss.includes("rotate(-90deg)"), "lr 箭頭方向");
+    assert.ok(!lrCss.split('*/')[1].includes("li-native-page"), "分頁形態規則未取");
+    assert.ok(!lrCss.includes("HyperMD-list-line"), "列表記號懸掛未取（用戶裁定等以後）");
+  });
+  test("i18n：set.verticalFlow* 七語齊備", () => {
+    const i18n = fs.readFileSync(path.join(ROOT, "src", "i18n.ts"), "utf8");
+    for (const key of ["set.verticalFlow", "set.verticalFlow.desc", "set.verticalFlow.auto", "set.verticalFlow.off", "set.verticalFlow.on"]) {
+      const m = i18n.match(new RegExp(`"${key}":\\s*\\{([\\s\\S]*?)\\n    \\}`));
+      assert.ok(m, `鍵存在: ${key}`);
+      for (const lang of ["zh", "zh-TW", "ja", "ko", "en", "fr", "de"]) {
+        assert.ok(m[1].includes(`"${lang}"`), `${key} 缺 ${lang}`);
+      }
+    }
+  });
+}
+
 console.log(`\n结果: ${passed} 通过, ${failures.length} 失败`);
 
 // ── separation-gate（雙向刪減交叉門禁，納入主鏈每次必跑）──

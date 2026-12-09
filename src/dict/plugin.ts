@@ -327,7 +327,7 @@ export class DictFeature {
    * 當前活動筆記的書寫系統（供懸停斷詞 locale 與辭典優先匹配）。
    * 由 active-leaf-change 惰性刷新，避免每次懸停都重讀整篇筆記。
    */
-  private currentScriptId: ScriptId = 'han';
+  currentScriptId: ScriptId = 'han';
   private currentSegLocale: string | undefined = undefined;
   // 審核合規（no-view-references-in-plugin）：不在插件屬性持有 view 實例
   // （防內存洩漏——leaf 關閉後插件仍持引用）。改為動態 getter：每次從
@@ -1859,8 +1859,11 @@ export class DictFeature {
   }
 
   private setCurrentScript(id: ScriptId): void {
+    const prev = this.currentScriptId;
     this.currentScriptId = id;
     this.currentSegLocale = segmenterLocaleFor(id);
+    // B' 案：文種變化 → 主插件刷新文檔書向（五草原文種 auto vertical-lr）
+    if (prev !== id) this.plugin.refreshVerticalFlow();
   }
 
   /**

@@ -2357,3 +2357,94 @@ body .markdown-preview-view {
 .cm-editor .cm-embed-block.li-para-active {
   color: var(--text-normal) !important;
 }
+
+
+/* ============================================================
+   直排 lr 適配——折疊指示器＋縮進參考線（提取自 lilith styles.css，
+   B' 案用戶裁定只取此兩類；rl 分支／li-native-page 分頁形態不取——
+   lilium 不做分頁閱讀（用戶令 2026-12-10）。數值皆 lilith 真機實測定讞，
+   原樣保留；lr 命中分支採雙寫等價選擇器（body.li-vert-lr 版）。
+   目標結構均為 Obsidian 官方 DOM（.markdown-source-view.mod-cm6 等），命名域零適配。）
+   ============================================================ */
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-preview-view .heading-collapse-indicator svg.svg-icon {
+  transform: rotate(-90deg) !important; /* vertical-lr 展開＝朝右› */
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6).is-collapsed .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator .collapse-icon.is-collapsed svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-preview-view :is(.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6).is-collapsed .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-preview-view .heading-collapse-indicator .collapse-icon.is-collapsed svg.svg-icon {
+  transform: rotate(0deg) !important; /* 摺疊＝朝下⌄ */
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator {
+  /* v2.9.63（r58）：撤 v2.8.98 的 absolute left/right:100% 拋出式定位——
+     直排多列佈局下指示器被拋到列外側，與相鄰列視覺重疊（用戶報「跑位的 >」）。
+     回歸官方流內懸掛：CM6 官方 margin-inline-start 懸掛在直往下沿列軸正確解析，
+     指示器緊貼行首字列起始側，不侵入相鄰列。 */
+  position: static !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon {
+  transform: rotate(-90deg) !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon {
+  transform: rotate(0deg) !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-indent::before {
+  border-inline-end-width: 0;
+  border-right-width: 0;
+  border-left-width: 0;
+  border-top-width: var(--indentation-guide-width, 1px);
+  border-top-style: solid;
+  border-top-color: var(--indentation-guide-color);
+  margin-inline-start: 0;
+  margin-right: 0;
+  margin-left: 0;
+  /* v2.9.58（r52，用戶裁定）：線形改層級橫線——對齊閱讀模式 v2.9.3②：
+     官方 top:0;bottom:0 全盒高拉伸在直排下令每行縮進處出一條豎線段、
+     連行視覺＝「嵌套線貫穿整列」。改橫線（border-top、height:0、貫穿縮進盒寬）、
+     畫在 dash/圓點中線高度（r52 定讞 2.09em：dash 1.32em 校準後同構偏移，真機殘差 -0.03px）。 */
+  top: 2.09em;
+  bottom: auto;
+  height: 0;
+  left: 0;
+  right: 0;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-indent::before {
+  border-right-width: 0;
+  border-left-width: 0;
+  /* v2.9.58（r52）：LR 側同改層級橫線（幾何同 RL 段，橫線無書向之分） */
+  border-top-width: var(--indentation-guide-width, 1px);
+  border-top-style: solid;
+  border-top-color: var(--indentation-guide-color);
+  margin-right: 0;
+  margin-left: 0;
+  /* r52 LR 分支同 RL：2.09em */
+  top: 2.09em;
+  bottom: auto;
+  height: 0;
+  left: 0;
+  right: 0;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before {
+  margin-right: var(--indentation-guide-editing-indent, 0);
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-active-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-active-indent::before {
+  /* v2.9.58（r52）：橫線化後活躍行色彩走 border-top */
+  border-top-color: var(--indentation-guide-color-active);
+}

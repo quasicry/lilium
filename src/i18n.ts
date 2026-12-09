@@ -323,6 +323,52 @@ export const DICT: Record<string, Entry> = {
     "fr": "Éditeur : réinitialiser le zoom",
     "de": "Editor: Zoom zurücksetzen",
     },
+  /* 直排書向三態（B' 案：錨定蒙/滿/回鶻/錫伯/八思巴五文種） */
+  "set.verticalFlow": {
+    "zh": "文档书写方向",
+    "zh-TW": "文檔書寫方向",
+    "ja": "文書の書寫方向",
+    "ko": "문서 쓰기 방향",
+    "en": "Document writing flow",
+    "fr": "Sens d'écriture du document",
+    "de": "Schreibrichtung des Dokuments",
+    },
+  "set.verticalFlow.desc": {
+    "zh": "蒙古文、满文、回鹘文、锡伯文、八思巴文笔记将按其文字属性自动左起直排。",
+    "zh-TW": "蒙古文、滿文、回鶻文、錫伯文、八思巴文筆記將按其文字屬性自動左起直排。",
+    "ja": "モンゴル文字・満洲文字・ウイグル文字・シボ文字・パスパ文字のノートは、文字の属性に従い自動的に左から右の縦書きになります。",
+    "ko": "몽골문자·만주문자·위구르문자·시버문자·파스파문자 노트는 문자 속성에 따라 자동으로 왼쪽에서 오른쪽 세로쓰기가 됩니다.",
+    "en": "Mongolian, Manchu, Old Uyghur, Sibe and Phagspa notes are laid out vertically left-to-right automatically, per their script.",
+    "fr": "Les notes en mongol, mandchou, ouïghour ancien, sibe et 'phags-pa sont automatiquement disposées verticalement de gauche à droite.",
+    "de": "Notizen in Mongolisch, Mandschurisch, Altuigurisch, Sibe und Phagspa werden automatisch vertikal von links nach rechts gesetzt.",
+    },
+  "set.verticalFlow.auto": {
+    "zh": "自动（跟随文字属性）",
+    "zh-TW": "自動（跟隨文字屬性）",
+    "ja": "自動（文字属性に従う）",
+    "ko": "자동(문자 속성 따르기)",
+    "en": "Auto (follow script)",
+    "fr": "Auto (suivre le script)",
+    "de": "Automatisch (nach Schrift)",
+    },
+  "set.verticalFlow.off": {
+    "zh": "全部横排",
+    "zh-TW": "全部橫排",
+    "ja": "すべて横書き",
+    "ko": "모두 가로쓰기",
+    "en": "All horizontal",
+    "fr": "Tout horizontal",
+    "de": "Alle horizontal",
+    },
+  "set.verticalFlow.on": {
+    "zh": "全部左起直排",
+    "zh-TW": "全部左起直排",
+    "ja": "すべて左から右の縦書き",
+    "ko": "모두 왼쪽에서 오른쪽 세로쓰기",
+    "en": "All vertical (left-to-right)",
+    "fr": "Tout vertical (de gauche à droite)",
+    "de": "Alle vertikal (links nach rechts)",
+    },
   /* 直排字體健全性審計提醒文案 */
   /* 直排字體自動防護——剔除通知＋開關文案 */
   // LI-TS-301：開關語義糾偏。此前「標點擠壓」開啓時發的是

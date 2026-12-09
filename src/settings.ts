@@ -46,6 +46,8 @@ export interface VWSettings {
   editorParaHighlight: boolean;
   /** 捏合縮放字級倍率（0.5–3；縮的是字級非畫面——提取自 lilith editor-pinch-zoom） */
   editorZoom: number;
+  /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
+  verticalFlow: "auto" | "off" | "on";
 }
 
 export const DEFAULT_SETTINGS: VWSettings = {
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: VWSettings = {
   translitVisibleGroups: [],
   editorParaHighlight: true,
   editorZoom: 1,
+  verticalFlow: "auto",
 };
 
 /* ---------------- S1：設置深鏈接（one-shot 手遞手） ----------------
@@ -276,6 +279,20 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         .setDesc(this.T("set.editorZoom.desc"))
         .addText((tx) => {
           tx.setValue(`${zoomPct}%`).setDisabled(true);
+        });
+      // 文檔書向三態（B' 案：文種驅動 auto 直排，錨定五草原文種）
+      new Setting(containerEl)
+        .setName(this.T("set.verticalFlow"))
+        .setDesc(this.T("set.verticalFlow.desc"))
+        .addDropdown((dd) => {
+          dd.addOption("auto", this.T("set.verticalFlow.auto"));
+          dd.addOption("off", this.T("set.verticalFlow.off"));
+          dd.addOption("on", this.T("set.verticalFlow.on"));
+          dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
+            this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
+            await this.plugin.saveSettings();
+            this.plugin.refreshVerticalFlow();
+          });
         });
     }
     // 本分區已拆為 li-dict 原生 tab。
