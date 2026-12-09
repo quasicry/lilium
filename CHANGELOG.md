@@ -1,3 +1,9 @@
+## 0.3.15
+
+### 變更
+
+- **撤舊資產根自動遷移**：`lilium-assets/ → lilium/assets/` 的一次性遷移（`migrateLegacyAssetFolder`）撤除——資產直接寫 `lilium/assets/`；撤遷移前版本遺留的 `lilium-assets/` 不再搬移，僅保留掃描排除（原地不掃不誤入）。同步撤 run.mjs 遷移存在性斷言（改鎖「遷移已撤」）。
+
 ## 0.3.14
 
 ### 修復
