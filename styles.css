@@ -2821,11 +2821,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 }
 /* v2.9.3② 閱讀模式嵌套參考線：官方 li > ul::before 用 top:0;bottom:0 拉伸＋
    border-inline-end（橫排=豎線）。直排下線只在子列表底端成 1px 短線未貫穿。
-   物理屬性鐵律直寫：線盒 left:0;right:0（塊軸＝水平全長貫穿嵌套列），
-   線體 border-top 畫在圓點中線高度（r52 定讞 0.552em，真機殘差 0）。 */
+   物理屬性鐵律直寫：線盒 left:0;right:0（塊軸＝水平全長貫穿嵌套列）。
+   v0.3.28（用戶令「嵌套線對準上一層序號」）：CDP 實測 lr 直排下圓點中線在
+   ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）
+   偏低 ~22px，改 -0.81em（-13px）伸出盒頂對齊圓點中線。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view.show-indentation-guide li > ul::before,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view.show-indentation-guide li > ol::before {
-  top: 0.552em;
+  top: -0.81em;
   bottom: auto;
   left: 0;
   right: 0;

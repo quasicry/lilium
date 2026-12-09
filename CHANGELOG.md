@@ -1,3 +1,7 @@
+## 0.3.28
+
+- 嵌套參考線上移對準上一層序號（用戶令）：CDP 實測 lr 直排下圓點中線在 ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）偏低 ~22px，改 -0.81em 伸出盒頂；對齊殘差 0.16px。
+
 ## 0.3.27
 
 - 代碼塊語言徽章（code-block-flair）改直排（用戶令，撤 v0.3.24 橫排島）：vertical-lr＋text-orientation sideways（字母旋轉 90° 沿列讀）＋pill 視覺保留；display/書向 !important 對抗官方 inline-block 普通規則壓制。
