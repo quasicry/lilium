@@ -2681,3 +2681,97 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre {
   background: var(--code-background, transparent);
 }
+
+/* 代碼塊語法色保護（v0.3.23）：段落高亮 dim/active 行級 !important color 繼承
+   會蓋掉無官方色規則的 token（cm-def/cm-hmd-codeblock 等）——JS 語法標注整體灰掉。
+   代碼塊行恢復 Obsidian 官方 token 著色語義（ dim 對代碼塊撤權——代碼塊有底色
+   視覺邊界，dim 語義由底色承擔即可）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(span, [class*="cm-"], [class*="token"]) {
+  color: inherit;
+}
+/* 恢復官方 token 色（dim 之後重放） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-keyword, .cm-atom, .cm-tag, .cm-quote) {
+  color: var(--code-keyword, #d53984);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-def, .cm-variable-name, .cm-property) {
+  color: var(--code-property, var(--text-normal));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-string, .cm-string-2) {
+  color: var(--code-string, #08b94e);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-comment, .cm-meta) {
+  color: var(--code-comment, var(--text-faint));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-number) {
+  color: var(--code-number, #e0ac00);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
+  .cm-content .cm-line.HyperMD-codeblock.li-para-dim :is(.cm-operator, .cm-punctuation) {
+  color: var(--code-operator, var(--text-muted));
+}
+
+/* ============================================================
+   引用區塊直排（v0.3.23，提取自 lilith v2.8.98/r67-r73/v3.1.9 定讞組；
+   適配 B' lr-only。rl 段物理直寫的 top 縮進/線位在 lr 下 inline 軸同義原樣保留；
+   塊軸邏輯屬性（嵌套階梯 padding-inline-end）lr 下反向——CDP 實測校正。）
+   ============================================================ */
+/* 閱讀態：圓角底色容器＋頂部橫線（官方豎線 border-left 的直排等效） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-sizer blockquote {
+  position: relative;
+  border-inline-start: none;
+  border-radius: 12px;
+  padding: 0.4em;
+  padding-top: 1.4em;
+  background: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-sizer blockquote::before {
+  content: "";
+  position: absolute;
+  top: 0.48em;
+  left: 0.6em;
+  right: 0.6em;
+  height: 2px;
+  width: auto;
+  border-radius: 1px;
+  background: var(--blockquote-border-color, var(--background-modifier-border));
+}
+/* 引用內左右塊軸距離相等（嵌套引用排除——其縮進靠自身 margin） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-sizer blockquote > *:not(blockquote) {
+  margin-right: 0;
+  margin-left: 0;
+}
+/* 編輯態：Live Preview 「> 」語法即時轉引用塊——直排下補同源樣式
+   （圓角底色＋頂部橫線，每列各自一段、相鄰列背景線滿寬相接）。
+   inline 補償 padding-inline-start:9px 官方 inline style 須 !important 奪回。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote {
+  position: relative;
+  border-radius: 12px;
+  padding: 0.4em;
+  padding-top: 0.9em !important;
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 0.75em / 100% 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::before {
+  content: "";
+  position: absolute;
+  top: 0.48em;
+  left: -8.8px;
+  right: -8.8px;
+  height: 2px;
+  width: auto !important;
+  border-inline-start: 0;
+  border-block-start: 0;
+  border-radius: 1px;
+  background: var(--blockquote-border-color, var(--background-modifier-border));
+}
