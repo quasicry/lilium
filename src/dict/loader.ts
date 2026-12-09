@@ -60,7 +60,7 @@ export const ASSET_FOLDER = 'lilium/assets';
 // 歷史：'.lilium-assets' → 'lilium-assets'（Obsidian 不索引 dot 資料夾，資產必須
 // 入索引才能用 vault.getResourcePath() 產出可載入的 app:// URL——舊 dot 路徑在
 // Obsidian 1.14 的 app://local/<rel> 已不可 fetch，圖片/發音全 404）。
-// r59d：'lilium-assets' → 'lilium/assets'（收編為 lilium 資料夾子夾）。
+// 'lilium-assets' → 'lilium/assets'（收編為 lilium 資料夾子夾）。
 // 自動遷移已撤——舊資料夾不再搬移，僅掃描排除。
 /** 舊資產根（撤遷移前版本遺留）——僅掃描排除使用 */
 export const LEGACY_ASSET_FOLDER = 'lilium-assets';
