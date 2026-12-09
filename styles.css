@@ -2751,16 +2751,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 /* 編輯態：Live Preview 「> 」語法即時轉引用塊——直排下補同源樣式
    （圓角底色＋頂部橫線，每列各自一段、相鄰列背景線滿寬相接）。
    inline 補償 padding-inline-start:9px 官方 inline style 須 !important 奪回。 */
+/* v0.3.24：編輯態與閱讀態幾何對齊（用戶指令）——padT 0.9em→1.4em、
+   線位改 ::before top 0.48em（同閱讀態 v3.1.9 定讞值，棄 r73 gradient 0.75em 差異）。
+   官方 inline 補償 padding-inline-start:9px 仍須 !important 奪回；
+   線由 ::before 畫（每列一段、相鄰列相接），::before 同時壓掉官方豎線語義
+   （width auto !important 對抗 Border 主題 width:0）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote {
   position: relative;
   border-radius: 12px;
   padding: 0.4em;
-  padding-top: 0.9em !important;
-  background:
-    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
-      var(--blockquote-border-color, var(--background-modifier-border)))
-      0 0.75em / 100% 2px no-repeat,
-    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  padding-top: 1.4em !important;
+  background: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::before {
   content: "";
@@ -2774,4 +2775,25 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   border-block-start: 0;
   border-radius: 1px;
   background: var(--blockquote-border-color, var(--background-modifier-border));
+}
+
+/* 代碼塊語言徽章（code-block-flair，v0.3.24）：直排下 fence 列內徽章被擠壓變形
+   （pill 底色/邊框丟失、拉丁語言名逐字直立不可讀）。修＝徽章自持橫排島
+   （horizontal-tb，文字「JavaScript」原樣橫排）＋恢復 pill 視覺（圓角底＋邊框），
+   定位在 fence 列旁（block 軸 offset 對齊列首側）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .code-block-flair {
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--code-background, var(--background-secondary));
+  border: 1px solid var(--background-modifier-border);
+  font-size: 0.72em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+/* 閱讀態 pre 的語言徽章同保護（若主題渲染） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre .code-block-flair {
+  writing-mode: horizontal-tb;
 }
