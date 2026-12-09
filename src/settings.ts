@@ -42,6 +42,10 @@ export interface VWSettings {
   enableTransliteration: boolean;
   /** 檢字表可檢視的文種分組（group 鍵）。空陣列表示顯示所有已註冊文種 */
   translitVisibleGroups: string[];
+  /** 編輯中段落高亮／其餘變暗（CM6 Decoration.mark；提取自 lilith editor-para-highlight，用戶裁定預設開） */
+  editorParaHighlight: boolean;
+  /** 捏合縮放字級倍率（0.5–3；縮的是字級非畫面——提取自 lilith editor-pinch-zoom） */
+  editorZoom: number;
 }
 
 export const DEFAULT_SETTINGS: VWSettings = {
@@ -51,6 +55,8 @@ export const DEFAULT_SETTINGS: VWSettings = {
   sponsorshipUrl: "https://buymeacoffee.com/quasicry",
   enableTransliteration: true,
   translitVisibleGroups: [],
+  editorParaHighlight: true,
+  editorZoom: 1,
 };
 
 /* ---------------- S1：設置深鏈接（one-shot 手遞手） ----------------
@@ -251,6 +257,25 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             await this.plugin.saveSettings();
             (this as unknown as { display(): void }).display();
           });
+        });
+    }
+    // 段落高亮開關（用戶裁定預設開）＋縮放倍率說明（入口在命令/捏合手勢）
+    {
+      new Setting(containerEl)
+        .setName(this.T("set.paraHighlight"))
+        .setDesc(this.T("set.paraHighlight.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.editorParaHighlight !== false).onChange(async (v) => {
+            this.plugin.settings.editorParaHighlight = v;
+            await this.plugin.saveSettings();
+          });
+        });
+      const zoomPct = Math.round((this.plugin.settings.editorZoom || 1) * 100);
+      new Setting(containerEl)
+        .setName(this.T("set.editorZoom"))
+        .setDesc(this.T("set.editorZoom.desc"))
+        .addText((tx) => {
+          tx.setValue(`${zoomPct}%`).setDisabled(true);
         });
     }
     // 本分區已拆為 li-dict 原生 tab。

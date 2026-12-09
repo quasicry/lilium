@@ -1813,6 +1813,40 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
   });
 }
 
+// ── 段落高亮＋捏合縮放整合（提取自 lilith）斷言 ──
+{
+  const ph = fs.readFileSync(path.join(ROOT, "src", "editor-para-highlight.ts"), "utf8");
+  const pz = fs.readFileSync(path.join(ROOT, "src", "editor-pinch-zoom.ts"), "utf8");
+  const main = fs.readFileSync(path.join(ROOT, "src", "main.ts"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  test("para-highlight：檔案在樹＋lilium 日誌前綴＋main.ts 已註冊擴充", () => {
+    assert.ok(ph.includes("paraHighlightExtension"), "擴充工廠存在");
+    assert.ok(ph.includes("[lilium] para-highlight"), "日誌前綴已 lilium 化");
+    assert.ok(!ph.includes("[li] para-highlight"), "舊 [li] 前綴清零");
+    assert.ok(main.includes("paraHighlightExtension("), "main.ts 註冊呼叫");
+    assert.ok(main.includes("editorParaHighlight !== false"), "預設開語義");
+    assert.ok(css.includes(".cm-editor .li-para-active") && css.includes(".cm-editor .li-para-dim"), "CSS 核心段");
+  });
+  test("pinch-zoom：純函式契約（clamp/step/pinch）＋main.ts 三命令＋消費點", () => {
+    assert.ok(pz.includes("export function clampZoom") && pz.includes("ZOOM_MIN = 0.5") && pz.includes("ZOOM_MAX = 3"), "夾限參數");
+    assert.ok(main.includes("installPinchZoom(") && main.includes("zoom-reset"), "手勢＋三命令接線");
+    assert.ok(main.includes('.closest(".cm-editor, .markdown-preview-view")'), "within 編輯＋閱讀兩態");
+    assert.ok(main.includes("--li-zoom"), "CSS 變數寫入");
+    assert.ok(css.includes("var(--font-text-size, 16px) * var(--li-zoom)"), "消費點乘官方字級");
+    assert.ok(css.includes("body { --li-zoom: 1; }"), "預設倍率 1");
+  });
+  test("i18n：set.paraHighlight/set.editorZoom/cmd.zoomIn|Out|Reset 七語齊備", () => {
+    const i18n = fs.readFileSync(path.join(ROOT, "src", "i18n.ts"), "utf8");
+    for (const key of ["set.paraHighlight", "set.paraHighlight.desc", "set.editorZoom", "set.editorZoom.desc", "cmd.zoomIn", "cmd.zoomOut", "cmd.zoomReset"]) {
+      const m = i18n.match(new RegExp(`"${key}":\\s*\\{([\\s\\S]*?)\\n    \\}`));
+      assert.ok(m, `鍵存在: ${key}`);
+      for (const lang of ["zh", "zh-TW", "ja", "ko", "en", "fr", "de"]) {
+        assert.ok(m[1].includes(`"${lang}"`), `${key} 缺 ${lang}`);
+      }
+    }
+  });
+}
+
 console.log(`\n结果: ${passed} 通过, ${failures.length} 失败`);
 
 // ── separation-gate（雙向刪減交叉門禁，納入主鏈每次必跑）──

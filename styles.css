@@ -2296,3 +2296,64 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   min-height: unset;
 }
 .li-root .li-mdx-play-btn:hover { background: transparent; color: var(--text-normal); }
+/* ============================================================
+   段落高亮／其餘變暗 ＋ 捏合縮放字級（整合自 lilith
+   editor-para-highlight.ts / editor-pinch-zoom.ts，2026-12-10 提案批准）
+   色源差異：lilith 走 typeset --li-fg 體系；lilium 無 typeset，回退鏈直接
+   用 Obsidian 原生主題變數（--text-normal / text-muted 隨淺深主題自適應）。
+   ============================================================ */
+
+/* —— 捏合縮放字級消費點：倍率乘 Obsidian 官方正文字級（編輯＋閱讀兩態） —— */
+body { --li-zoom: 1; }
+body .cm-editor .cm-content {
+  font-size: calc(var(--font-text-size, 16px) * var(--li-zoom));
+}
+body .markdown-preview-view {
+  font-size: calc(var(--font-text-size, 16px) * var(--li-zoom));
+}
+
+/* —— 段落高亮核心區（字體變色：游標段落全亮、其餘變暗；!important 蓋語法高亮） —— */
+.cm-editor .li-para-active,
+.cm-editor span.li-para-active {
+  color: var(--text-normal) !important;
+}
+/* 變暗：保留字色相、降低不透明度（比直接換灰更舒適） */
+.cm-editor .li-para-dim,
+.cm-editor span.li-para-dim {
+  color: var(--text-muted) !important;
+}
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  .cm-editor .li-para-dim,
+  .cm-editor span.li-para-dim {
+    color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+  }
+}
+/* 塊級 widget 與內建 inline mark 適配（r78 語義）：mark 裝飾無法跨塊級邊界
+   （表格 cm-embed-block／行間公式 math widget／刪除線 mark 在 mark 範圍外），
+   行級 class＋後代規則統一著色；MathJax 用 currentColor。 */
+.cm-editor .cm-line.li-para-dim,
+.cm-editor .cm-line.li-para-dim :is(mjx-container, .cm-strikethrough, del, s, .cm-embed-block, table) {
+  color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .cm-editor .cm-line.li-para-dim,
+  .cm-editor .cm-line.li-para-dim :is(mjx-container, .cm-strikethrough, del, s, .cm-embed-block, table) {
+    color: var(--text-muted) !important;
+  }
+}
+.cm-editor .cm-line.li-para-active,
+.cm-editor .cm-line.li-para-active :is(mjx-container, .cm-strikethrough, del, s, .cm-embed-block, table) {
+  color: var(--text-normal) !important;
+}
+/* embed widget（表格等）由擴充直接掛段落 class（widget 行無 line decoration DOM） */
+.cm-editor .cm-embed-block.li-para-dim {
+  color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .cm-editor .cm-embed-block.li-para-dim {
+    color: var(--text-muted) !important;
+  }
+}
+.cm-editor .cm-embed-block.li-para-active {
+  color: var(--text-normal) !important;
+}

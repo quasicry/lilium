@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 quasicry
+/**
+ * 原生編輯器「編輯中段落高亮／其餘段落變暗」（v2.8.0，任務線 #2）。
+ *
+ * 可行性結論（見《原生編輯器段落高亮與變暗-調研與設計報告》）：
+ * Obsidian 原生編輯器 = CodeMirror 6；插件經 `registerEditorExtension` 注入本 ViewPlugin，
+ * 以 Decoration.mark 包裹段落文字——字體變色（非行背景）的官方支援路徑。
+ * 注意：li 直排視圖為 textarea（無法行級著色），本擴充僅作用於原生 CM6 編輯器。
+ *
+ * 行為（字體變色——非行背景）：
+ *  - 空行劃分段落；以 **Decoration.mark** 包住段落**文字範圍**：
+ *    游標所在段落掛 `li-para-active`（完整亮度）、其餘非空段落掛 `li-para-dim`（變暗色）；
+ *  - CSS 以 color + !important 統一字色（語法高亮色一併轉為段落色——「整段變色」語義）；
+ *  - 僅 docChanged／selectionSet 時重建（O(行數)）；
+ *  - 開關由設置頁控制（getEnabled 閉包讀 settings.editorParaHighlight），關閉即清空裝飾。
+ */
+import { Decoration, DecorationSet, EditorView, PluginValue, ViewPlugin } from "@codemirror/view";
+import type { Extension } from "@codemirror/state";
+
+function buildDecorations(view: EditorView): DecorationSet {
+  try {
+    return buildDecorationsInner(view);
+  } catch (e) {
+    // 最終防線：任何異常（極端文檔/主題差異）→ 空裝飾，絕不向 CM6 拋錯（文檔必開）
+    console.error("[lilium] para-highlight degraded:", e);
+    return Decoration.none;
+  }
+}
+
+function buildDecorationsInner(view: EditorView): DecorationSet {
+  const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
+  const doc = view.state.doc;
+  const cursorLine = doc.lineAt(view.state.selection.main.head).number;
+
+  // 以空行劃分段落，記錄每段的首尾位置（行 from → 行 to）
+  const paras: Array<{ start: number; end: number; lines: number[] }> = [];
+  let prevBlank = true;
+  for (let n = 1; n <= doc.lines; n++) {
+    const line = doc.line(n);
+    const blank = line.text.trim().length === 0;
+    if (!blank) {
+      if (prevBlank) paras.push({ start: line.from, end: line.to, lines: [n] });
+      else {
+        const p = paras[paras.length - 1];
+        p.end = line.to;
+        p.lines.push(n);
+      }
+    }
+    prevBlank = blank;
+  }
+
+  // 找游標所在段落
+  let activeIdx = -1;
+  for (let i = 0; i < paras.length; i++) {
+    if (cursorLine >= paras[i].lines[0] && cursorLine <= paras[i].lines[paras[i].lines.length - 1]) {
+      activeIdx = i;
+      break;
+    }
+  }
+
+  paras.forEach((p, i) => {
+    const cls = i === activeIdx ? "li-para-active" : "li-para-dim";
+    decos.push({ from: p.start, to: p.end, deco: Decoration.mark({ class: cls }) });
+    // r78（v2.9.84）：行級 class 同步——mark 無法跨塊級 widget 邊界（表格／行間公式
+    // 是 cm-embed-block 塊級 widget、在 mark 範圍外），行 class 讓 CSS 後代規則覆蓋
+    // 表格／MathJax／刪除線等內建 mark 與 widget 的著色。
+    for (const n of p.lines) {
+      const line = doc.line(n);
+      decos.push({ from: line.from, to: line.from, deco: Decoration.line({ class: cls }) });
+    }
+  });
+  // Decoration.set 需依位置排序
+  return Decoration.set(
+    decos.map((d) => d.deco.range(d.from, d.to)),
+    true,
+  );
+}
+
+
+/**
+ * r78（v2.9.84）：塊級 embed widget（表格等）段落歸屬掛 class。
+ * Decoration.line 無法觸達被 widget 完全取代的行（cm-embed-block 是行的兄弟 DOM），
+ * 故直接以 posAtDOM 反查 doc 位置→段落歸屬→toggle 行級 class（冪等）。
+ */
+function applyEmbedBlockClasses(view: EditorView): void {
+  try {
+    const doc = view.state.doc;
+    const cursorLine = doc.lineAt(view.state.selection.main.head).number;
+    const blocks = view.dom.querySelectorAll<HTMLElement>(".cm-embed-block");
+    blocks.forEach((b) => {
+      const pos = view.posAtDOM(b, 0);
+      const n = doc.lineAt(pos).number;
+      // 找該行所屬段落（與 buildDecorationsInner 同一空行分段語義）
+      let start = n;
+      while (start > 1 && doc.line(start - 1).text.trim().length > 0) start--;
+      let end = n;
+      while (end < doc.lines && doc.line(end + 1).text.trim().length > 0) end++;
+      const active = cursorLine >= start && cursorLine <= end;
+      b.classList.toggle("li-para-active", active);
+      b.classList.toggle("li-para-dim", !active);
+    });
+  } catch (e) {
+    console.error("[lilium] para-highlight embed-block degraded:", e);
+  }
+}
+
+/** Obsidian 未導出 Extension 型別——從 registerEditorExtension 參數反取 */
+type EditorExt = Extension;
+
+export function paraHighlightExtension(getEnabled: () => boolean): EditorExt {
+  return ViewPlugin.fromClass(
+    class ParaHighlight implements PluginValue {
+      decorations: DecorationSet = Decoration.none;
+
+      constructor(view: EditorView) {
+        try {
+          if (getEnabled()) { this.decorations = buildDecorations(view); applyEmbedBlockClasses(view); }
+        } catch (e) {
+          console.error("[lilium] para-highlight init degraded:", e);
+        }
+      }
+
+      update(u: { docChanged: boolean; selectionSet: boolean; view: EditorView }): void {
+        try {
+          if (!getEnabled()) {
+            if (this.decorations !== Decoration.none) this.decorations = Decoration.none;
+            u.view.dom.querySelectorAll(".cm-embed-block").forEach((b) => b.classList.remove("li-para-active", "li-para-dim"));
+            return;
+          }
+          if (u.docChanged || u.selectionSet || this.decorations === Decoration.none) {
+            this.decorations = buildDecorations(u.view);
+            applyEmbedBlockClasses(u.view);
+          }
+        } catch (e) {
+          console.error("[lilium] para-highlight update degraded:", e);
+        }
+      }
+    },
+    { decorations: (v: { decorations: DecorationSet }) => v.decorations },
+  );
+}

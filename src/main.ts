@@ -11,7 +11,7 @@
  * 舊使用者遷移：data.json 的 dict / dictStore / dictLookupCache 命名空間照舊讀寫；
  * vw 命名空間保留不寫不刪（lilium 重新啟用時資料仍在）。
  */
-import { Plugin, addIcon } from "obsidian";
+import { Plugin, addIcon, MarkdownView } from "obsidian";
 import { LILIUM_ICON_ID, LILIUM_ICON_SVG } from "./brand-lilium-icon";
 import { registerNumberIcons } from "./command-number-icons";
 import { liNotice } from "./ui-hig";
@@ -46,12 +46,20 @@ import "./soyombo";
 import "./mongolian";
 import "./mongolian-ime-scheme";
 import { manchuToMollendorff, mollendorffToManchu, looksLikeManchuUnicode } from "./manchu"; // B34：Notice 判定用（pre-B2 原狀）
+import { paraHighlightExtension } from "./editor-para-highlight";
+import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pinch-zoom";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
   dict?: DictFeature;
   /** 全域鍵盤閘卸載函式（attachGlobalKbGate 返回，onunload 摘除）。 */
   kbGateDetach?: () => void;
+  /** 捏合縮放手勢卸載函式（installPinchZoom 返回，onunload 摘除）。 */
+  private disposePinchZoom: (() => void) | null = null;
+  /** 縮放倍率快取（寫入比較用——避免每幀重寫 CSS 變數）。 */
+  private zoomCache: number = ZOOM_DEFAULT;
+  /** 縮放落盤 debounce 計時器（手勢停穩 300ms 才 saveSettings——r136 效能語義）。 */
+  private zoomSaveTimer: number | null = null;
   dataMutex!: DataMutex;
   /** 命令 id → 行動工具列序號圖示 id（registerNumberIcons 產物）。 */
   commandIconMap?: Record<string, string>;
@@ -85,12 +93,12 @@ export default class VerticalWriterPlugin extends Plugin {
 
 
     // 轉寫命令（選中轉換：→拉丁文 / →原文字；逐 scheme 註冊）
-    // r49：命令名走 {scheme} 變數——T 透傳 vars 給 t()（i18n 層代換）。
+    // 命令名走 {scheme} 變數——T 透傳 vars 給 t()（i18n 層代換）。
     const T = (k: string, vars?: Record<string, string | number>) => t(this.uiLang(), k, vars);
     for (const scheme of listSchemes()) {
       if (scheme.skipAutoCommands) continue; // 蒙文 IME：下方專命令接管
       if (scheme.hiddenFromPicker) continue; // 隱藏方案不出命令面板（功能保留）
-      // 命令名跟隨介面語言（r49）：schemeLabel 依 uiLang 取 label（zh-TW 全鍵備齊），
+      // 命令名跟隨介面語言：schemeLabel 依 uiLang 取 label（zh-TW 全鍵備齊），
       // 後綴走 cmd.translitConvert/ToRoman/ToNative i18n——撤簡中硬編碼。
       const label = schemeLabel(scheme, this.uiLang());
       // 補回逐方案「自動互轉」命令
@@ -268,6 +276,54 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 正文疊字行距初始化失敗（已隔離）:", e);
     }
 
+    // 段落高亮／其餘變暗（提取自 lilith editor-para-highlight；預設開）。
+    // 隔離初始化：任何異常不得拖垮載入（與同檔其他擴充同規）。
+    try {
+      this.registerEditorExtension(
+        paraHighlightExtension(() => this.settings.editorParaHighlight !== false),
+      );
+    } catch (e) {
+      console.error("[lilium] 段落高亮初始化失敗（已隔離）:", e);
+    }
+
+    // 捏合縮放字級（提取自 lilith editor-pinch-zoom；縮的是字級非畫面——CM6 幾何假設保護）。
+    // 範圍＝編輯＋閱讀兩態（用戶裁定）：within() 命中 .cm-editor / .markdown-preview-view。
+    try {
+      this.applyEditorZoom(this.settings.editorZoom || ZOOM_DEFAULT, true);
+      this.disposePinchZoom = installPinchZoom({
+        enabled: () => true,
+        getZoom: () => this.zoomCache,
+        setZoom: (z) => this.applyEditorZoom(z),
+        within: (target) => {
+          try {
+            const el = target as Element | null;
+            return !!el && typeof el.closest === "function"
+              && !!el.closest(".cm-editor, .markdown-preview-view");
+          } catch { return false; }
+        },
+      });
+    } catch (e) {
+      console.error("[lilium] 捏合縮放初始化失敗（已隔離）:", e);
+    }
+
+    // 縮放命令三條（zoom-in/out/reset；無條件可達——桌面不捏合也能用）
+    const Tc = (k: string) => t(this.uiLang(), k);
+    this.addCommand({
+      id: "zoom-in",
+      name: Tc("cmd.zoomIn"),
+      callback: () => this.applyEditorZoom(stepZoom(this.zoomCache, 1)),
+    });
+    this.addCommand({
+      id: "zoom-out",
+      name: Tc("cmd.zoomOut"),
+      callback: () => this.applyEditorZoom(stepZoom(this.zoomCache, -1)),
+    });
+    this.addCommand({
+      id: "zoom-reset",
+      name: Tc("cmd.zoomReset"),
+      callback: () => this.applyEditorZoom(ZOOM_DEFAULT),
+    });
+
     // 辭典模組（隔離初始化：失敗不拖垮載入——階段化降級原則）
     try {
       // 蘭札體品牌 icon 註冊——ribbon/面板統一走此 id。
@@ -282,8 +338,47 @@ export default class VerticalWriterPlugin extends Plugin {
 
   onunload(): void {
     guardSync("onunload.kbgate", () => this.kbGateDetach?.());
+    guardSync("onunload.pinch", () => this.disposePinchZoom?.());
+    if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
+  }
+
+  /**
+   * 寫入縮放倍率（提取自 lilith applyEditorZoom；消費點改掛 Obsidian 官方
+   * `--font-text-size`——lilium 無 lilith typeset 體系，倍率乘官方字級，
+   * 與用戶 Obsidian 設置的字級疊加正確）。
+   * @param z 目標倍率（內部 clamp 0.5–3）
+   * @param skipPersist 啟動恢復時 true（值未變不落盤）
+   */
+  private applyEditorZoom(z: number, skipPersist = false): void {
+    const next = clampZoom(z);
+    const prev = this.zoomCache;
+    this.zoomCache = next;
+    try {
+      // 彈出窗安全：寫 activeDocument.body（lint obsidianmd/prefer-active-doc）
+      const body = (typeof activeDocument !== "undefined" ? activeDocument : document).body;
+      body.style.setProperty("--li-zoom", String(next));
+    } catch (e) {
+      console.warn("[lilium] zoom CSS write skipped:", e);
+    }
+    if (next !== prev && !skipPersist) {
+      if (this.settings) this.settings.editorZoom = next;
+      // 落盤 debounce 300ms（r136）：捏合 touchmove 每幀到這裡，手勢停穩才 saveSettings。
+      if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
+      this.zoomSaveTimer = window.setTimeout(() => {
+        this.zoomSaveTimer = null;
+        void this.saveSettings().catch(() => {});
+      }, 300);
+      // 字級變了 → CM6 既有量測失效；請求重測（lilium 無 lilith 私有 remeasure，
+      // 走 CM 官方 requestMeasure；游標捲回不做——lilium 無 scrollCaretIntoViewAll）。
+      try {
+        const md = this.app.workspace.getActiveViewOfType(MarkdownView) as unknown as { editor?: { cm?: { requestMeasure?: () => void } } } | null;
+        md?.editor?.cm?.requestMeasure?.();
+      } catch {
+        // 非致命：CM 下次 update 自動重量測
+      }
+    }
   }
 
   openLilium(): void {
