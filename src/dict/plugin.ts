@@ -132,7 +132,7 @@ export interface LiDictSettings {
   mddAssetBudgetMb: number;
   /** full-text per-dictionary result limit */
   fullTextLimit: number;
-  /** inline `li ` editor suggest */
+  /** inline `lilium ` editor suggest */
   inlineSuggest: boolean;
   /** 行內建議觸發詞（須以空格結尾；init 從此注入 InlineDictSuggest） */
   inlineSuggestTrigger: string;
@@ -527,7 +527,7 @@ export class DictFeature {
 
     // inline editor suggest (lilium <query>)
     this.inlineSuggest = new InlineDictSuggest(this);
-    // r59 ⑥：觸發詞從 settings 注入（不再寫死）。
+    // 觸發詞從 settings 注入（不再寫死）。
     this.inlineSuggest.setTriggerPhrase(this.settings.inlineSuggestTrigger || 'lilium ');
     this.plugin.registerEditorSuggest(this.inlineSuggest);
     this.service.lemmaFallback = this.settings.lemmaFallback;
@@ -544,7 +544,7 @@ export class DictFeature {
 
       // 寫作系統 ⇄ 辭典：捕捉當前筆記文種（懸停斷詞 / 辭典優先匹配用）
       this.refreshCurrentScript();
-      // r54 排查修復：走 registerEvent——插件卸載時自動 offref，否則監聽器
+      // 排查修復：走 registerEvent——插件卸載時自動 offref，否則監聽器
       // 殘留並引用已停用的 DictFeature（重載累積洩漏）。
       this.plugin.registerEvent(
         this.plugin.app.workspace.on('active-leaf-change', () => this.refreshCurrentScript()),
@@ -580,12 +580,12 @@ export class DictFeature {
   }
 
   unload(): void {
-    // r59 ②：卸載即置位掃描中止旗標——進行中的掃描迴圈下一輪退出，
+    // 卸載即置位掃描中止旗標——進行中的掃描迴圈下一輪退出，
     // 不再對已析構元件發 Notice / add dict。
     this.disposed = true;
     this.scanAbort = true;
     // 快取沖刷為異步：卸載時不阻塞，但必須捕獲異常，避免 unhandled rejection
-    // r54 排查修復：先 cancel 排程中的 debounce——卸載前 1.5s 內剛有髒標記時，
+    // 排查修復：先 cancel 排程中的 debounce——卸載前 1.5s 內剛有髒標記時，
     // debounce 會在卸載後觸發對已析構元件的 data.mutate 寫入（生命週期競態）。
     this.flushCacheDebounced.cancel();
     void this.flushCache().catch(() => {});
@@ -681,7 +681,7 @@ export class DictFeature {
     list.unshift(word);
     this.settings.recentLookups = list.slice(0, this.settings.historyLimit);
     await this.saveSettings();
-    // r54 排查修復：歷史寫入移除——原在此寫 hits=0 與 view 主路徑的
+    // 排查修復：歷史寫入移除——原在此寫 hits=0 與 view 主路徑的
     // pushHistory(word, hits.length) 競態（兩個 fire-and-forget 各自 persist，
     // 完成順序不定，0 可後到覆蓋真值＝歷史命中數恆 0 的根因）。歷史統一由
     // view.ts 查詢完成後以實際命中數寫入。
@@ -878,7 +878,7 @@ export class DictFeature {
     const isMergeableCompanion = (lower: string): boolean =>
       isCompanionAssetFile(lower) || isDictImageFile(lower) || /\.mdd$/i.test(lower);
     const allVaultFiles = this.plugin.app.vault.getFiles();
-    /* r59 批次乙：三重全庫 filter（原每組對 allVaultFiles 各掃 2~3 遍，
+    /* 批次乙：三重全庫 filter（原每組對 allVaultFiles 各掃 2~3 遍，
      * N 組 × 3 遍＝O(3·N·V)）改為一次遍歷按前綴分桶——
      *   byPrefix: folderPath/ → { child: TFile[]（直接子檔）,
      *     resSub: Map<subSeg, TFile[]>（一層資源子夾內檔案）,
@@ -1068,7 +1068,7 @@ export class DictFeature {
 
       const adapter = this.plugin.app.vault.adapter;
       if (!(await adapter.exists(dir))) {
-        // r59：三層資料夾（root/format/name）須建整條父鏈——adapter.mkdir 只建一層，
+        // 三層資料夾（root/format/name）須建整條父鏈——adapter.mkdir 只建一層，
         // 父層不存在時會失敗。ensureFolder 語義為「檔案路徑→建其父目錄鏈」，補佔位檔名。
         try {
           await this.ensureFolder(`${dir}/.placeholder`);
@@ -1142,8 +1142,6 @@ export class DictFeature {
    * 掃描只比對副檔名、不開檔，對啟動幾乎無感。
    */
   async rescanAndLoad(notify = false): Promise<void> {
-    // r59d：舊資產根一次性遷移（lilium-assets/ → lilium/assets/），先於任何掃描/緩存讀取
-    await migrateLegacyAssetFolder(this.plugin.app);
     // ── 穩定 id 前置作業────────────────────────────
     // 先做一次**只讀 metadata**的巡覽（不開檔、不解析），把這次會載入的詞典
     // 描述符收齊，一次算好穩定 id；載入時直接查表，才能讓 attachCompanions
@@ -1922,71 +1920,10 @@ function isCompanionAssetFile(lower: string): boolean {
  * - 其餘以 `.` 開頭的資料夾：`.trash`（已垃圾桶裡的辭典不能被「復活」，
  *   否則使用者剛刪掉的辭典一掃描又回來）、`.obsidian`、`.git` 等系統資料夾
  */
-/**
- * r59d：舊資產根遷移——lilium-assets/ → lilium/assets/。
- * 資產根收編為 lilium 資料夾子夾。老版本在 vault 根留下 lilium-assets/
- * （mdx 提取實檔＋.scan-cache 磁盤緩存）。掃描前一次性搬移：
- *   1) 舊根每個子夾 adapter.rename 到新根（同名子夾衝突跳過——新根優先，不覆蓋）；
- *   2) .scan-cache/*.json 內 assets[].vaultPath 前綴逐條改寫（遷移後磁盤緩存命中
- *      還原的 dict.meta.assets 指向新路徑，詞條顯示 app:// URL 正確）；
- *   3) .scan-cache 本身搬移後舊根已空 → 刪除舊根資料夾。
- * 全程 adapter 層操作，不進 Obsidian 索引（assets 與 .scan-cache 均為插件私有）。
- * 任一步失敗不阻斷掃描（降級：舊資產留在原地，新提取走新路徑）。
- */
-async function migrateLegacyAssetFolder(app: App): Promise<void> {
-  const adapter = app.vault.adapter;
-  try {
-    if (!(await adapter.exists(LEGACY_ASSET_FOLDER))) return;
-    if (!(await adapter.exists(`${LEGACY_ASSET_FOLDER}/.scan-cache`))
-        && (await adapter.list(LEGACY_ASSET_FOLDER)).files.length === 0
-        && (await adapter.list(LEGACY_ASSET_FOLDER)).folders.length === 0) {
-      await adapter.rmdir(LEGACY_ASSET_FOLDER, true).catch(() => {});
-      return;
-    }
-    await adapter.mkdir(ASSET_FOLDER).catch(() => {});
-    const ls = await adapter.list(LEGACY_ASSET_FOLDER);
-    // 1) 實檔子夾搬移（含 .scan-cache——rename 後在位置 2 改寫其 json 前綴）
-    for (const sub of ls.folders || []) {
-      const name = sub.split('/').pop() || '';
-      const target = `${ASSET_FOLDER}/${name}`;
-      if (await adapter.exists(target)) continue; // 新根已有同名——不覆蓋
-      await adapter.rename(sub, target).catch(() => {});
-    }
-    for (const f of ls.files || []) {
-      const name = f.split('/').pop() || '';
-      const target = `${ASSET_FOLDER}/${name}`;
-      if (await adapter.exists(target)) continue;
-      await adapter.rename(f, target).catch(() => {});
-    }
-    // 2) .scan-cache/*.json 前綴改寫（rename 後新路徑下的 json）
-    const scanCache = `${ASSET_FOLDER}/.scan-cache`;
-    try {
-      const cls = await adapter.list(scanCache);
-      for (const jf of (cls.files || []).filter((x) => x.endsWith('.json'))) {
-        try {
-          const raw = await adapter.read(jf);
-          if (!raw.includes(`${LEGACY_ASSET_FOLDER}/`)) continue;
-          // 只替換 vaultPath 值的前綴（"lilium-assets/ → "lilium/assets/），
-          // 不動 reader 二進制欄位；逐字面替換安全——前綴字串無 regex 特殊字符。
-          const fixed = raw.split(`"${LEGACY_ASSET_FOLDER}/`).join(`"${ASSET_FOLDER}/`);
-          await adapter.write(jf, fixed);
-        } catch { /* 單檔失敗跳過——該條緩存下次掃描重建 */ }
-      }
-    } catch { /* scan-cache 缺失——無緩存可改寫 */ }
-    // 3) 舊根清空後刪除
-    try {
-      const rem = await adapter.list(LEGACY_ASSET_FOLDER);
-      if ((rem.files || []).length === 0 && (rem.folders || []).length === 0) {
-        await adapter.rmdir(LEGACY_ASSET_FOLDER, true);
-      }
-    } catch { /* 殘留不阻斷——下次啟動再收 */ }
-  } catch { /* 遷移失敗靜默——掃描照常，舊資產原地保留 */ }
-}
-
 function isExcludedScanPath(vaultPath: string): boolean {
-  /* r59d：資產根改 lilium/assets（lilium 資料夾子夾）——逐段 seg === ASSET_FOLDER
-     比對對多段路徑永遠失效，改路徑前綴判定；排除範圍精確到 lilium/assets/ 子樹，
-     lilium/ 下用戶自有筆記/附件不受影響。舊根 lilium-assets/（遷移殘留）同樣排除。 */
+  /* 資產根＝lilium/assets（lilium 資料夾子夾）——路徑前綴判定；排除範圍精確到
+     lilium/assets/ 子樹，lilium/ 下用戶自有筆記/附件不受影響。舊根 lilium-assets/
+     （撤遷移前版本遺留）同樣排除（v0.3.14 起不再自動遷移，殘留原地不掃）。 */
   const p = `${String(vaultPath || '').replace(/\/+$/, '')}/`;
   if (p === `${ASSET_FOLDER}/` || p.startsWith(`${ASSET_FOLDER}/`)) return true;
   if (p === `${LEGACY_ASSET_FOLDER}/` || p.startsWith(`${LEGACY_ASSET_FOLDER}/`)) return true;

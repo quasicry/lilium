@@ -2103,8 +2103,7 @@ test("r59d 資產根遷移：常數新路徑、掃描排除前綴化、硬編碼
   assert.ok(loader.includes("export const ASSET_FOLDER = 'lilium/assets'"), "ASSET_FOLDER=lilium/assets");
   assert.ok(loader.includes("export const LEGACY_ASSET_FOLDER = 'lilium-assets'"), "LEGACY_ASSET_FOLDER 常數在");
   const plugin = read("src/dict/plugin.ts");
-  assert.ok(plugin.includes("async function migrateLegacyAssetFolder"), "遷移函數存在");
-  assert.ok(plugin.includes("await migrateLegacyAssetFolder(this.plugin.app)"), "rescanAndLoad 接入遷移");
+  assert.ok(!plugin.includes("migrateLegacyAssetFolder"), "舊資產根遷移已撤（v0.3.14 用戶裁定：直接寫 lilium/assets/）");
   assert.ok(plugin.includes("p.startsWith(`${ASSET_FOLDER}/`)"), "掃描排除前綴化（新根子樹）");
   assert.ok(plugin.includes("p.startsWith(`${LEGACY_ASSET_FOLDER}/`)"), "掃描排除含舊根殘留");
   assert.ok(!plugin.includes("`lilium-assets/.scan-cache"), "plugin 無舊根硬編碼緩存路徑");
