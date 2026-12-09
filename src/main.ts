@@ -303,7 +303,7 @@ export default class VerticalWriterPlugin extends Plugin {
     }
 
     // 捏合縮放字級（提取自 lilith editor-pinch-zoom；縮的是字級非畫面——CM6 幾何假設保護）。
-    // 範圍＝編輯＋閱讀兩態（用戶裁定）：within() 命中 .cm-editor / .markdown-preview-view。
+    // 範圍＝編輯＋閱讀兩態：within() 命中 .cm-editor / .markdown-preview-view。
     try {
       this.applyEditorZoom(this.settings.editorZoom || ZOOM_DEFAULT, true);
       this.disposePinchZoom = installPinchZoom({

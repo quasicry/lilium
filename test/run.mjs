@@ -1861,7 +1861,7 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     }
     assert.ok(sf.includes('"auto" | "off" | "on"'), "三態設置型別");
     assert.ok(sf.includes('flow === "on"') && sf.includes('flow === "off"'), "on/off 分支");
-    assert.ok(!sf.includes("vertical-rl"), "rl 明確排除（用戶裁定）");
+    assert.ok(!sf.includes("vertical-rl"), "rl 明確排除");
   });
   test("apply-editor-mode：lilith class 契約＋容器寫入＋teardown", () => {
     assert.ok(aem.includes('li-editor-vertical-active') && aem.includes('li-vert-lr'), "body class 契約");
@@ -1888,7 +1888,7 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     const lrCss = css.slice(css.indexOf("直排 lr 適配——折疊指示器"));
     assert.ok(lrCss.includes("rotate(-90deg)"), "lr 箭頭方向");
     assert.ok(!lrCss.split('*/')[1].includes("li-native-page"), "分頁形態規則未取");
-    assert.ok(!lrCss.includes("HyperMD-list-line"), "列表記號懸掛未取（用戶裁定等以後）");
+    assert.ok(!lrCss.includes("HyperMD-list-line"), "列表記號懸掛未取（等以後）");
   });
   test("i18n：set.verticalFlow* 七語齊備", () => {
     const i18n = fs.readFileSync(path.join(ROOT, "src", "i18n.ts"), "utf8");
@@ -2192,7 +2192,7 @@ test("r59d 資產根遷移：常數新路徑、掃描排除前綴化、硬編碼
   assert.ok(loader.includes("export const ASSET_FOLDER = 'lilium/assets'"), "ASSET_FOLDER=lilium/assets");
   assert.ok(loader.includes("export const LEGACY_ASSET_FOLDER = 'lilium-assets'"), "LEGACY_ASSET_FOLDER 常數在");
   const plugin = read("src/dict/plugin.ts");
-  assert.ok(!plugin.includes("migrateLegacyAssetFolder"), "舊資產根遷移已撤（v0.3.14 用戶裁定：直接寫 lilium/assets/）");
+  assert.ok(!plugin.includes("migrateLegacyAssetFolder"), "舊資產根遷移已撤（v0.3.14：直接寫 lilium/assets/）");
   assert.ok(plugin.includes("p.startsWith(`${ASSET_FOLDER}/`)"), "掃描排除前綴化（新根子樹）");
   assert.ok(plugin.includes("p.startsWith(`${LEGACY_ASSET_FOLDER}/`)"), "掃描排除含舊根殘留");
   assert.ok(!plugin.includes("`lilium-assets/.scan-cache"), "plugin 無舊根硬編碼緩存路徑");

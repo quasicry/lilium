@@ -40,3 +40,4 @@ __pycache__/
 src/**/*.js
 # 字體子集化中間產物（fonts-subset/fonts-src 不入版）
 /fonts-subset/
+*.zip

@@ -2160,7 +2160,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
    僅提層不改佈局（position:relative 無尺寸副作用）。 */
 .cm-line[class*="li-sj-lh"] { position: relative; z-index: 1; }
 /* 編輯態 fence 專案：0.2.13 真機實錘 fence 內下疊字下緣仍被吃「與行距無關」
-   （用戶裁定）——z-index 提層（1→10＋bg 降 0）真機證偽（CM6 bg 裝飾的繪製
+   ——z-index 提層（1→10＋bg 降 0）真機證偽（CM6 bg 裝飾的繪製
    合成層不受文檔流 z-index 節制）。改物理路線：fence 疊字行加 padding-bottom
    把垂串「拉回本行行框內」——框內內容不被下一行 bg 蓋（蓋的只是伸出框外部分）。
    預留量 = (檔位-基準1)×0.5em 級：各檔位直接寫死，與 line-height 檔位一一對應。 */
@@ -2257,7 +2257,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
    drawer-inner padding-bottom:calc(max(safe)-kh) 在 kh>safe 時為負＝零讓位）——
    drawer 內的面板用 --keyboard-height 自讓位。代價聲明：鍵盤開啟期間官方輸入
    輔助列（格式快選）被藏；kh 歸零全部恢復。 */
-/* 官方輔助列隱藏已撤除（用戶裁定：移動端編輯態官方輔助編輯列應顯示）。
+/* 官方輔助列隱藏已撤除（移動端編輯態官方輔助編輯列應顯示）。
    該組規則是白塊 v4 時代的雙保險（當時白塊真兇未明）；白塊真兇其後實錘為
    root view-content 雙重讓位（padding-bottom 清零修復），本組隱藏已無必要——
    kh 歸零自動恢復的語義也不再有「被藏」對象。 */
@@ -2361,7 +2361,7 @@ body .markdown-preview-view {
 
 /* ============================================================
    直排 lr 適配——折疊指示器＋縮進參考線（提取自 lilith styles.css，
-   B' 案用戶裁定只取此兩類；rl 分支／li-native-page 分頁形態不取——
+   B' 案裁定只取此兩類；rl 分支／li-native-page 分頁形態不取——
    lilium 不做分頁閱讀（用戶令 2026-12-10）。數值皆 lilith 真機實測定讞，
    原樣保留；lr 命中分支採雙寫等價選擇器（body.li-vert-lr 版）。
    目標結構均為 Obsidian 官方 DOM（.markdown-source-view.mod-cm6 等），命名域零適配。）
@@ -2409,7 +2409,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   margin-inline-start: 0;
   margin-right: 0;
   margin-left: 0;
-  /* v2.9.58（r52，用戶裁定）：線形改層級橫線——對齊閱讀模式 v2.9.3②：
+  /* v2.9.58（r52）：線形改層級橫線——對齊閱讀模式 v2.9.3②：
      官方 top:0;bottom:0 全盒高拉伸在直排下令每行縮進處出一條豎線段、
      連行視覺＝「嵌套線貫穿整列」。改橫線（border-top、height:0、貫穿縮進盒寬）、
      畫在 dash/圓點中線高度（r52 定讞 2.09em：dash 1.32em 校準後同構偏移，真機殘差 -0.03px）。 */

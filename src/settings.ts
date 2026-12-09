@@ -42,7 +42,7 @@ export interface VWSettings {
   enableTransliteration: boolean;
   /** 檢字表可檢視的文種分組（group 鍵）。空陣列表示顯示所有已註冊文種 */
   translitVisibleGroups: string[];
-  /** 編輯中段落高亮／其餘變暗（CM6 Decoration.mark；提取自 lilith editor-para-highlight，用戶裁定預設開） */
+  /** 編輯中段落高亮／其餘變暗（CM6 Decoration.mark；提取自 lilith editor-para-highlight，預設開） */
   editorParaHighlight: boolean;
   /** 捏合縮放字級倍率（0.5–3；縮的是字級非畫面——提取自 lilith editor-pinch-zoom） */
   editorZoom: number;
@@ -262,7 +262,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           });
         });
     }
-    // 段落高亮開關（用戶裁定預設開）＋縮放倍率說明（入口在命令/捏合手勢）
+    // 段落高亮開關（預設開）＋縮放倍率說明（入口在命令/捏合手勢）
     {
       new Setting(containerEl)
         .setName(this.T("set.paraHighlight"))

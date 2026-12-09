@@ -27,7 +27,7 @@
  * 不再重建行 DOM。
  */
 /**
- * v2.9.9-r4（P1，用戶裁定）：**分批視口**（batched viewport）。
+ * v2.9.9-r4（P1）：**分批視口**（batched viewport）。
  * 直排下 CM6 原生虛擬化失效（物理 Y 量測塌縮，撤 patch 實測只渲染 2 行且滾動
  * 長不出新行），整篇 viewport 是唯一可用形態——但 15,000+ 行文檔整篇 build 是
  * 18–20s 的單一凍結長任務（Obsidian insertBefore 71% CPU，無法中斷）。
@@ -60,7 +60,7 @@ const BATCH = "__liVpBatch";
  * （橫排下恢復 CM6 虛擬化，避免超大筆記被整篇 DOM 拖慢滾動/輸入）。
  * 246 行 ≈ 9 千字經文；2,000 行 ≈ 7 萬字，CM6 無虛擬化仍順暢。
  *
- * v2.9.9-r3（用戶裁定）：2,000 → 600。與閱讀態視口門控閾值
+ * v2.9.9-r3：2,000 → 600。與閱讀態視口門控閾值
  * （preview-virtualizer.ts PREVIEW_VIRTUAL_MAX_LINES）對齊，兩者解耦但同值；
  * 實測編輯態直排 15,000 行全量渲染 settle 86s（6.1 萬 cm-line DOM），
  * 600 行以下無虛擬化仍順暢。
