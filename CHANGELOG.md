@@ -1,4 +1,13 @@
-## 0.3.15
+## 0.3.16
+
+### 新增
+
+- **編輯器段落高亮／其餘變暗**（整合自 lilith `editor-para-highlight.ts`）：CM6 `Decoration.mark` 包段落文字——游標所在段落完整亮度、其餘段落變暗（`color-mix` 42% 隨主題自適應）；空行分段、僅 docChanged/selectionSet 重建；表格/MathJax/刪除線塊級適配（r78 語義）；三層 try/catch 全降級。**預設開**，設置頁「編輯器段落高亮」開關（用戶裁定）。
+- **捏合縮放字級**（整合自 lilith `editor-pinch-zoom.ts`）：縮的是字級非畫面（CM6 幾何假設保護——CSS zoom 會破 `posAtCoords`）；範圍 0.5–3×；手勢 rAF 合併＋落盤 debounce 300ms（r136 語義）；作用範圍＝編輯＋閱讀兩態（用戶裁定）；另有 zoom-in/out/reset 三條命令（桌面無捏合也可用）。消費點掛 Obsidian 官方 `--font-text-size`（倍率乘官方字級，與用戶字級設置疊加正確），不引入 lilith typeset 體系。
+
+### 質量
+
+- 門禁擴充 +3 項（para/pinch 接線斷言＋i18n 七語鍵完整性）：**124/0**；native-anchor **1904/0** 零回歸。
 
 ### 變更
 
