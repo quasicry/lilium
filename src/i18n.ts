@@ -2514,6 +2514,15 @@ export const DICT: Record<string, Entry> = {
     "fr": "{n} dictionnaires chargés · {n} dictionaries loaded",
     "de": "{n} Wörterbücher geladen · {n} dictionaries loaded"
   },
+  "dict.scan.none": {
+    "zh": "未扫描到辞典（请确认辞典文件夹设置）",
+    "zh-TW": "未掃描到辭典（請確認辭典檔案夾設定）",
+    "en": "No dictionaries found (check the dictionary folders setting)",
+    "ja": "辞書が見つかりませんでした（辞書フォルダ設定を確認してください）",
+    "ko": "사전을 찾지 못했습니다(사전 폴더 설정을 확인하세요)",
+    "fr": "Aucun dictionnaire trouvé (vérifiez le réglage des dossiers de dictionnaires)",
+    "de": "Keine Wörterbücher gefunden (Einstellung der Wörterbuch-Ordner prüfen)"
+  },
   "dict.scan.largeMdd": {
     "zh": "「{name}」资源文件较大（{mb} MB），导入中请稍候…",
     "zh-TW": "「{name}」資源檔較大（{mb} MB），導入中請稍候…",

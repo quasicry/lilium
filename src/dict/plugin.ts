@@ -134,9 +134,9 @@ export interface LiDictSettings {
   fullTextLimit: number;
   /** inline `li ` editor suggest */
   inlineSuggest: boolean;
-  /** r59 ⑥：行內建議觸發詞（須以空格結尾；init 從此注入 InlineDictSuggest） */
+  /** 行內建議觸發詞（須以空格結尾；init 從此注入 InlineDictSuggest） */
   inlineSuggestTrigger: string;
-  /** 懸停彈窗 pinned 記憶位置（方案 A：全彈窗共用；undefined＝未拖拽過） */
+  /** 懸停彈窗 pinned 記憶位置（全彈窗共用；undefined＝未拖拽過） */
   hoverPopupPos?: { x: number; y: number };
   /**
    * show external source links under results
@@ -230,7 +230,7 @@ export const DEFAULT_SETTINGS: LiDictSettings = {
   showEtymologyButton: false,
   annotateVariants: true,
   variantFallback: true,
-  // 冷啟動：預設不自動掃描（autoScanOnStartup: false，行為不變——r59 修註釋矛盾）；
+  // 冷啟動：預設不自動掃描（autoScanOnStartup: false，行為不變——修註釋矛盾）；
   // deferScanOnStartup 時掃描延後到 layout 就緒後執行
   autoScanOnStartup: false,
   deferStartupScan: true,
@@ -246,7 +246,7 @@ export class DictFeature {
    * 首次掃描解析後駐留；再次掃描時檔案（mtime+size）未變即直接復用實例，
    * 免去重複 readBinary＋解析＋keyIndex 構建。刪除辭典時清對應條目。
    */
-  /** r59 ②：掃描中止旗標——settings 關閉掃描/插件卸載時置位，掃描迴圈每輪檢查。
+  /** 掃描中止旗標——settings 關閉掃描/插件卸載時置位，掃描迴圈每輪檢查。
    *  無 UI 按鈕；僅由生命週期事件驅動，新掃描啟動時先重置。 */
   private scanAbort = false;
   // 卸載終態旗標：unload 後任何排程中的 idle/setTimeout 回調不得再啟動掃描
@@ -274,7 +274,7 @@ export class DictFeature {
     maxWordLength: 40,
     // 寫作系統 ⇄ 辭典：懸停斷詞按當前筆記文種選 locale
     localeProvider: () => this.currentSegLocale,
-    // r54 排查修復：固定提示走 i18n（原硬編碼簡中繞過七語言）
+    // 排查修復：固定提示走 i18n（原硬編碼簡中繞過七語言）
     pinHintProvider: () => this.T('dict.hover.pinHint'),
     // 方案 A：pinned 彈窗記憶位置（拖拽 topBar 後記憶；跨詞共用一點）
     popupPosStore: {
@@ -1176,6 +1176,9 @@ export class DictFeature {
     if (notify) {
       if (loaded.length) liNotice(this.T('dict.scan.loaded', { n: loaded.length }));
       for (const f of failed) liNotice(this.T('dict.scan.failed', { name: f.name, err: f.error }), 8000);
+      // 空掃描提示（掃描後 0 辭典且 0 失敗時原實現靜默——用戶不知掃描有無發生）：
+      // 僅在明確是「沒有找到任何可載入辭典」時提示（failed 已逐一提示失敗項，不重複）。
+      if (!loaded.length && !failed.length) liNotice(this.T('dict.scan.none'), 6000);
     }
 
     // refresh view if open

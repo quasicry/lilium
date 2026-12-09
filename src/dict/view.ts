@@ -463,6 +463,10 @@ export class LiDictView extends ItemView {
     if (this.isDictChild(panel)) this.subTab = panel;
     this.panel = panel;
     this.renderShell();
+    // 進場動畫一次性（掃描按鈕點擊後面板左右輕微滑動修復）：panelX 在渲染期間
+    // 被動畫消費，渲染完即歸零——否則後續掃描回調／查詢等非切頁重建（renderShell
+    // 直接呼叫）會帶著殘留 ±16px 重播動畫＝點擊掃描/Rescan 後面板滑一下才歸位。
+    this.panelX = 0;
   }
 
   /**
