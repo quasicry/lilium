@@ -2628,3 +2628,56 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   justify-content: center;
   align-items: center;
 }
+
+/* ============================================================
+   代碼區塊直排（v0.3.22，提取自 lilith v2.9.6-P4 方案 C＋r35 終態＋v3.1.3；
+   適配 B' lr-only：書向分支收口 vertical-lr；--li-vv-height/--li-code-* 為
+   lilith typeset 變數體系，lilium 無——fallback 直掛 Obsidian 官方變數。）
+   ============================================================ */
+/* 閱讀態（P4 方案 C）：pre 整體直排化——代碼沿列向下推進、填滿一列換列；
+   列長上限觸頂軟折＋列堆疊 40vw 上限超出區塊內滾動。
+   真機陷阱（obsidian107）：只寫 max-width 對 intrinsic 寬無效（!important 都不收），
+   須 width:auto 顯式釋放 intrinsic 貢獻才收斂。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre code {
+  writing-mode: vertical-lr;
+  text-orientation: mixed;
+  height: max-content;
+  max-height: min(var(--li-vv-height, 100vh), 100vh);
+  width: auto;
+  max-width: 40vw;
+  overflow: auto;
+}
+/* 編輯態（r35 v2.9.42 終態）：代碼行補齊直排（兩態對稱）。CM6 量測風險由
+   下方幾何上限 !important 兜底——直排後 max-height＝inline 軸列長上限觸發軟折、
+   max-width＝block 軸列堆疊上限，與閱讀側同構（lilith 真機驗證過的安全網）。 */
+body.li-editor-vertical-active
+  .workspace-leaf-content[data-type="markdown"]
+  .markdown-source-view.mod-cm6 .cm-content .cm-line.HyperMD-codeblock {
+  writing-mode: vertical-lr;
+  text-orientation: mixed;
+}
+/* 幾何上限（P4＋v3.1.3）：必須 !important——CM6 每幀對 .cm-line 重寫 inline style，
+   無 important 的上限讀回 none。overflow-y auto＝區塊內滾動（hidden 會物理裁切）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-codeblock {
+  max-width: 40vw !important;
+  max-height: min(var(--li-vv-height, 100vh), 100vh) !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+/* 閱讀態行內代碼隨直排列流（v2.9.5）：復位規則命中 code 時行內 code 也被打橫排、
+   兩態不對稱——:not(pre *)＝只摘出不在代碼塊內的行內 code（CSS Level 4）。
+   特異度與復位規則平手、源順序靠後取勝。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view code:not(pre *) {
+  writing-mode: vertical-lr;
+  text-orientation: mixed;
+}
+/* 編輯態行內代碼對稱（cm-inline-code 隨直排列流）＋代碼字級/底色（lilith v2.8.31，
+   --li-code-* 變數 lilium 無，fallback 直掛 Obsidian 官方）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .HyperMD-codeblock {
+  font-size: 0.82em;
+  background: var(--code-background, transparent);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre {
+  background: var(--code-background, transparent);
+}
