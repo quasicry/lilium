@@ -1,3 +1,7 @@
+## 0.3.27
+
+- 代碼塊語言徽章（code-block-flair）改直排（用戶令，撤 v0.3.24 橫排島）：vertical-lr＋text-orientation sideways（字母旋轉 90° 沿列讀）＋pill 視覺保留；display/書向 !important 對抗官方 inline-block 普通規則壓制。
+
 ## 0.3.26
 
 - 一鍵直排／橫排切換（lilith v2.6.1/v2.8.7/v3.1.9 提取）：命令 toggle-flow＋狀態列（右下角）＋各 markdown 視圖 header 常駐鈕；切換寫 verticalFlow（on/off）並即時 refreshVerticalFlow。

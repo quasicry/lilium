@@ -2777,15 +2777,16 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background: var(--blockquote-border-color, var(--background-modifier-border));
 }
 
-/* 代碼塊語言徽章（code-block-flair，v0.3.24）：直排下 fence 列內徽章被擠壓變形
-   （pill 底色/邊框丟失、拉丁語言名逐字直立不可讀）。修＝徽章自持橫排島
-   （horizontal-tb，文字「JavaScript」原樣橫排）＋恢復 pill 視覺（圓角底＋邊框），
-   定位在 fence 列旁（block 軸 offset 對齊列首側）。 */
+/* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 用戶令改直排**。
+   直排形態：徽章隨 fence 列直排（vertical-lr 繼承）、拉丁語言名沿列軸排
+   （text-orientation sideways＝字母旋轉 90° 沿列讀，非逐字直立）；
+   pill 視覺保留（圓角＋底色＋邊框），padding 改沿塊軸（直排後 padding 物理軸隨之旋轉）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .code-block-flair {
-  writing-mode: horizontal-tb;
-  text-orientation: mixed;
+  writing-mode: vertical-lr !important;
+  display: inline-block !important;
+  text-orientation: sideways;
   display: inline-block;
-  padding: 2px 10px;
+  padding: 10px 2px;
   border-radius: 6px;
   background: var(--code-background, var(--background-secondary));
   border: 1px solid var(--background-modifier-border);
@@ -2793,9 +2794,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   color: var(--text-faint);
   white-space: nowrap;
 }
-/* 閱讀態 pre 的語言徽章同保護（若主題渲染） */
+/* 閱讀態 pre 的語言徽章同直排（若主題渲染） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre .code-block-flair {
-  writing-mode: horizontal-tb;
+  text-orientation: sideways;
 }
 
 /* ── v0.3.25：分隔線（hr）＋嵌套參考線直排適配（lilith v2.8.98 P1-1 ＋ v2.9.3② 定讞組，lr 收口）── */
