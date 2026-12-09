@@ -323,6 +323,33 @@ export const DICT: Record<string, Entry> = {
     "fr": "Éditeur : réinitialiser le zoom",
     "de": "Editor: Zoom zurücksetzen",
     },
+  "cmd.toggleFlow": {
+    "zh": "切换直排 / 横排",
+    "zh-TW": "切換直排 / 橫排",
+    "ja": "縦書き / 横書きを切り替え",
+    "ko": "세로쓰기 / 가로쓰기 전환",
+    "en": "Toggle vertical / horizontal flow",
+    "fr": "Basculer vertical / horizontal",
+    "de": "Vertikal / horizontal umschalten",
+    },
+  "flow.vertical": {
+    "zh": "直排",
+    "zh-TW": "直排",
+    "ja": "縦書き",
+    "ko": "세로쓰기",
+    "en": "Vertical",
+    "fr": "Vertical",
+    "de": "Vertikal",
+    },
+  "flow.horizontal": {
+    "zh": "横排",
+    "zh-TW": "橫排",
+    "ja": "横書き",
+    "ko": "가로쓰기",
+    "en": "Horizontal",
+    "fr": "Horizontal",
+    "de": "Horizontal",
+    },
   /* 直排書向三態（B' 案：錨定蒙/滿/回鶻/錫伯/八思巴五文種） */
   "set.verticalFlow": {
     "zh": "文档书写方向",

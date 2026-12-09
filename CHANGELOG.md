@@ -1,3 +1,8 @@
+## 0.3.26
+
+- 一鍵直排／橫排切換（lilith v2.6.1/v2.8.7/v3.1.9 提取）：命令 toggle-flow＋狀態列（右下角）＋各 markdown 視圖 header 常駐鈕；切換寫 verticalFlow（on/off）並即時 refreshVerticalFlow。
+- 右下角狀態指示：直排態主題色（--interactive-accent）覆蓋＋「直排」字樣、橫排態灰；四線方陣雙態圖示（橫排＝同形旋轉 90°，lilith brand 提取）；i18n 七語（cmd.toggleFlow/flow.vertical/flow.horizontal）。
+
 ## 0.3.25
 
 - 分隔線（hr）直排適配：閱讀態＋編輯態（.cm-line.hr）豎線貫穿列高、lr 貼物理左（lilith v2.8.98 P1-1 定讞組）。

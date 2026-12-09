@@ -11,8 +11,8 @@
  * 舊使用者遷移：data.json 的 dict / dictStore / dictLookupCache 命名空間照舊讀寫；
  * vw 命名空間保留不寫不刪（lilium 重新啟用時資料仍在）。
  */
-import { Plugin, addIcon, MarkdownView } from "obsidian";
-import { LILIUM_ICON_ID, LILIUM_ICON_SVG } from "./brand-lilium-icon";
+import { Plugin, addIcon, MarkdownView, setIcon } from "obsidian";
+import { LILIUM_ICON_ID, LILIUM_ICON_SVG, LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG, LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG } from "./brand-lilium-icon";
 import { registerNumberIcons } from "./command-number-icons";
 import { liNotice } from "./ui-hig";
 import { guardSync } from "./safety";
@@ -64,6 +64,9 @@ export default class VerticalWriterPlugin extends Plugin {
   private zoomCache: number = ZOOM_DEFAULT;
   /** 縮放落盤 debounce 計時器（手勢停穩 300ms 才 saveSettings——r136 效能語義）。 */
   private zoomSaveTimer: number | null = null;
+  /* v0.3.26：一鍵直排／橫排切換常駐入口（lilith v2.6.1/v2.8.7 提取） */
+  private dirStatusEl: HTMLElement | null = null;
+  private dirHeaderBtns: HTMLElement[] = [];
   dataMutex!: DataMutex;
   /** 命令 id → 行動工具列序號圖示 id（registerNumberIcons 產物）。 */
   commandIconMap?: Record<string, string>;
@@ -295,8 +298,15 @@ export default class VerticalWriterPlugin extends Plugin {
     try {
       this.registerEditorExtension(buildVerticalViewportExtension());
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
-      this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.refreshVerticalFlow()));
-      this.registerEvent(this.app.workspace.on("layout-change", () => this.refreshVerticalFlow()));
+      this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
+        this.refreshVerticalFlow();
+        this.updateDirectionIndicator();
+      }));
+      this.registerEvent(this.app.workspace.on("layout-change", () => {
+        this.refreshVerticalFlow();
+        this.ensureDirectionHeaderButtons();
+        this.updateDirectionIndicator();
+      }));
       this.refreshVerticalFlow();
     } catch (e) {
       console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);
@@ -340,10 +350,20 @@ export default class VerticalWriterPlugin extends Plugin {
       callback: () => this.applyEditorZoom(ZOOM_DEFAULT),
     });
 
+    // v0.3.26：一鍵直排／橫排切換（lilith v2.6.1/v2.8.7 提取）——命令＋狀態列＋header 常駐入口
+    this.addCommand({
+      id: "toggle-flow",
+      name: Tc("cmd.toggleFlow"),
+      callback: () => this.toggleVerticalFlow(),
+    });
+    this.mountDirectionToggle();
+
     // 辭典模組（隔離初始化：失敗不拖垮載入——階段化降級原則）
     try {
       // 蘭札體品牌 icon 註冊——ribbon/面板統一走此 id。
       addIcon(LILIUM_ICON_ID, LILIUM_ICON_SVG);
+      addIcon(LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG);
+      addIcon(LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG);
       this.dict = new DictFeature(this);
       await this.dict.init();
       this.addRibbonIcon(LILIUM_ICON_ID, "Lilium", () => this.openLilium());
@@ -357,6 +377,7 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.pinch", () => this.disposePinchZoom?.());
     if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
     guardSync("onunload.verticalFlow", () => teardownEditorFlow());
+    guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
   }
@@ -415,6 +436,116 @@ export default class VerticalWriterPlugin extends Plugin {
       return false;
     }
   }
+
+  /* ---------- v0.3.26：一鍵直排／橫排切換（lilith v2.6.1/v2.8.7/v3.1.9 提取） ---------- */
+
+  /**
+   * 切換 verticalFlow（lilium 三態體系：off/on 二元切換，auto 態按當前實際方向反推）。
+   * lilith 的 frontmatter 鎖定檢查不取——lilium 無 writingDirection frontmatter。
+   */
+  async toggleVerticalFlow(): Promise<void> {
+    try {
+      const cur = this.settings.verticalFlow ?? "auto";
+      const verticalNow =
+        cur === "on" || (cur === "auto" && this.isDocVertical());
+      this.settings.verticalFlow = verticalNow ? "off" : "on";
+      await this.saveSettings();
+      this.refreshVerticalFlow();
+      this.updateDirectionIndicator();
+      liNotice(
+        verticalNow ? t(this.uiLang(), "flow.horizontal") : t(this.uiLang(), "flow.vertical"),
+      );
+    } catch (e) {
+      console.warn("[lilium] toggleVerticalFlow failed:", e);
+    }
+  }
+
+  /** 狀態列常駐鈕（Obsidian 狀態列＝右下角）＋各 markdown 視圖 header 切換鈕。 */
+  private mountDirectionToggle(): void {
+    try {
+      if (!this.dirStatusEl) {
+        this.dirStatusEl = this.addStatusBarItem();
+        this.dirStatusEl.addClass("li-status-dir");
+        this.dirStatusEl.setAttribute("role", "button");
+        this.dirStatusEl.setAttribute("tabindex", "0");
+        const fire = (e: Event) => {
+          e.preventDefault();
+          void this.toggleVerticalFlow();
+        };
+        this.dirStatusEl.addEventListener("click", fire);
+        this.dirStatusEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") fire(e);
+        });
+      }
+      this.ensureDirectionHeaderButtons();
+      this.updateDirectionIndicator();
+    } catch (e) {
+      console.warn("[lilium] mountDirectionToggle failed:", e);
+    }
+  }
+
+  /** 為所有 markdown 視圖 header 注入切換鈕（與編輯/閱讀模式切換同排，插最左）。 */
+  private ensureDirectionHeaderButtons(): void {
+    try {
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        try {
+          const view = leaf.view;
+          if (!(view instanceof MarkdownView)) return;
+          const actions = view.containerEl?.querySelector?.(".view-header .view-actions");
+          if (!actions || actions.querySelector(".li-header-dir")) return;
+          const btn = createEl("button", {
+            cls: "clickable-icon li-header-dir",
+            attr: { type: "button", "aria-label": t(this.uiLang(), "cmd.toggleFlow") },
+          });
+          btn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            void this.toggleVerticalFlow();
+          });
+          actions.prepend(btn);
+          this.dirHeaderBtns.push(btn);
+          this.paintDirectionButton(btn);
+        } catch {
+          /* 非 markdown 視圖：安靜跳過 */
+        }
+      });
+    } catch {
+      /* 無 iterateAllLeaves 的環境：安靜跳過 */
+    }
+  }
+
+  /** 雙態圖示：直排＝li-direction-v（四線方陣）；橫排＝旋轉 90° 同形（lilith v2.8.7 同構）。 */
+  private paintDirectionButton(btn: HTMLElement): void {
+    const vertical = this.isDocVertical();
+    const label = vertical ? t(this.uiLang(), "flow.vertical") : t(this.uiLang(), "flow.horizontal");
+    btn.setAttribute("aria-label", `${t(this.uiLang(), "cmd.toggleFlow")}（${label}）`);
+    btn.toggleClass("li-header-vertical", vertical);
+    setIcon(btn, vertical ? LI_DIRECTION_ICON_ID : LI_DIRECTION_ICON_H_ID);
+  }
+
+  /** 卸載：狀態列＋header 鈕一併移除（Obsidian 自回收狀態列項，header 鈕須手動）。 */
+  private unmountDirectionToggle(): void {
+    this.dirStatusEl?.remove();
+    this.dirStatusEl = null;
+    for (const b of this.dirHeaderBtns) b.remove();
+    this.dirHeaderBtns = [];
+  }
+
+  /** 右下角狀態指示同步：直排＝主題色（--interactive-accent）覆蓋＋文字「直排」；橫排＝灰。 */
+  private updateDirectionIndicator(): void {
+    try {
+      const vertical = this.isDocVertical();
+      const label = vertical ? t(this.uiLang(), "flow.vertical") : t(this.uiLang(), "flow.horizontal");
+      if (this.dirStatusEl) {
+        this.dirStatusEl.setText(label);
+        this.dirStatusEl.setAttribute("aria-label", `${t(this.uiLang(), "cmd.toggleFlow")}（${label}）`);
+        this.dirStatusEl.toggleClass("li-status-vertical", vertical);
+      }
+      for (const b of this.dirHeaderBtns) this.paintDirectionButton(b);
+    } catch (e) {
+      console.warn("[lilium] updateDirectionIndicator failed:", e);
+    }
+  }
+
 
   /**
    * 應用書向（B' 案核心）：文種偵測→flowFor 解析→DOM 寫入。

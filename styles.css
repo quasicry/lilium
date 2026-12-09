@@ -2833,3 +2833,42 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   border-top: var(--indentation-guide-width, 1px) solid var(--indentation-guide-color);
   transform: translateY(-50%);
 }
+
+/* ── v0.3.26：一鍵直排／橫排切換常駐入口（lilith v2.8.31/v2.8.7 樣式組提取）── */
+/* 狀態列（右下角）：直排態主題色覆蓋、橫排態默認灰；文字永遠橫排（跟介面走） */
+.li-status-dir {
+  cursor: pointer;
+  user-select: none;
+  padding: 0 var(--size-2-2, 4px);
+  border-radius: var(--radius-s, 4px);
+  font-weight: 600;
+  transition: background 120ms cubic-bezier(0.4, 0, 0.2, 1), color 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+}
+.li-status-dir:hover { background: var(--background-modifier-hover); }
+.li-status-dir:focus-visible {
+  box-shadow: 0 0 0 2px var(--interactive-accent, #7c6f64);
+  outline: none;
+}
+.li-status-dir.li-status-vertical { color: var(--interactive-accent, #7c6f64); }
+
+/* 視圖 header 切換鈕：直排態主題色；觸屏加大點擊區（lilith 同款） */
+.view-header .view-actions .li-header-dir { color: var(--text-muted); }
+.view-header .view-actions .li-header-dir.li-header-vertical { color: var(--interactive-accent, #7c6f64); }
+.view-header .view-actions .li-header-dir svg { width: 18px; height: 18px; }
+@media (pointer: coarse) {
+  .view-header .view-actions .li-header-dir {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .li-status-dir {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--size-2-3, 8px);
+  }
+}
