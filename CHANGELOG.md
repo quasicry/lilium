@@ -1,3 +1,8 @@
+## 0.3.25
+
+- 分隔線（hr）直排適配：閱讀態＋編輯態（.cm-line.hr）豎線貫穿列高、lr 貼物理左（lilith v2.8.98 P1-1 定讞組）。
+- 閱讀態嵌套參考線：li > ul/ol::before 改橫貫線（left:0;right:0＋border-top 0.552em 圓點中線，lilith v2.9.3② r52 定讞）。
+
 ## 0.3.24
 
 - 代碼塊語言徽章（code-block-flair）：直排下 pill 樣式丟失＋拉丁語言名逐字直立變形——徽章自持橫排島（horizontal-tb）＋恢復圓角底 pill 視覺。

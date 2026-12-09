@@ -2797,3 +2797,39 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view pre .code-block-flair {
   writing-mode: horizontal-tb;
 }
+
+/* ── v0.3.25：分隔線（hr）＋嵌套參考線直排適配（lilith v2.8.98 P1-1 ＋ v2.9.3② 定讞組，lr 收口）── */
+/* P1-1 hr 分隔線：官方橫排＝border-top 橫斷流；直排轉 90°＝豎線貫穿列高、
+   位於段落之間（塊流縱向）。lr 書向＝線貼物理左（塊首側），壓掉官方 border-top。
+   編輯態 .cm-line.hr 內 hr 同語義（官方 flex:1 0 0 保留＝沿 inline 軸填滿）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view hr {
+  border: none;
+  border-right-width: 0;
+  border-left-width: var(--hr-thickness, 2px);
+  border-left-style: solid;
+  border-left-color: var(--hr-color);
+  margin-block: 2rem;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.hr hr {
+  border: none;
+  border-right-width: 0;
+  border-left-width: var(--hr-thickness, 2px);
+  border-left-style: solid;
+  border-left-color: var(--hr-color);
+  margin-block: 2rem;
+}
+/* v2.9.3② 閱讀模式嵌套參考線：官方 li > ul::before 用 top:0;bottom:0 拉伸＋
+   border-inline-end（橫排=豎線）。直排下線只在子列表底端成 1px 短線未貫穿。
+   物理屬性鐵律直寫：線盒 left:0;right:0（塊軸＝水平全長貫穿嵌套列），
+   線體 border-top 畫在圓點中線高度（r52 定讞 0.552em，真機殘差 0）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view.show-indentation-guide li > ul::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view.show-indentation-guide li > ol::before {
+  top: 0.552em;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-inline-end-width: 0;
+  border-top: var(--indentation-guide-width, 1px) solid var(--indentation-guide-color);
+  transform: translateY(-50%);
+}
