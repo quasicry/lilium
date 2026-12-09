@@ -1,3 +1,9 @@
+## 0.3.20（2026-12-10）
+
+### 修復——直排編輯基建補鏈（提取自 lilith 定讞組）
+- **外鏈圖示跟隨列尾**：官方 `background-position:center right`（物理右）在直排下不在列尾，改 `center bottom`（lilith P1-2）；鏈接邊界 `img.cm-widgetBuffer` 直排下每個吃 ~17.3px 空隙，直排閘內 height 歸零（lilith r72 W1）。
+- **容器下方大量留白**：補 lilith 直排基建五組——①高度鏈（view-content→source-view→cm-editor `height:100%`＋`min-height:0`）②padding 三層解鉗（sizer/contentContainer/content `padding-bottom:0`）③直排軟換行（`white-space:pre-wrap` 沿垂直軸換列）④CM6 min/flex 鉗制抵銷（列長跟隨視圖）⑤`.cm-sizer` margin auto 歸零（可讀列長錨側貼左）。均為 lilith 真機定讞原樣搬移。
+
 ## 0.3.19（2026-12-10）
 
 ### 維護
