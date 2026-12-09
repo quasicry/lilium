@@ -1,3 +1,11 @@
+## 0.3.21（2026-12-10）
+
+### 修復——閱讀態直排三修（提取自 lilith 定讞組）＋偵測競態
+- **閱讀模式容器下方大量留白**：Obsidian runtime 對 `.markdown-preview-sizer` 設內聯 `padding-bottom`（~355px）在直排下壓縮/推空內容區——lilith v2.8.76 同款修法以 `!important` 清零，並重設 sizer 塊軸（列數交給內容自然增長＋橫向捲動）、行內軸 100% 跟隨視圖高。
+- **標題錨定頁面左邊**：官方 heading `margin-top: 40px`（橫排語義）在直排下錯軸把標題推離列首——歸零（lilith v2.9.142）；摺疊指示器改 static 流內佔位（lilith v2.9.140），標題字與正文列首對齊（CDP 實證 h1/p top 一致）；指示器恢復官方「僅 hover 顯示」＋摺疊態例外（v2.8.98/63）。
+- **公式橫排孤島**（lilith r66 終審語義）：`mjx-math` 內容層回 `horizontal-tb`（直排公式側躺不可讀）；LaTeX 源碼行（`HyperMD-math`）同取橫排；編輯態公式行幾何隔離（縮排/字距歸位）＋ max-width 40vw 區塊內滾動防溢葉。
+- **frontmatter 偵測競態修**：新開葉 metadataCache 未就緒時 `getFileCache` 為 null，`script:` 落空被正文偵測覆蓋（蒙文筆記誤判 hant → 直排誤關）——掛一次性 metadataCache 變更監聽重刷。
+
 ## 0.3.20（2026-12-10）
 
 ### 修復——直排編輯基建補鏈（提取自 lilith 定讞組）
