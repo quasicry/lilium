@@ -2448,3 +2448,95 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   /* v2.9.58（r52）：橫線化後活躍行色彩走 border-top */
   border-top-color: var(--indentation-guide-color-active);
 }
+
+
+/* ============================================================
+   直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；
+   B' 案 lr-only——變數 fallback 收口 vertical-lr。病竈：鏈接圖示不跟列尾＋
+   頁面容器下方大量留白。數值與語義皆 lilith 真機/實測定讞原樣保留。）
+   ============================================================ */
+
+/* —— v0.3.20 直排基建（提取自 lilith，方向無關 rl/lr 共用）—— */
+/* 高度鏈：直排下塊軸＝水平，若 view-content→source-view→cm-editor 鏈失去約束，
+   .cm-scroller 沿塊軸一路長過葉容器、被祖先 overflow:hidden 裁掉，
+   使用者所見即「內容之後大片空白」（lilith v2.8.x 定讞）。
+   ⚠️ 少了這組，後面所有 inline-size:100% 的列長規則都是空轉。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .view-content,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-editor {
+  height: 100%;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-scroller {
+  writing-mode: var(--li-editor-writing-mode, vertical-lr);
+  text-orientation: var(--li-editor-orientation, mixed);
+  direction: var(--li-editor-direction, ltr);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  /* 顯式鎖定「起始邊錨定」（lilith v2.8.67）：.cm-scroller 是 CM6 flex 容器，
+     直排下交叉起點＝lr 左緣 → 內容貼左。顯式收口 flex-start，
+     把「錨左」由依賴宿主預設升級為插件保證（vertical-lr 下交叉起點＝左，正確）。 */
+  align-items: flex-start !important;
+  /* 解鉗 flex 鏈：允許 .cm-scroller 在交叉軸收縮到視圖寬，內容才能 overflow-x 橫向捲動 */
+  min-block-size: 0 !important;
+}
+
+/* padding 解鉗（lilith v2.8.x）：內聯 style 的 padding 寫在 sizer/contentContainer/content，
+   直排下 inline-end＝物理底部 → 下方大留白。宿主寫在內聯 style 上，必須 !important。
+   ⚠️ 不要改成 padding-block-end——塊軸在 vertical-* 下是水平方向。 */
+body.li-editor-vertical-active
+  .workspace-leaf-content[data-type="markdown"] :is(.cm-sizer, .cm-contentContainer, .cm-content) {
+  padding-inline-end: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* 強制沿 inline（垂直）軸軟換行（lilith v2.8.69）：CM6 原生 lineWrapping 沿水平寬度量測，
+   直排下量錯軸：長段不換列 → 列長只佔一部分／下方留空。!important 壓過 CM6 baseTheme 的 white-space:pre。
+   刻意不用 overflow-wrap:anywhere（參與 flex min-content 計算，大文檔排版成本 +18%），
+   長拉丁/數字串由 word-break:break-word 作最後手段。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-line {
+  white-space: pre-wrap !important;
+  word-break: break-word;
+}
+
+/* CM6 baseTheme 鉗制抵銷（lilith v2.8.31 定讞，勿「清理」）：
+   ① .cm-content min-height:100% 在 vertical-* 下＝把列長釘死視窗高——min-height:0＋min-inline-size:0 雙寫缺一不可；
+   ② .cm-scroller flex-direction:row 在 vertical-* 下沿 inline 軸（列長方向），
+      .cm-content flex-grow:2 把列長拉滿——保留 grow 即「跟隨視圖大小」。
+   少任何一條，列長即失靈。 */
+body.li-editor-vertical-active
+  .workspace-leaf-content[data-type="markdown"] :is(.cm-sizer, .cm-contentContainer, .cm-content) {
+  min-inline-size: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  block-size: auto !important;
+  max-block-size: none !important;
+  flex: 1 1 auto !important;
+  inline-size: 100% !important;
+}
+
+/* 可讀列長錨側（lilith v2.9.64 r59）：Obsidian 對 .cm-sizer 的 margin-inline:auto
+   （可讀行長鏈）在直排下把「列群」錨中／留白。撤水平 auto——margin 四向歸零，
+   內容貼交叉起點（vertical-lr＝左緣）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-sizer {
+  margin-inline-start: 0 !important;
+  margin-inline-end: 0 !important;
+  margin-block-start: 0 !important;
+  margin-block-end: 0 !important;
+}
+/* 外鏈圖示（lilith P1-2）：官方 background-position:center right（物理右）在直排下
+   不在列尾（直排列尾＝物理下方）。改 center bottom 讓圖示自然跟隨列尾。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .external-link {
+  background-position: center bottom;
+}
+/* 鏈接前後空白（lilith v2.8.92 r72 W1）：Obsidian CM6 在鏈接邊界插入 img.cm-widgetBuffer，
+   原生 height:1em 在直排下（inline 軸＝垂直）每個 buffer 吃掉 ~17.3px 空隙。
+   直排作用域內 height 歸零；橫排不命中（width 本就 0）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] img.cm-widgetBuffer {
+  height: 0 !important;
+}
