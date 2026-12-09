@@ -1,3 +1,12 @@
+## 0.3.17（2026-12-10）
+
+### 新增——直排整合（B' 案，提取自 lilith）
+- **五草原文種 auto 直排**：`mongolian` 傳統蒙古文／`manchu` 滿文／`olduyghur` 回鶻文／`xibe` 錫伯文／`phagspa` 八思巴文——偵測到即編輯器自動切 vertical-lr（從左往右直排），切回漢文自動回橫排；零配置。
+- 設置三態：`auto`（預設，跟隨文種）／`off`（全橫排）／`on`（強制直排）。
+- 移植 lilith 直排基建：分批視口＋選區守衛；class 契約沿 lilith（`li-editor-vertical-active`／`li-vert-lr`）——現有直排座標消費端（vertical-anchor／mode-scroll-sync／hover lr 定位）即刻命中。
+- **直排 lr 適配 CSS（僅兩類，用戶裁定）**：折疊指示器（cm-fold 流內懸掛＋箭頭 lr −90°）＋縮進參考線（cm-indent 層級橫線 2.09em）。列表記號懸掛／三態留白對齊延後（未定讞）；**不取分頁閱讀（li-native-page）**——lilium 無此形態。
+- rl（從右往左）明確排除本次範圍。
+
 ## 0.3.16
 
 ### 新增
