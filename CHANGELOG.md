@@ -1,3 +1,7 @@
+## 0.3.29
+
+- 編輯模式引用區塊重製（用戶令「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組＋lr 鏡像——①線改背景漸變繪製（::before 退役，列間連續、圓角裁切）②editor-quote-block.ts（99 行 ViewPlugin 提取）掛 li-quote-first/last/span2/3＝跨列同一塊圓角灰底（lr：first 左圓角/last 右圓角）③r75 兩端收 6px④r67 嵌套階梯 lr 化（padding-block-end 21/42px＋塊首雙線層右跨 21/42px 蓋嵌套列）。
+
 ## 0.3.28
 
 - 嵌套參考線上移對準上一層序號（用戶令）：CDP 實測 lr 直排下圓點中線在 ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）偏低 ~22px，改 -0.81em 伸出盒頂；對齊殘差 0.16px。

@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 quasicry
+/**
+ * 引用塊整體結構標記（r69 / v2.9.75）。
+ *
+ * 用戶裁定：直排編輯模式嵌套引用應是「跨列的同一塊圓角方形底子」，
+ * 而非各自逐行的圓角塊；第一層首列邊線橫跨包含第二層所在列，
+ * 第二層邊線縮進。CM6 行是獨立 DOM，CSS 無法知道「哪行是塊首/塊尾/最大層級」，
+ * 故由 ViewPlugin 掃描文檔：對每一段連續的引用行（trimStart 以 ">" 開頭）：
+ *  - 首行掛 li-quote-first（灰底右側圓角＋邊線橫跨整塊寬）；
+ *  - 末行掛 li-quote-last（灰底左側圓角）；
+ *  - run 內最大層級 ≥2 時首行加掛 li-quote-span2（邊線向左多跨 21px）、≥3 掛 li-quote-span3（42px）。
+ * O(行數) 掃描，僅 docChanged 時重建；零誤傷橫排（類僅供直排 CSS 閘取用）。
+ * 不使用 Ob【x】has【x】 型偽類（審查紅線，門禁 test 1.26）。
+ */
+import { Decoration, DecorationSet, EditorView, PluginValue, ViewPlugin } from "@codemirror/view";
+import type { Extension } from "@codemirror/state";
+
+const FIRST = "li-quote-first";
+const LAST = "li-quote-last";
+const SPAN2 = "li-quote-span2";
+const SPAN3 = "li-quote-span3";
+
+function quoteLevel(text: string): number {
+  const t = text.trimStart();
+  if (!t.startsWith(">")) return 0;
+  let n = 0;
+  for (const m of t.matchAll(/^\s*(?:>\s?)+/g)) {
+    n = (m[0].match(/>/g) || []).length;
+  }
+  return Math.max(1, n);
+}
+
+function buildLineDecorations(view: EditorView): DecorationSet {
+  try {
+    const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
+    const doc = view.state.doc;
+    let runStart = 0;
+    let runMax = 0;
+    let inRun = false;
+    const flush = (endLine: number) => {
+      if (!inRun) return;
+      const firstDeco = Decoration.line({ class: FIRST + (runMax >= 3 ? " " + SPAN3 : runMax >= 2 ? " " + SPAN2 : "") });
+      decos.push({ from: runStart, to: runStart, deco: firstDeco });
+      decos.push({ from: endLine, to: endLine, deco: Decoration.line({ class: LAST }) });
+      inRun = false;
+      runMax = 0;
+    };
+    for (let n = 1; n <= doc.lines; n++) {
+      const line = doc.line(n);
+      const lvl = quoteLevel(line.text);
+      if (lvl > 0) {
+        if (!inRun) {
+          inRun = true;
+          runStart = line.from;
+        }
+        if (lvl > runMax) runMax = lvl;
+      } else if (inRun) {
+        // flush 用「上一行」作塊尾——僅在 run 存在時求值，避免首行即空行時 doc.line(0) RangeError。
+        flush(doc.line(n - 1).from);
+      }
+    }
+    flush(doc.line(doc.lines).from);
+    return Decoration.set(
+      decos.map((d) => d.deco.range(d.from, d.to)),
+      true,
+    );
+  } catch (e) {
+    console.error("[li] quote-block degraded:", e);
+    return Decoration.none;
+  }
+}
+
+type EditorExt = Extension;
+
+export function quoteBlockExtension(): EditorExt {
+  return ViewPlugin.fromClass(
+    class QuoteBlock implements PluginValue {
+      decorations: DecorationSet = Decoration.none;
+
+      constructor(view: EditorView) {
+        try {
+          this.decorations = buildLineDecorations(view);
+        } catch (e) {
+          console.error("[li] quote-block init degraded:", e);
+        }
+      }
+
+      update(u: { docChanged: boolean; view: EditorView }): void {
+        try {
+          if (u.docChanged) this.decorations = buildLineDecorations(u.view);
+        } catch (e) {
+          console.error("[li] quote-block update degraded:", e);
+        }
+      }
+    },
+    { decorations: (v: { decorations: DecorationSet }) => v.decorations },
+  );
+}

@@ -51,6 +51,7 @@ import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pi
 import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport } from "./vertical/editor-vertical-viewport";
+import { quoteBlockExtension } from "./editor-quote-block";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 
 export default class VerticalWriterPlugin extends Plugin {
@@ -297,6 +298,9 @@ export default class VerticalWriterPlugin extends Plugin {
     // 基建兩件（方向無關）：viewport patch（CM6 直排虛擬化塌縮實錘的解）＋選區/點擊修正。
     try {
       this.registerEditorExtension(buildVerticalViewportExtension());
+      // v0.3.29：引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
+      // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
+      this.registerEditorExtension(quoteBlockExtension());
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
         this.refreshVerticalFlow();

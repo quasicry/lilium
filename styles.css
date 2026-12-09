@@ -2748,33 +2748,81 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   margin-right: 0;
   margin-left: 0;
 }
-/* 編輯態：Live Preview 「> 」語法即時轉引用塊——直排下補同源樣式
-   （圓角底色＋頂部橫線，每列各自一段、相鄰列背景線滿寬相接）。
-   inline 補償 padding-inline-start:9px 官方 inline style 須 !important 奪回。 */
-/* v0.3.24：編輯態與閱讀態幾何對齊（用戶指令）——padT 0.9em→1.4em、
-   線位改 ::before top 0.48em（同閱讀態 v3.1.9 定讞值，棄 r73 gradient 0.75em 差異）。
-   官方 inline 補償 padding-inline-start:9px 仍須 !important 奪回；
-   線由 ::before 畫（每列一段、相鄰列相接），::before 同時壓掉官方豎線語義
-   （width auto !important 對抗 Border 主題 width:0）。 */
+/* 編輯態：Live Preview 「> 」語法即時轉引用塊——直排下補同源樣式。
+   v0.3.29（用戶令「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組
+   ＋lr 鏡像適配，取代 v0.3.24 逐行圓角＋::before 線：
+   ①線改背景漸變繪製（r71b）——::before 退役 display:none，線層 100%×2px 貼 padding box
+     列首側，相鄰列滿寬相接＝整條連續；background 受 border-radius 裁切，塊首/塊尾端線隨圓角收進灰底；
+   ②塊結構（r69）——editor-quote-block.ts 掛 li-quote-first/last/span2/3：
+     僅塊首列首側圓角、塊尾列尾側圓角（lr 列流左→右：first＝左端圓角 12px 0 0 12px，
+     last＝右端 0 12px 12px 0），撤逐行圓角＝跨列同一塊圓角灰底；
+   ③r75 兩端收短：塊首線列首端、塊尾線列尾端各收 6px，中間列完全連續；
+   ④r67 嵌套階梯：lr 列流左→右，第二/三層內縮在物理右＝padding-block-end（lr 塊軸 end＝右）
+     21/42px＋雙線層（塊首 span2/3 線向右多跨 21/42px 蓋住嵌套列）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote {
   position: relative;
-  border-radius: 12px;
+  border-radius: 0;
   padding: 0.4em;
   padding-top: 1.4em !important;
-  background: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 0.48em / 100% 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
+/* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::before {
-  content: "";
-  position: absolute;
-  top: 0.48em;
-  left: -8.8px;
-  right: -8.8px;
-  height: 2px;
-  width: auto !important;
-  border-inline-start: 0;
-  border-block-start: 0;
-  border-radius: 1px;
-  background: var(--blockquote-border-color, var(--background-modifier-border));
+  display: none !important;
+}
+/* r69：塊首/塊尾圓角（lr 鏡像：first＝物理左端、last＝物理右端） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first {
+  border-radius: 12px 0 0 12px;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
+  border-radius: 0 12px 12px 0;
+}
+/* r75：塊首線列首端收 6px、塊尾線列尾端收 6px（lr：first=左收、last=右收） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      right 0.48em / calc(100% - 6px) 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+/* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
+  padding-block-end: 21px !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
+  padding-block-end: 42px !important;
+}
+/* r75：q2/q3 塊首雙線層——主線向右多跨 21/42px（蓋住嵌套列）＋嵌套層自身線 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      6px calc(0.48em + 21px) / calc(100% - 27px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      6px calc(0.48em + 42px) / calc(100% - 48px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 
 /* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 用戶令改直排**。
