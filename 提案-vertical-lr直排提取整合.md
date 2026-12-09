@@ -1,106 +1,132 @@
-# 提案：lilith「vertical-lr（從左往右直排）」提取與 lilium 整合 · 可行性評估
+# 提案（升級版 v2）：lilith「vertical-lr 從左往右直排」提取整合 lilium —— 目標文種錨定版
 
-> 2026-12-10 · 工作線：lilium（唯一可編輯）· lilith 已凍結唯讀（提取＝唯讀拷貝，合法）
-> 狀態：**Spec／評估階段**——未經用戶批准不動碼
-
----
-
-## 一、現狀取證（實錨）
-
-### 1.1 lilium 本體的直排能力＝**零渲染、僅感知**
-
-| 層 | 現狀 | 證據 |
-|---|---|---|
-| 文檔直排渲染 | **無**——main.ts 357 行、`grep vertical`＝0；無 engine/viewport/select 檔 | `src/main.ts` |
-| 直排「感知」 | 有——`shared/vertical-anchor.ts` 三層偵測（computed writing-mode → inline style → `body.li-editor-vertical-active` + `--li-editor-writing-mode` → 矩形啟發式），供辭典彈窗在直排環境正確定位 | `vertical-anchor.ts:46,298` |
-| 文種書向表 | 有——`languages.ts` 八文種 `writingMode` 欄位（蒙古/滿/回鶻＝vertical-lr） | `languages.ts:49-52` |
-| 轉寫面板書向 | 有——`translit-panel.ts:306` 按文種 `el.style.setProperty('writing-mode', ws.mode)` | 轉寫小部件級 |
-| 直排 CSS | 僅 17 處 `li-editor-vertical-active`（感知類），無渲染類 | `styles.css` |
-
-**關鍵發現**：`li-editor-vertical-active` 這個 class 是 **lilith 的 body 閘**——lilium 的
-vertical-anchor 是為「lilith 開著直排、lilium 彈窗浮在其上」的雙插件場景設計的感知層。
-lilium 本體從不寫這個 class。
-
-### 1.2 lilith 的 vertical-lr 實現面積（提取源）
-
-| 資產 | 規模 | 性質 |
-|---|---|---|
-| `body.li-vert-lr` class 切換 | main.ts:2764-2765（單點寫入） | 核心 1 行 |
-| **styles.css `li-vert-lr` 分支** | **371 處**（p/ol/ul/blockquote/table 等逐元素 rl/lr 雙閘選擇器） | 提取主體 |
-| `lastVerticalDirection` 記憶 | main.ts:1751-1767（toggle 不偷改方向） | 設置層 |
-| `nativeEditorWritingMode()` / `columnOrder()` | main.ts:3869-3881 | 派生判定 |
-| 表格視覺映射（lr 下 row/col 互換） | main.ts:1957+ | 沙箱 CDP 實證案 |
-| orientation-rule.ts | 37 行（文種→writingMode 解析） | 純函式 |
-| editor-vertical-viewport.ts | 364 行（CM6 ViewState patch＋分批視口）——**方向無關**（rl/lr 共用） | 基建 |
-| vertical-select.ts（guard＋touch 三件套） | 350+ 行——**方向無關** | 基建 |
-| typeset.ts lr 分支 | 32 處引用 | 散布 |
-
-**結構特點**：lilith 的直排是「方向無關基建（viewport/select/sync）＋方向分支（CSS 閘＋
-派生判定）」兩層。vertical-lr 不是獨立功能，是 rl 同一引擎的第二方向——**提取「lr」
-實質＝提取整個直排引擎，再確保 lr 分支正確**。
+> 2026-12-10 · v2 · 取代首版 B 案「通用 lr-only」定位
+> **目的修正（用戶明示）**：本整合的靶心不是通用書向切換，而是**草原絲綢之路五文種的本質直排屬性**——
+> `mongolian` 傳統蒙古文、`manchu` 滿文、`olduyghur` 回鶻文、`xibe` 錫伯文、`phagspa` 八思巴文。
+> 這五種文字天生 vertical-lr（自左向右列進），直排不是「可選書向」而是它們的**唯一正確排版形態**。
 
 ---
 
-## 二、整合方案（三案）
+## 一、現狀取證：lilium 對五文種「認得、不排」
 
-### A 案：完整直排引擎移植（rl＋lr 一起）
-移植 lilith 全套：viewport patch、vertical-select、mode-scroll-sync、typeset 直排分支、
-371 處 CSS、設置頁書向組。估 **2,500–3,000 行**淨移入。
-- ✅ 一次到位，rl/lr 對稱正確
-- ❌ 體量巨大；lilium 是辭典＋轉寫插件，文檔排版引擎與其職責邊界大幅擴張
-- ❌ lilium 門禁基線 1904/0＋121/0 須擴大量測面
+### 1.1 lilium 已有（檢測與資料層，完整）
+| 資產 | 位置 | 狀態 |
+|---|---|---|
+| 五文種權威表 `writingMode: "vertical-lr"` | `src/languages.ts:151,167,183,277,455` | ✅ |
+| 正文文種偵測 `suggestFlow`（回鶻/滿/蒙優先判出）＋frontmatter `script:/lang:` 別名 | `languages.ts:857`、`dict/plugin.ts:1828` | ✅ |
+| `currentScriptId` 每次葉切換刷新 | `dict/plugin.ts:1861` | ✅ |
+| 消費：辭典結果按文種重排、hover 彈窗直排定位（vertical-anchor 三層偵測）、轉寫面板內嵌直排 | `dict/plugin.ts:294`、`hover-lookup.ts:317`、`translit-panel.ts:306` | ✅ |
+| 蒙古文轉寫引擎＋IME（1,554 行）＋滿文/回鶻/八思巴轉寫 | `src/mongolian*.ts`、`manchu.ts`、`olduyghur.ts`、`phagspa.ts` | ✅ |
 
-### B 案：僅 vertical-lr 最小路徑（**推薦**）
-lilium 自建「文檔直排」最小骨架（新 `src/vertical/` 模組），方向閘直接**只實作 lr**：
-1. **書向切換**（~60 行）：命令＋ribbon 鈕，`writing-mode: vertical-lr` 寫入
-   `.cm-scroller`/`.markdown-preview-view`＋`body.li-editor-vertical-active.li-vert-lr` 雙 class
-   （class 名沿用——vertical-anchor 三層偵測第 3 層即刻命中，彈窗定位零改動自動兼容）
-2. **CSS**：從 lilith styles.css 提取 371 處 `li-vert-lr` 分支中**lr 側**選擇器
-   （約半量 ~180 處），適配 lilium 命名域
-3. **基設移植**：editor-vertical-viewport.ts（364 行）＋vertical-select.ts（方向無關，
-   rl/lr 共用）原樣搬入＋lint 型別化——**沒有這兩件，直排在 CM6 下是死鎖**（虛擬化
-   物理量測塌縮實錘）＋點擊定位錯亂（posAtCoords 直排實錘）
-4. **設置**：`settings.verticalMode` 單布爾（lr 固定，不做 rl——與需求吻合）
+### 1.2 lilium 缺失（渲染層，全部）
+檢測到 `currentScriptId = "mongolian"` 之後，**下游沒有任何文檔級排版動作**：
+- ❌ 不寫 `writing-mode: vertical-lr` 到 `.cm-scroller` / `.markdown-preview-view`
+- ❌ 無 `body.li-editor-vertical-active` / `li-vert-lr` class 寫入端——lilium 的 styles.css
+  17 處 vertical-active 規則與 vertical-anchor 三層偵測**全是消費者，生產者是 lilith**；
+  單獨裝 lilium 時這些規則永遠不命中
+- ❌ 無 CM6 直排視口 patch（lilith `editor-vertical-viewport.ts` 364 行——CM6 虛擬化在
+  直排下物理量測塌縮，不 patch 只渲染 2 行且滾動長不出新行，lilith 實錘）
+- ❌ 無直排選區/點擊修正（lilith `vertical-select.ts`）
+- ❌ 無 lr 側 CSS（列表記號懸掛、折疊指示器、留白三態對齊等，lilith 351 處 `li-vert-lr`）
 
-估 **~700 行**移入＋~180 處 CSS。
-- ✅ 面積可控、職責清晰（lilium 多一個「閱讀直排」能力）
-- ✅ lr-only 避開 rl 全部標點/著重號/分頁分支（那些是 CJK 傳統直排深水區，lilith 積澱 160 輪）
-- ❌ 未來若要 rl 須回頭補——但骨架（viewport/select）已方向無關，屆時補 CSS＋閘即可
+**結論**：lilium 用戶打開一篇 `script: mongolian` 筆記，看到的是**橫排蒙古文**——文字對、
+詞典對，但排版形態完全錯誤。這就是本次整合要修的核心。
 
-### C 案：不做引擎、只做「直排閱讀視圖」
-僅閱讀模式（markdown-preview）給 vertical-lr（純 CSS＋scroll 快照，~250 行），編輯態不做。
-- ✅ 最小
-- ❌ CM6 編輯態直排與閱讀態不一致，違反 lilith 工程紀律第 2 條「兩模式渲染同步」（該紀律精神應延續）；且無 viewport patch 閱讀態尚可、編輯態輸入即亞
+## 二、lilith 側可提取資產（與五文種直接相關的部分）
+
+| 資產 | 規模 | 與五文種的關係 |
+|---|---|---|
+| `resolveWritingDirection(script, wd)` 純函數 | typeset.ts:613 | **auto 態＝完全採用 script.writingMode**——五文種自動得 vertical-lr，零配置 |
+| `applyEditorMode` 寫入鏈（`--li-editor-writing-mode`＋body class＋`li-vert-lr`） | main.ts:2726-2765 | 文種快照→DOM 的單一寫入點 |
+| `editor-vertical-viewport.ts` | 364 行 | **方向無關**（認 vertical-* 通用軸），含視口駐留＋分批視口（15,000 行 18-20s→~1s 實錘） |
+| `vertical-select.ts` guard＋touch 三件套 | 350+ 行 | 方向無關 |
+| `lastVerticalDirection` 方向記憶 | main.ts:1751-1767 | toggle 不偷改方向（v3.1.9 用戶令裁定） |
+| lr 側 CSS | styles.css 351 處 `li-vert-lr`，**lr 分支約 1/3 量**（三態選擇器三寫之一） | 列表記號/折疊/留白齊平——大部分為 rl/lr 對稱雙閘，取 lr 側 |
+| `shouldWrapPunctuation` | typeset.ts:652 | r68 定讞：**蒙古系 script.centerPunctuation=false 天然豁免**標點包裹——純音節文字無 CJK 標點居中需求，lr 直排下不受 CJK 深水區影響 |
+
+**關鍵結論**：五文種都是**字母文字**（非 CJK 表意），直排下沒有 CJK 傳統直排的深水區
+（標點 region 幾何、著重號、縱書引號變體、行首行尾禁則的複雜側）。lilith 直排積澱中
+最難的 rl-CJK 部分**本提案用不到**——要提取的是「引擎骨架＋lr 分支」，風險面比首版
+評估的更小。蒙古文直排的真實技術點反而是 **OpenType 豎排變體（FVS U+180B）與字體
+shaping**，而這 lilium 已有（蒙文轉寫引擎輸出標準 Unicode＋FVS，交瀏覽器 shaping）。
+
+## 三、整合方案（B' 案：文種驅動 auto，錨定五草原文種）
+
+### 3.1 核心機制：文種偵測驅動 auto 直排（跟隨 script，零配置）
+沿 lilith `resolveWritingDirection` 語義，lilium 簡化為**雙向態**：
+
+1. 新模組 `src/vertical/`：
+   - `script-flow.ts`：`flowFor(scriptId)` → `vertical-lr | horizontal-tb`（查 languages.ts
+     權威表；五文種→vertical-lr，其餘→horizontal-tb。首版**不做** rl——漢文/日文/韓文
+     rl 直排是另一深水區，本次需求錨定草原文種，明確排除）
+   - `apply-editor-mode.ts`：`refreshCurrentScript` 下游掛載——`currentScriptId` 變化時
+     寫 `body.li-editor-vertical-active.li-vert-lr`＋`--li-editor-writing-mode: vertical-lr`
+     ＋目標容器（`.cm-scroller`/`.markdown-preview-view`）`writing-mode`
+   - `editor-vertical-viewport.ts`：lilith 原樣移植（364 行）
+   - `vertical-select.ts`：lilith 原樣移植
+2. 觸發點：復用 lilium 現成 `refreshCurrentScript`（frontmatter `script:` 偵測＋正文
+   偵測＋葉切換刷新已存在）——**檢測到五文種即自動直排**，切回漢文筆記自動回橫排
+3. 設置（三態）：
+   - `verticalFlow: "auto"`（預設，跟隨文種——五文種直排，其餘橫排）
+   - `"off"`（強制全橫排，給想自排的用戶）
+   - `"on"`（強制全部 vertical-lr——漢文筆記也可手動左起直排，覆蓋少數需求）
+4. class/變數命名**完全沿用 lilith 契約**（`li-editor-vertical-active`/`li-vert-lr`/
+   `--li-editor-writing-mode`）——lilium 現有 vertical-anchor 三層偵測、hover 彈窗、
+   mode-scroll-sync 直排分支（151-190 行已寫好 lr 判定）**即刻全部命中，零改動**
+
+### 3.2 意外紅利：lilium 已寫好 lr 消費端
+取證發現 lilium `mode-scroll-sync.ts` 已有完整 vertical-lr 分支（首列在左、scrollLeft
+負向推進、DOM 幾何法）——這些代碼今天就在等一個寫入端。整合後它們直接活過來。
+
+### 3.3 CSS 提取
+從 lilith styles.css 351 處 `li-vert-lr` 中提取 lr 分支：
+- **必取**：三態留白對齊（preview/page padding、scrollbar-gutter）、列表記號懸掛
+  （HyperMD-list-line absolute 定位）、折疊指示器、cm-fold/cm-indent 直排適配
+- **不取**：rl 專屬分支（引號變體、著重號、CJK 標點幾何）、表格視覺映射的 rl 側
+- 估 ~120-160 處規則，適配 lilium 命名域
+
+### 3.4 副作用協同（已有功能的直排適配檢查）
+| 現有功能 | 直排下的狀態 | 動作 |
+|---|---|---|
+| 段落高亮（0.3.16 剛整合） | CM6 Decoration.mark 直排下同構有效；r78 embed-block class 同樣工作 | 無需改，CDP 實證即可 |
+| 捏合縮放（0.3.16 剛整合） | 字級路徑直排安全（lilith 檔頭明載：--li-chars/--li-ls-fix em 單位等比縮放，不需重跑字體適配） | 無需改 |
+| subjoin 疊字行距 | 註釋明載「直排文種 line-height 作用於列間距，方向自適應」 | 無需改 |
+| 蒙文 IME | 組字窗口定位須直排實測 | Proof 項 |
+| 辭典面板 | 不在文檔容器內，捏合 `within()` 不命中 | 無需改 |
+
+## 四、可行性結論（比首版上調）
+
+**可行且風險低於首版評估**。理由：
+1. 目的錨定五文種＝**純字母文字 lr 直排**——避開 CJK rl 深水區（那正是 lilith 160 輪
+   積澱的大頭），提取面縮到骨架＋lr 分支
+2. 消費端大部分**已經存在**（vertical-anchor、mode-scroll-sync lr 分支、hover 定位）——
+   這是雙插件體制設計時留下的對接口，整合是「接上生產者」而非「造新系統」
+3. 五文種偵測/轉寫/IME lilium 本來就齊——資料層零工作
+4. lilith 凍結樹唯讀提取合法，md5 對拍
+
+**風險點**（如實）：
+- iPad WebKit 蒙文直排＋分批視口組合 lilith 未在蒙文真機驗證過（lilith 的直排實測史
+  是漢文/藏文 rl）——蒙古文字形豎排 shaping 在 WebKit 的表現需真機證
+- 蒙文 IME 組字窗在直排容器內的定位未測
+- 蒙文筆記↔漢文筆記來回切換的書向恢復（viewport 駐留 hold＋滾動同步交互）需 CDP 場景測
+
+## 五、工作量
+
+| 階段 | 內容 | 輪次 |
+|---|---|---|
+| Patch-1 | `src/vertical/` 骨架移植（viewport＋select）＋lint 型別化 | 2 |
+| Patch-2 | script-flow 設計＋apply-editor-mode 寫入鏈＋refreshCurrentScript 接線＋設置三態＋i18n | 2 |
+| Patch-3 | CSS lr 分支提取適配 | 1 |
+| Proof | 門禁擴充＋CDP 場景（蒙文筆記自動直排/漢文自動回橫/來回切換/段落高亮共存/捏合共存） | 1 |
+| 真機 | iPad 蒙文直排複測 | 用戶側 |
+
+**總計約 6 輪**，淨移入 ~600 行 TS＋~140 處 CSS。
+
+## 六、待裁定
+
+1. **批准 B' 案（文種驅動 auto，錨定五草原文種）**？
+2. 漢文/日文 rl 是否明確排除本次範圍（建議排除——引擎骨架已方向無關，未來補 rl 只是加 CSS＋分支，不需動骨架）？
+3. 設置三態（auto/off/on）照提案，還是砍到 auto＋off 兩態？
 
 ---
-
-## 三、可行性結論
-
-**可行，推薦 B 案**。理由：
-1. **方向無關基建是現成的**（lilith 已凍結但唯讀拷貝合法）——最大的工程風險（CM6 直排
-   死鎖、點擊錯亂、移動端 drawer/觸控）在 lilith 已被 160 輪實錘解決，移植即繼承。
-2. **lr-only 大幅縮水**：lilith 直排積澱的大頭是 rl 的 CJK 傳統排版（標點 region、著重號、
-   pagination、行首行尾禁則的 rl 側），lr 側 CSS 約半量且多為「鏡像分支」。
-3. **lilium 感知層免費兼容**：沿用 class 名後 vertical-anchor／hover-lookup 彈窗定位
-   自動命中，無需改動。
-4. **風險點**（須真機驗證）：①iPad WebKit 下 vertical-lr＋CM6 分批視口的組合 lilith
-   未在 lr 方向真機驗證過（lr 是小眾方向，歷輪實測多為 rl）；②lilium 現有 subjoin/
-   translit 面板在文檔直排下的佈局交互未測。
-
-## 四、工作量估算（B 案）
-
-| 階段 | 內容 | 輪次估 |
-|---|---|---|
-| Plan | 提取清單逐檔標行號實錨＋影響面表 | 1 |
-| Patch-1 | `src/vertical/`：viewport＋select＋sync 移植＋lint 型別化 | 2-3 |
-| Patch-2 | 切換命令/設置＋body 閘＋CSS lr 側提取適配 | 1-2 |
-| Proof | 門禁擴充（lr 閘斷言）＋桌面 CDP 實證（滾動/點擊/彈窗定位） | 1 |
-| 真機 | iPad WebKit lr 複測（紅燈預報） | 用戶側 |
-
-**總計約 5-7 輪**，淨移入 ~700 行 TS＋~180 處 CSS。
-
-## 五、待用戶裁定
-
-- A（全引擎）/ **B（lr-only 最小路徑，推薦）** / C（僅閱讀視圖）？
-- B 案下：直排模式下非 CJK 文種（拉丁等）跟隨直排還是保橫排？（lilith 現制＝文種
-  writingMode 權威表決定，拉丁恆橫排——建議沿用）
+（附錄：首版 v1 的 A/B/C 三案分析存 git 歷史 fb2fbb5 後續版本；結論被本版 B' 案取代）
