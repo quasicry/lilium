@@ -3186,9 +3186,22 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
   background: var(--background-modifier-border);
   border-radius: 4px;
 }
-/* ③ 標題間距：Properties 標題沿塊軸與前置內容（檔名 inline-title）保持 12px 間距防遮擋。 */
+/* ③ 標題間距：Properties 標題沿塊軸與前置內容（檔名 inline-title）保持 24px 間距防遮擋；
+   v0.3.39（用戶令：該檔實測標題被面板擋住）——標題與第一屬性行間再加 8px 分離。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-properties-title {
-  margin-block-start: 12px;
+  margin-block-start: 24px;
+  margin-block-end: 8px;
+}
+/* v0.3.39：屬性行厚度收窄——CDP 實錘 9 屬性沿塊軸堆疊 row 各 w144（官方橫排「行高」
+   語義在直排下變「列厚」）＝面板 w1388 嚴重溢出（leaf 僅 380）。收窄至 72px（鍵名+值
+   兩段沿 inline 軸串聯不受影響——block 軸厚度只影響堆疊密度）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property {
+  width: 72px !important;
+  min-width: 72px;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-key,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-value {
+  width: auto;
 }
 
 /* v0.3.36 補：key 欄內鍵名 input 沿列軸伸長（官方 flex-grow 在直排主軸未撐滿，
@@ -3204,7 +3217,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value :is(input, textarea) {
   writing-mode: vertical-lr !important;
-  text-orientation: mixed;
+  /* v0.3.39（用戶令：title/description 值文字沒有旋轉90°）——值文字整體 sideways：
+     拉丁/漢字全側躺 90° 沿列讀（與 .metadata-link URL 特例同形態）。
+     CDP 實證：editable 值殼純 orientation 注入即生效（w37 h300 無錯位）；
+     ⚠️ 不可同時注入 display 變更（會 layout 僵死回直立）。 */
+  text-orientation: sideways !important;
 }
 
 /* v0.3.36 補 3：屬性面板容器溢出滾動——多屬性沿塊軸堆疊超出面板寬（w494 裝不下

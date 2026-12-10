@@ -1,3 +1,8 @@
+## 0.3.39
+
+### Fixed
+- 屬性面板二輪＋值文字旋轉（用戶令）：①「筆記屬性」標題被面板擋——標題 margin-block-start 12→24px＋與首行間 8px；②每列太寬——屬性行 w144→72px（CDP 實錘 9 行 w144 面板 w1388 溢出 leaf 380）；③title/description 等值文字沒有旋轉 90°——值殼 text-orientation mixed→sideways !important（拉丁/漢字全側躺沿列讀，與 URL link 同形態；CDP 實證 editable 值殼純 orientation 注入即生效，同時動 display 會 layout 僵死——陷阱在案）。
+
 ## 0.3.38
 
 ### Fixed
