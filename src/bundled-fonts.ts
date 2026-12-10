@@ -131,7 +131,12 @@ export async function ensureBundledFonts(app: App): Promise<void> {
     stackStyle = createEl("style");
     stackStyle.id = "lilium-fontstack";
     stackStyle.textContent =
-      `body, .markdown-preview-view, .markdown-rendered, .cm-editor .cm-content, .cm-editor .cm-scroller ` +
+      // v0.3.71：data-li-font-fix 豁免——applyVerticalLsFix inline important 淨化棧
+      // （cm-content 編輯態疊印修）不被本 !important 命中（每個複合段各自
+      // :not()；初版誤寫成獨立後代段 `.cm-scroller :not(...)`＝命中全部行/span
+      // 後代且 !important 蓋 inline 繼承＝二次疊印，z77 實證後改正）。
+      `body:not([data-li-font-fix]), .markdown-preview-view:not([data-li-font-fix]), .markdown-rendered:not([data-li-font-fix]), ` +
+      `.cm-editor .cm-content:not([data-li-font-fix]), .cm-editor .cm-scroller:not([data-li-font-fix]) ` +
       `{ font-family: var(--font-text), ${tail}, sans-serif !important; }` +
       // 匯出 MD／代碼塊：code 元素走 --font-monospace（無文種字形），等寬主族保留、
       // 文種字元 fallback 到內嵌族（translit 匯出把原文/輸出放 code fence——實機實錘豆腐）。

@@ -341,6 +341,10 @@ export default class VerticalWriterPlugin extends Plugin {
             for (const pv of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer"))) {
               applyVerticalLsFix(pv);
             }
+            // v0.3.71：編輯態 cm-content 同權重週期補掛（疊印紅燈修）
+            for (const cm of Array.from(document.querySelectorAll<HTMLElement>(".cm-content"))) {
+              applyVerticalLsFix(cm);
+            }
           }
         } catch { /* 隔離 */ }
       }));
@@ -632,6 +636,12 @@ export default class VerticalWriterPlugin extends Plugin {
             this.app.workspace.iterateAllLeaves((leaf) => {
               const sz = leaf.view?.containerEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
               if (sz) applyVerticalLsFix(sz);
+              // v0.3.71：編輯態（source mode）疊印修——applyVerticalLsFix 全部
+              // 調用點此前只餵 .markdown-preview-sizer，.cm-content 無人掛
+              // inline 淨化棧（z63 實證 fix=null、棧頭「??」＝編輯態全文疊字
+              // 紅燈）。補 cm-content 同權重掛載（data-li-font-fix 冪等防重入）。
+              const cm = leaf.view?.containerEl?.querySelector?.(".cm-content") as HTMLElement | null;
+              if (cm) applyVerticalLsFix(cm);
             });
           } catch { /* 隔離 */ }
         }, 1500);

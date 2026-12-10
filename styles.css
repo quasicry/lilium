@@ -2858,6 +2858,28 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 
+/* v0.3.71（用戶令）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
+   規則（上方 r67/r69/r75 組），段落高亮只變字色時背景條不隨 dim 變暗＝引用塊
+   視覺上「沒適配」。補 dim/active 兩態背景：dim＝背景與邊線同降不透明度；
+   active＝保持原亮度（恆亮規則即 active 態）。覆蓋所有 quote 組合（含 q2/q3
+   嵌套與 first/last 圓角）——統一以 li-para-dim 後代行級 class 觸發。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-para-dim {
+  background:
+    linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 42%, transparent),
+      color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 42%, transparent))
+      0 0.48em / 100% 2px no-repeat,
+    color-mix(in srgb, var(--background-primary) 60%, transparent);
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-para-dim {
+    background:
+      linear-gradient(var(--background-modifier-border),
+        var(--background-modifier-border))
+        0 0.48em / 100% 2px no-repeat,
+      var(--background-primary);
+  }
+}
+
 /* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 用戶令改直排**。
    直排形態：徽章隨 fence 列直排（vertical-lr 繼承）、拉丁語言名沿列軸排
    （text-orientation sideways＝字母旋轉 90° 沿列讀，非逐字直立）；

@@ -351,7 +351,13 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			const official = getOfficialFontStack();
 			// v0.3.67：棧尾補全量內嵌族——sizer inline 棧斷 body !important 棧
 			// 繼承，八思巴/回鶻等文種字元須 fallback 內嵌族才有正常字形。
-			root.style.fontFamily = `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`;
+			// v0.3.71：inline 加 !important——bundled-fonts 的
+			// `.cm-editor .cm-content { font-family: var(--font-text)… !important }`
+			// 直接命中 cm-content（作者 !important 勝 inline normal，z71 實證
+			// computed 仍「??」棧＝編輯態疊印紅燈根因）；sizer 不被該規則命中
+			// 故 0.3.63 起閱讀態一直正常。inline important 勝 stylesheet
+			// important（同 0.3.66 mono 修先例）＋bundled-fonts 豁免選擇器。
+			root.style.setProperty("font-family", `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`, "important");
 			root.dataset.liFontFix = fam;
 			// v0.3.66：代碼區塊（pre/code）疊印修——等寬棧由官方 --font-monospace
 			// 供給，預設棧頭「??」壞族（v01 實證）且 sizer 覆蓋斷不了 code 自己
