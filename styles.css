@@ -3194,6 +3194,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   margin-inline-end: 4px !important;
 }
 
+/* v0.3.54：直排摺疊態佔位壓縮——metadata-container 摺疊時幾何仍佔 1024×616
+   （e01 實錘 mcBottom 726、正文列被推 x1144 視口外＝屬性與正文間大量空白）。
+   vert 島摺疊態收縮 block-size（=直排父流下的物理寬）到 heading 實高。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed {
+  /* 官方 width:100%!important 鎖死 mc 佔位（e08 實錘 inline/寬屬性全不動
+     mcW 1024→正文列被推 x1144 視口外＝屬性與正文間大量空白）。後出同權重
+     !important 覆蓋：摺疊態壓縮佔位寬 110（heading 豎排實寬）＋高度歸官方。 */
+  width: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+  height: auto !important;
+  max-height: none !important;
+  max-block-size: none !important;
+}
+
 /* v0.3.51（用戶裁定方案 A）：直排島改「點擊彈窗」——官方 is-collapsed 路徑。
    常態：heading（Properties 按鈕）小標常顯（官方 w89×27）；展開：content 浮層
    疊在文檔上方（absolute 脫流，不擠佔直排列），零擠佔零污染。 */

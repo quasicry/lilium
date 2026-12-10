@@ -26,6 +26,12 @@
 - Add property 隨面板摺疊：官方 is-collapsed 慣例隱藏 metadata-add-button（d02 實錘摺疊態仍顯示＋用戶令）。
 - collapse 指示器歸位列首：heading vertical-rl 後官方 absolute 定位指示器被頂緣裁半（d02 實錘），vert 島內改 static 隨 flow 佈局完整顯示（d17 實證）。
 
+## 0.3.54
+
+### Fixed
+
+- 直排摺疊態屬性與正文間大量空白消除：病根＝官方 metadata-container width:100%!important 鎖死佔位寬 1024（e08 實錘 inline/寬屬性全不動 mcW）→正文列被推 x1144 視口（1024）外＝滾動區內屬性小標與正文間巨幅空白。vert 島摺疊態同權重 !important 後出覆蓋：佔位壓縮 96px（heading 豎排實寬＋間距），正文列回貼 x~216（e10 實證 mc w110→firstX 230 緊鄰）。展開態浮層 absolute 不受佔位壓縮影響（e12 實證 9 屬性完整）。
+
 ## 0.3.48
 
 ### Changed
