@@ -1,3 +1,7 @@
+## 0.3.31
+
+- 代碼塊語言徽章去掉背景框線（用戶令）：background transparent＋border none＋radius 0——純文字徽章（直排 sideways 形態保留）。
+
 ## 0.3.30
 
 - 表格直排適配（lilith P3/P1/r37/r55 終態組提取，lr 收口）：①骨架 vertical-lr（行變列、表頭起始側縱列）＋格內直排（wrapper/嵌套 CM）；②皮膚＝灰底卡片＋四外角圓角＋表頭分離間隙；③格內塌縮修（官方 height:100% 直排 td 內塌 8px 字不可見→height auto!important＋min-height 2em）；④工具幾何＝拖把手移表格邊上（row 頂端外/col 左端外）、增行鈕右側外、增列鈕下方外（top 100%!important 對抗官方 0px）；⑤editor-table-cell-nav/drag-vertical.ts（361 行）提取——嵌套格列軸導航＋拖移直排語義接管＋官方 row/col 命令互換待續（TABLE_CMD_PAIRS 未取，lilium 命令體系另接）。

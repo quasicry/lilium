@@ -2833,11 +2833,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   writing-mode: vertical-lr !important;
   display: inline-block !important;
   text-orientation: sideways;
-  display: inline-block;
+  /* v0.3.31（用戶令）：去掉背景框線——純文字徽章（透明底、無邊框、無圓角內距） */
   padding: 10px 2px;
-  border-radius: 6px;
-  background: var(--code-background, var(--background-secondary));
-  border: 1px solid var(--background-modifier-border);
+  background: transparent;
+  border: none;
+  border-radius: 0;
   font-size: 0.72em;
   color: var(--text-faint);
   white-space: nowrap;
