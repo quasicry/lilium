@@ -1,3 +1,8 @@
+## 0.3.35
+
+### Fixed
+- 三類塊溢出滾動軸（用戶令）：①閱讀態表格 display:block＋max-width 40vw＋overflow auto（原 w1008 撐爆 preview-sizer 1606px——CDP 實錘，現收 410px 塊內滾）；②blockquote 40vw 上限＋塊內滾動；③滾動軸顯式繪製 10px（三類塊兩態＋頁面級——直排下原生軸 2px 物理不可見，前案同源）。
+
 ## 0.3.34
 
 ### Fixed

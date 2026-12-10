@@ -3099,3 +3099,41 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   padding-block: 0.15em;
   font-size: 0.75em;
 }
+
+/* ── v0.3.35：三類塊溢出滾動軸（用戶令：代碼/引用/表格溢出頁面時相應上下或左右有滾動軸）──
+   CDP 實錘（閱讀態）：①table 無上限（w1008 撐爆 preview-sizer 1606px、頁 sw1670/cw380）——
+   與代碼塊（已有 40vw/100vh 上限）不同構；②直排下 webkit 滾動軸實測 2px 物理不可見
+   （前案 li-native-page 同源病）；③blockquote 為正文流保持頁面級滾動（lilith 同），
+   但頁面級軸同樣不可見。
+   修三段： */
+/* ① 閱讀態表格上限＋塊內滾動：table 改 display:block（內部表格佈局/邊框塌合仍生效）
+   ＋max-width 40vw（列堆疊上限，與代碼塊同構）＋overflow auto（超出塊內滾）。
+   編輯態表格 widget 已有 cm-scroller overflow auto（v0.3.30）不動。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table {
+  display: block;
+  max-width: 40vw;
+  max-height: min(100vh, 100vh);
+  overflow: auto;
+}
+/* ② 滾動軸顯式繪製：三類塊兩態＋頁面級（10px、thumb muted、hover 加深——
+   直排下實測原生軸 2px 物理不可見，用戶視為「沒有滾動軸」）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-track {
+  background: transparent;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-thumb {
+  background: var(--background-modifier-border);
+  border-radius: 5px;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller):hover::-webkit-scrollbar-thumb {
+  background: var(--text-faint);
+}
+/* ③ blockquote 上限（內容超列長時沿塊軸堆列撐爆頁面）：40vw 上限＋塊內滾動，
+   與代碼塊/表格同構。正文流語義仍保（內容少時自然收縮）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-sizer blockquote {
+  max-width: 40vw;
+  overflow: auto;
+}
