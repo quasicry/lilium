@@ -615,10 +615,57 @@ export default class VerticalWriterPlugin extends Plugin {
         row.style.width = `${w}px`;
         row.style.minWidth = `${w}px`;
         row.style.maxWidth = `${w}px`;
+        // v0.3.46：值殼漢字 inline-block 粒度繞法（footref 同構變體）。
+        // 病根（CDP 鐵證）：Chromium 直排 mixed 下 contenteditable 長文（.metadata-input-longtext）
+        // 漢字字形推進為 0——逐字疊印成黑塊（latin「MarkDown」正常、漢字全疊；4 倍 HD 截圖實錘）。
+        // footref 式裸 inline-block 無效（span 內部字形仍塌）——必須漢字 span **內部自帶
+        // horizontal-tb**（字形橫排推進 h21 正常），外層 vertical 容器把 span 當原子盒沿列推進。
+        // 只處理非聚焦值殼（編輯聚焦時拆包還原，避免破壞光標/輸入）；MutationObserver 不用——
+        // 面板值編輯頻率低，refreshVerticalFlow 勾掛已足。
+        const val = row.querySelector<HTMLElement>(".metadata-property-value .metadata-input-longtext");
+        if (val && !val.contains(document.activeElement) && !val.dataset.liHanSplit) {
+          this.splitHanRuns(val);
+        }
       });
     } catch (e) {
       console.warn("[lilium] applyMetadataColWidths failed:", e);
     }
+  }
+
+  /** v0.3.46：漢字 run 拆包——每個漢字一個 inline-block span（內部 horizontal-tb），
+   *  拉丁/數字/空白保持原 text node 流（mixed 下推進本就正常）。 */
+  private splitHanRuns(el: HTMLElement): void {
+    const HAN = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF01-\uFF60\u3000-\u303F\u3040-\u30FF]/;
+    const walk = (node: Node): void => {
+      const kids = Array.from(node.childNodes);
+      for (const kid of kids) {
+        if (kid.nodeType === Node.TEXT_NODE) {
+          const text = kid.textContent ?? "";
+          if (!HAN.test(text)) continue;
+          const frag = document.createDocumentFragment();
+          let latin = "";
+          for (const ch of text) {
+            if (HAN.test(ch)) {
+              if (latin) { frag.appendChild(document.createTextNode(latin)); latin = ""; }
+              const s = document.createElement("span");
+              s.style.display = "inline-block";
+              s.style.writingMode = "horizontal-tb";
+              s.style.textOrientation = "mixed";
+              s.textContent = ch;
+              frag.appendChild(s);
+            } else {
+              latin += ch;
+            }
+          }
+          if (latin) frag.appendChild(document.createTextNode(latin));
+          kid.parentNode?.replaceChild(frag, kid);
+          el.dataset.liHanSplit = "1";
+        } else if (kid.nodeType === Node.ELEMENT_NODE) {
+          walk(kid);
+        }
+      }
+    };
+    walk(el);
   }
 
   /**

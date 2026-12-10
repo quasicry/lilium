@@ -1,3 +1,8 @@
+## 0.3.46
+
+### Fixed
+- **值殼漢字直排繞法（footref 同構變體，用戶裁定「給值殼漢字套 inline-block 粒度」）**：病根定讞＝Chromium 直排 mixed 下 contenteditable 長文（`.metadata-input-longtext`）**漢字字形推進為 0——逐字疊印成黑塊**（4 倍 HD 截圖實錘：latin「MarkDown」正常、漢字「语法 超详细教程」全疊；0.3.38「與腳注」h0 同源病）。裸 inline-block span 無效（span 內部字形仍塌，六種組合掃測實錘）——**繞法＝漢字 span 內部自帶 `writing-mode: horizontal-tb`**（字形橫排推進 h21 正常），外層 vertical 容器把 span 當原子盒沿列推進。實作＝main.ts `splitHanRuns()`（逐漢字包 span、拉丁保持原 text 流；非聚焦態處理保護光標；data-li-han-split 防重入）；值殼回 mixed 正確直排。HD 截圖終驗：title 值漢字直立逐字分明、與 author/published/created/tags 排版形態一致。
+
 ## 0.3.45
 
 ### Changed
