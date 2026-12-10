@@ -56,18 +56,29 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	let raf = 0;
 
 	const snapshot = (): void => {
-		const next = new Map<HTMLElement, { x: number; w: number }>();
+		// v0.3.43 關鍵修 2：snapshot 改合併式——不得全量重建。舊版每輪 poll 以樹上
+		// 非 ph 段重建 next，**已卸載段（不在樹上）條目被剔除**→sweep 遍歷 snapMap
+		// 時看不到它們→插回分支永不觸發（0.3.40-0.3.42 紅燈定讞：滾動後視口段
+		// 停在佔位符、live 段恆 0-2）。合併式：先繼承舊快照全部條目，再更新樹上段
+		// 的最新幾何（掛載中官方漸進新段自動納入）。
+		const merged = new Map<HTMLElement, { x: number; w: number }>(snap ?? []);
+		// v0.3.43 關鍵修：直排下 offsetLeft 語義失真（CDP 實錘 mod-header offL=33 vs
+		// rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep
+		// off 判定恆真→全卸不插回。改用 getBoundingClientRect 相對 sizer 的 x——
+		// ph 佔位鏈保住佈局，rect 可靠。
+		const szRect = sz.getBoundingClientRect();
 		const kids = Array.from(sz.children).filter(
 			(e) => !(e instanceof HTMLElement && (e.classList.contains("markdown-preview-pusher") || e.dataset.liVirtPh === "1")),
 		) as HTMLElement[];
 		kids.forEach((el, i) => {
+			const x = el.getBoundingClientRect().left - szRect.left;
 			// 步進寬 = 到下一段的 x 差（含段間距）；末段用自身寬＋段距常量 16px（--p-spacing 1rem）
 			const step = i < kids.length - 1
-				? kids[i + 1].offsetLeft - el.offsetLeft
-				: el.offsetWidth + 16;
-			next.set(el, { x: el.offsetLeft, w: step });
+				? (kids[i + 1].getBoundingClientRect().left - szRect.left) - x
+				: el.getBoundingClientRect().width + 16;
+			merged.set(el, { x, w: step });
 		});
-		snap = next;
+		snap = merged;
 	};
 
 	const sweep = (): void => {
@@ -79,7 +90,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			if (!(kid instanceof HTMLElement)) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
 			if (!snapMap.has(kid)) {
-				snapMap.set(kid, { x: kid.offsetLeft, w: kid.offsetWidth + 16 });
+				snapMap.set(kid, { x: kid.getBoundingClientRect().left - sz.getBoundingClientRect().left, w: kid.getBoundingClientRect().width + 16 });
 			}
 		}
 		const vl = pv.scrollLeft - BUFFER_MULT * pv.clientWidth;

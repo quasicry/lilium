@@ -1,3 +1,11 @@
+## 0.3.43
+
+### Fixed
+- **直排閱讀虛擬化兩大缺陷修正（用戶回報「效果不夠流暢」＋再確認無損觸發的全面審計定讞）**：
+  1. **offsetLeft 直排失真**：CDP 實錘直排下 `el.offsetLeft` 語義失真（mod-header offL=33 vs rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep off 判定恆真。改用 `getBoundingClientRect()` 相對 sizer 的 x。
+  2. **快照全量重建剔除卸載段條目**（真兇）：poll 每輪 snapshot 以樹上段重建 Map，**已卸載段條目被剔除**→sweep 遍歷快照看不到它們→插回分支永不觸發——0.3.40-0.3.42 滾動後視口段停在佔位符（live 段恆 0-2）、僅初始 sweep「看似」生效。改**合併式**：繼承舊快照全部條目＋更新樹上段幾何。
+- 修後實證：滾動插回全通（x0 live 2 → x5000 live 18 → x10000 live 22 雙向對稱）；**內容無損逐字元對拍**：全程滾動累計見過段 297、串接文字 23248 字元＝官方全掛載基準（296 段＋23248 字元）完全一致；CPU4 感知開檔 tFirst 925ms、sweep 後活節點 297（0.3.40 為 2008ms/534——更優）。
+
 ## 0.3.42
 
 ### Changed
