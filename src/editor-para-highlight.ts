@@ -87,10 +87,11 @@ function applyEmbedBlockClasses(view: EditorView): void {
   try {
     const doc = view.state.doc;
     const cursorLine = doc.lineAt(view.state.selection.main.head).number;
-    // v0.3.73 用戶令：![[嵌入塊]]（.internal-embed.markdown-embed，cm-content
-    // 直接子 widget、無 .cm-line 祖先）暫不適配段落高亮——僅 cm-embed-block
-    // （表格等）保留 posAtDOM 掛 class 邏輯。
-    const blocks = view.dom.querySelectorAll<HTMLElement>(".cm-embed-block");
+    // v0.3.74（用戶令回裝）：![[嵌入塊]]（.internal-embed.markdown-embed）適配
+    // 段落高亮——嵌入是 cm-content 直接子 widget（無 .cm-line 祖先，CSS 後代
+    // 規則永不命中），與 cm-embed-block 同病——納入同一 posAtDOM 反查段落
+    // 歸屬邏輯，直接掛 active/dim class（0.3.73 曾實作驗證，暫撤後用戶令回裝）。
+    const blocks = view.dom.querySelectorAll<HTMLElement>(".cm-embed-block, .internal-embed.markdown-embed");
     blocks.forEach((b) => {
       const pos = view.posAtDOM(b, 0);
       const n = doc.lineAt(pos).number;
@@ -128,7 +129,7 @@ export function paraHighlightExtension(getEnabled: () => boolean): EditorExt {
         try {
           if (!getEnabled()) {
             if (this.decorations !== Decoration.none) this.decorations = Decoration.none;
-            u.view.dom.querySelectorAll(".cm-embed-block").forEach((b) => b.classList.remove("li-para-active", "li-para-dim"));
+            u.view.dom.querySelectorAll(".cm-embed-block, .internal-embed.markdown-embed").forEach((b) => b.classList.remove("li-para-active", "li-para-dim"));
             return;
           }
           if (u.docChanged || u.selectionSet || this.decorations === Decoration.none) {

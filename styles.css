@@ -2912,8 +2912,25 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      直排下落到塊尾側，內容緊挨邊線；改物理左 padding 給列向縮進。 */
   padding-left: 16px;
 }
-/* v0.3.73 用戶令：嵌入塊內容暫不適配段落高亮（著色規則撤除；尺寸約束/
-   邊線/箭頭/縮進保留）。 */
+/* v0.3.74（用戶令回裝）：嵌入塊高亮適配著色——embed 本體 class 路徑為主
+   （JS applyEmbedBlockClasses 掛；embed 是 cm-content 直接子 widget、無
+   .cm-line 祖先），cm-line 後代路徑保留為兼容層。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-dim,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-dim :is(p, h1, h2, h3, h4, h5, h6, li, span, div, blockquote),
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.li-para-dim .markdown-embed,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.li-para-dim .markdown-embed :is(p, h1, h2, h3, h4, h5, h6, li, span, div, blockquote) {
+  color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-dim,
+  body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-dim :is(p, h1, h2, h3, h4, h5, h6, li, span, div, blockquote) {
+    color: var(--text-muted) !important;
+  }
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-active,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-active :is(p, h1, h2, h3, h4, h5, h6, li, span, div, blockquote) {
+  color: var(--text-normal) !important;
+}
 /* v0.3.73（用戶令）：跳轉箭頭收回塊內——官方 right 錨定在嵌入內容尾（直排
    內容遠超塊寬＝箭頭在塊外視野外）；錨定塊首可視側。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-link {
