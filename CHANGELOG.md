@@ -1,3 +1,7 @@
+## 0.3.32
+
+- 編輯模式列表嵌套線向 lilium 閱讀態看齊（用戶令：向 lilium 自己學習）：CDP 實測 lr 直排下行內圓點中線距 indent 盒頂——ul 行 78px（top 2.09em→4.9em，殘差 0.4/4.6px；2.09em 為 lilith r52 rl 幾何遺留偏上 45px）、ol 行 52px（新增 :has(.cm-formatting-list-ol) 分支 top 3.25em，殘差 0px）。
+
 ## 0.3.31
 
 - 代碼塊語言徽章去掉背景框線（用戶令）：background transparent＋border none＋radius 0——純文字徽章（直排 sideways 形態保留）。

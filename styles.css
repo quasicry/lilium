@@ -2412,8 +2412,8 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   /* v2.9.58（r52）：線形改層級橫線——對齊閱讀模式 v2.9.3②：
      官方 top:0;bottom:0 全盒高拉伸在直排下令每行縮進處出一條豎線段、
      連行視覺＝「嵌套線貫穿整列」。改橫線（border-top、height:0、貫穿縮進盒寬）、
-     畫在 dash/圓點中線高度（r52 定讞 2.09em：dash 1.32em 校準後同構偏移，真機殘差 -0.03px）。 */
-  top: 2.09em;
+     畫在 dash/圓點中線高度（v0.3.32（用戶令：編輯態列表嵌套線向 lilium 閱讀態看齊）——CDP 實測 lr 直排下行內圓點中線距 indent 盒頂 78px（4.9em，殘差 0.4/4.6px）；2.09em 為 lilith r52 rl 橫排幾何遺留，偏上 45px）。 */
+  top: 4.9em;
   bottom: auto;
   height: 0;
   left: 0;
@@ -2431,7 +2431,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   margin-right: 0;
   margin-left: 0;
   /* r52 LR 分支同 RL：2.09em */
-  top: 2.09em;
+  top: 4.9em;
   bottom: auto;
   height: 0;
   left: 0;
@@ -2441,6 +2441,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before {
   margin-right: var(--indentation-guide-editing-indent, 0);
+}
+
+/* v0.3.32：有序列表（ol）行嵌套線分值——ol 行格式符「1.」沿 inline 軸位置異於
+   ul 圓點（CDP 實測 bulletMidY 162 vs ul 188），top 3.25em 對準 ol 行圓點
+   （殘差 =162-(110+52)=0px）。ul 行 4.9em 見上段。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line:has(.cm-formatting-list-ol) .cm-indent::before {
+  top: 3.25em;
 }
 
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-active-indent::before,
