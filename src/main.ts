@@ -588,8 +588,34 @@ export default class VerticalWriterPlugin extends Plugin {
       // 書向切換後 CM 量測失效，請求重測
       const md = this.app.workspace.getActiveViewOfType(MarkdownView) as unknown as { editor?: { cm?: { requestMeasure?: () => void } } } | null;
       md?.editor?.cm?.requestMeasure?.();
+      // v0.3.41：屬性面板列厚自適應（鍵名長的列厚一點，短鍵名窄列——用戶令
+      // 「每列按照鍵名安排寬度」；官方固定 144px 在直排下把鍵名吞掉）。
+      this.applyMetadataColWidths();
     } catch (e) {
       console.warn("[lilium] refreshVerticalFlow failed:", e);
+    }
+  }
+
+  /**
+   * v0.3.41：直排屬性面板列厚自適應。
+   * 量鍵名 input 的豎排文字長度（value.length），換算列厚 clamp(56,120)px inline 注入。
+   * 純 CSS max-content 被官方 flex 鏈蓋掉（rowW 恆 144 實錘），JS 注入才生效。
+   */
+  applyMetadataColWidths(): void {
+    try {
+      if (!document.body.classList.contains("li-editor-vertical-active")) return;
+      const rows = document.querySelectorAll<HTMLElement>(".metadata-container .metadata-property");
+      rows.forEach((row) => {
+        const kin = row.querySelector<HTMLInputElement>(".metadata-property-key-input");
+        if (!kin) return;
+        const len = (kin.value ?? "").length;
+        const w = Math.max(56, Math.min(120, 40 + len * 14));
+        row.style.width = `${w}px`;
+        row.style.minWidth = `${w}px`;
+        row.style.maxWidth = `${w}px`;
+      });
+    } catch (e) {
+      console.warn("[lilium] applyMetadataColWidths failed:", e);
     }
   }
 

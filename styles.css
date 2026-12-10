@@ -3193,11 +3193,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
   margin-block-end: 8px;
 }
 /* v0.3.39：屬性行厚度收窄——CDP 實錘 9 屬性沿塊軸堆疊 row 各 w144（官方橫排「行高」
-   語義在直排下變「列厚」）＝面板 w1388 嚴重溢出（leaf 僅 380）。收窄至 72px（鍵名+值
-   兩段沿 inline 軸串聯不受影響——block 軸厚度只影響堆疊密度）。 */
+   語義在直排下變「列厚」）＝面板 w1388 嚴重溢出（leaf 僅 380）。
+   v0.3.41（用戶令：列寬要「按照多少列安排寬度」且 72px 固定把長鍵名吞掉）——撤固定 72px，
+   改 max-content 上限 auto：列厚隨鍵名長度自适应（短鍵名窄列、長鍵名寬列），面板總寬由
+   容器 40vw 滾動承接（v0.3.36 補 3）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property {
-  width: 72px !important;
-  min-width: 72px;
+  width: max-content !important;
+  min-width: 48px;
+  /* max-width 撤：vertical-lr 下 max-content 被上限截（rowW 全 96 實錘），值由容器滾動承接 */
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-key,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-value {
@@ -3205,11 +3208,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
 }
 
 /* v0.3.36 補：key 欄內鍵名 input 沿列軸伸長（官方 flex-grow 在直排主軸未撐滿，
-   「自訂欄位」等長鍵名被 h28 input 裁字＝第一欄吃字根因）。 */
+   「自訂欄位」等長鍵名被 h28 input 裁字＝第一欄吃字根因）。
+   v0.3.41：min-height 0 撤——72px 時鍵名豎排被裁（用戶實錘「title/source/author 全不可見」），
+   恢復 input 自然高度鍵名完整。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-key .metadata-property-key-input {
   flex: 1 1 auto !important;
   height: auto !important;
-  min-height: 0;
 }
 
 /* v0.3.36 補 2：值欄直排化——CDP 實錘 .metadata-property-value 與其 input/textarea
@@ -3217,11 +3221,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value :is(input, textarea) {
   writing-mode: vertical-lr !important;
-  /* v0.3.39（用戶令：title/description 值文字沒有旋轉90°）——值文字整體 sideways：
-     拉丁/漢字全側躺 90° 沿列讀（與 .metadata-link URL 特例同形態）。
-     CDP 實證：editable 值殼純 orientation 注入即生效（w37 h300 無錯位）；
-     ⚠️ 不可同時注入 display 變更（會 layout 僵死回直立）。 */
-  text-orientation: sideways !important;
+  /* v0.3.41（用戶令三病糾偏）：0.3.39 sideways 撤——值文字全體回 mixed：
+     漢字直立沿列、拉丁側躺——list/date 類原方向本就正確（用戶明示「原本值的文字方向是對的」）；
+     title/description 亦同（漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」）。
+     ⚠️ 不可同時注入 display 變更（layout 僵死陷阱在案）。 */
+  text-orientation: mixed !important;
 }
 
 /* v0.3.36 補 3：屬性面板容器溢出滾動——多屬性沿塊軸堆疊超出面板寬（w494 裝不下

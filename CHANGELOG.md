@@ -1,3 +1,11 @@
+## 0.3.41
+
+### Fixed
+- 屬性面板三病糾偏（用戶實測回報 0.3.39 三處改錯）：
+  1. **值文字方向**：0.3.39 sideways（全體側躺）撤——值文字回 `text-orientation: mixed`（漢字直立沿列、拉丁側躺）。list/date 類原方向本就正確（用戶明示「原本值的文字方向是對的」）；title/description 漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」。⚠️ layout 僵死陷阱（同動 display）在案續守。
+  2. **鍵名吞字**：72px 列厚下鍵名豎排 input 被裁（title/source/author 全不可見實錘）——撤 min-height 0，恢復 input 自然高度（keyH 182 完整）。
+  3. **列厚自適應**：純 CSS max-content 被官方 flex 鏈蓋掉（rowW 恆 144 實錘）——新增 `applyMetadataColWidths()`（main.ts）：量鍵名長度注入列厚 clamp(56,120)px（title 110／tags 96／其他 120 實證有別），refreshVerticalFlow 勾掛。
+
 ## 0.3.40
 
 ### Added
