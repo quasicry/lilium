@@ -72,16 +72,99 @@ function getHealthyFamily(): string | null {
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
+ *
+ * v0.3.60 保底層（用戶令）：探測全滅（系統無任何直排健康字體，候選恆 null）
+ * 時不坐視疊印——退回 **CJK run 拆殼＋比例補償 letter-spacing**（0.3.59 中期
+ * 方案復活為保底）：對疊印最重的 CJK run 逐段掛缺量補償。此法對「字形疊畫、
+ * 推進正常」型根治無效（p10-p17 實錘）但對「推進塌縮」型（步進 0/半角）有效，
+ * 且有 zero-rect 疊畫快篩閘防誤傷；拉丁污染以「僅 CJK 段拆殼掛 ls」抑制。
+ * 保底掛起 data-li-font-fix="ls-fallback" 標（區別於健康族標），cleanup 統一清。
  */
 export function applyVerticalLsFix(root: HTMLElement): void {
 	try {
-		if (root.dataset.liFontFix) return; // 已掛
+		if (root.dataset.liFontFix) return; // 已掛（健康族或保底）
 		const fam = getHealthyFamily();
-		if (!fam) return; // 探測未成——下輪重試（null 不緩存）
-		root.style.fontFamily = `"${fam}", "Noto Sans Mono CJK SC", sans-serif`;
-		root.dataset.liFontFix = fam;
+		if (fam) {
+			root.style.fontFamily = `"${fam}", "Noto Sans Mono CJK SC", sans-serif`;
+			root.dataset.liFontFix = fam;
+			return;
+		}
+		// 探測全滅保底：letter-spacing 比例補償（不緩存失敗，掛標記防重複掃描）
+		root.dataset.liFontFix = "fallback-ls";
+		let fixed = 0;
+		for (const host of Array.from(root.querySelectorAll<HTMLElement>(RUN_HOST_SELECTOR))) {
+			for (const node of Array.from(host.childNodes)) {
+				if (node.nodeType !== Node.TEXT_NODE) continue;
+				const text = node.textContent ?? "";
+				if (!/[\u4e00-\u9fff]/.test(text)) continue;
+				splitHanRunsLsFallback(node as Text);
+			}
+		}
 	} catch { /* 隔離 */ }
 }
+
+/** 保底閘：CJK run 推進 < han×fs×0.55 記一個擠壓 run（正常 ≈1.0） */
+const LS_FALLBACK_COMPRESS_RATIO = 0.55;
+/** 保底補償目標節距（em）與夾限 */
+const LS_FALLBACK_TARGET_EM = 1.0;
+const LS_FALLBACK_CLAMP_EM = 1.0;
+/** CJK 連續段（含全角標點）；拉丁不入段（用戶實錘：整節點掛 ls 拉開英文） */
+const LS_FALLBACK_HAN_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+/g;
+
+/**
+ * 保底：對文本節點按 CJK 段拆殼，量測擠壓（推進比 <0.55）才掛比例補償
+ * fix = clamp(1 − adv/(han×fs), 0, 1)——缺多少補多少，正常推進不動。
+ */
+function splitHanRunsLsFallback(node: Text): void {
+	const host = node.parentNode;
+	if (!host) return;
+	const doc = host.ownerDocument;
+	if (!doc) return;
+	const text = node.textContent ?? "";
+	if (!/[\u4e00-\u9fff]/.test(text)) return;
+	const re = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+/g;
+	if (!re.test(text)) return;
+	const frag = doc.createDocumentFragment();
+	const spans: HTMLElement[] = [];
+	let last = 0;
+	for (const m of text.matchAll(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+/g)) {
+		const start = m.index ?? 0;
+		if (start > last) frag.appendChild(doc.createTextNode(text.slice(last, start)));
+		const span = doc.createElement("span");
+		span.textContent = m[0];
+		frag.appendChild(span);
+		spans.push(span);
+		last = start + m[0].length;
+	}
+	if (last < text.length) frag.appendChild(doc.createTextNode(text.slice(last)));
+	try {
+		host.replaceChild(frag, node);
+	} catch {
+		return;
+	}
+	for (const span of spans) {
+		try {
+			const han = (span.textContent ?? "").match(/[\u4e00-\u9fff]/g)?.length ?? 0;
+			if (han < 1) continue;
+			const range = doc.createRange();
+			range.selectNodeContents(span);
+			let adv = 0;
+			for (const r of Array.from(range.getClientRects())) adv += r.height;
+			if (adv <= 0) continue; // 視口外——不動
+			const fs = parseFloat(getComputedStyle(span).fontSize) || 16;
+			if (adv >= han * fs * LS_FALLBACK_COMPRESS_RATIO) continue; // 推進正常
+			const fix = Math.max(0, Math.min(LS_FALLBACK_CLAMP_EM, LS_FALLBACK_TARGET_EM - adv / (han * fs)));
+			if (fix < 0.05) continue;
+			span.style.letterSpacing = `${fix.toFixed(4)}em`;
+			span.dataset.liLsFix = "1";
+		} catch { /* 逐段隔離 */ }
+	}
+}
+
+/** 保底入口：塊級宿主＋inline 元素的文本節點逐段拆殼補償 */
+const RUN_HOST_SELECTOR =
+	"p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, figcaption, dt, dd, " +
+	"strong, em, b, i, a, code, pre, mark, del, sup, sub";
 
 /** 切橫排去污染：清 sizer font-family 覆蓋（main.ts cleanup 調用） */
 export function cleanupVerticalFontFix(): void {
@@ -89,6 +172,15 @@ export function cleanupVerticalFontFix(): void {
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-font-fix]"))) {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liFontFix;
+		}
+		// v0.3.60 保底拆殼 span 清理：unwrap 還原＋移除 inline letterSpacing
+		for (const el of Array.from(document.querySelectorAll<HTMLElement>("span[data-li-ls-fix]"))) {
+			if (el.tagName === "SPAN" && el.parentNode) {
+				el.parentNode.replaceChild(el.ownerDocument.createTextNode(el.textContent ?? ""), el);
+				continue;
+			}
+			el.style.removeProperty("letter-spacing");
+			delete el.dataset.liLsFix;
 		}
 	} catch { /* 隔離 */ }
 }

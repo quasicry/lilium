@@ -1,3 +1,18 @@
+## 0.3.60
+
+- fix(vertical-han-overlap-fallback-ls)：字體族探測全滅保底層（用戶令補上）。
+
+### 改動
+
+- applyVerticalLsFix 三層定案：①探測健康族 → 全域 font-family 覆蓋（根治，主路徑）②探測全滅（系統無任何直排健康字體）→ **CJK run 拆殼＋比例補償 letter-spacing** 保底（0.3.59 中期方案復活）：擠壓閘 0.55、fix=clamp(1−adv/(han×fs),0,1)、僅 CJK 段掛 ls（拉丁免疫）；掛起 data-li-font-fix="fallback-ls" 標防重③null 不入緩存，保底掛後不再重掃（標記即狀態）。
+- cleanupVerticalFontFix 擴充：保底拆殼 span unwrap 還原＋清 inline letterSpacing（切橫排零殘留）。
+
+### 證據
+
+- 正常路徑回歸：fontFix=Noto Sans CJK SC 掛上不變。
+- 門禁：run.mjs 130/0＋gate 154 檔；build 0；tsc 0。
+- 紅燈：全滅場景本環境有全套 Noto CJK 無法自然重現（lilith v2.9.182 同款環境限制）——保底分支與 0.3.58/0.3.59 中期版同一演算法（該版頁上實證 fixed=82/1019 生效），真機驗證待 iPad/無 Noto 機器。
+
 ## 0.3.59
 
 - fix(vertical-han-overlap-fontfamily-rootcure)：直排正文漢字疊印**字體族全域根治**（精讀 lilith font-metrics.ts v2.9.182 落地）。
