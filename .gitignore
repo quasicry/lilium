@@ -42,3 +42,7 @@ src/**/*.js
 /fonts-subset/
 *.zip
 b2*.mjs
+# v0.3.78（審計低修 L7）：CDP 取證腳本散落根目錄不入庫（b32b/b33a/b36z/b39i/z52 等）
+/*.mjs
+!/esbuild.config.mjs
+!/eslint.config.mjs

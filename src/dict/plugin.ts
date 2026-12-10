@@ -329,6 +329,8 @@ export class DictFeature {
    */
   currentScriptId: ScriptId = 'han';
   private currentSegLocale: string | undefined = undefined;
+  /** v0.3.78（審計低修 L3）：metadataCache 'changed' 監聽單例閘 */
+  private metaChangedBound = false;
   // 審核合規（no-view-references-in-plugin）：不在插件屬性持有 view 實例
   // （防內存洩漏——leaf 關閉後插件仍持引用）。改為動態 getter：每次從
   // workspace 取回當前活躍的 dict 視圖。語義等價：this.view 原本就是
@@ -1846,20 +1848,23 @@ export class DictFeature {
     }
     // metadataCache 未就緒競態修（v0.3.21）：新開葉 100ms 內 getFileCache 常為 null，
     // frontmatter script: 落空 → 正文偵測覆蓋（蒙文筆記被判 hant/latin → 直排誤關）。
-    // 掛一次性 metadataCache 變更監聽重刷；若筆記已切走則由 getActiveFile 回檔守衛。
-    this.plugin.registerEvent(
-      this.plugin.app.metadataCache.on('changed', (changedFile) => {
-        if (changedFile !== file) return;
-        const fmc = this.plugin.app.metadataCache.getFileCache(file)?.frontmatter as
-          | Record<string, unknown>
-          | null
-          | undefined;
-        const alias2 = fmc?.script ? resolveScriptAlias(fmc.script) : fmc?.lang ? resolveScriptAlias(fmc.lang) : null;
-        if (alias2 && this.plugin.app.workspace.getActiveFile() === file) {
-          this.setCurrentScript(alias2);
-        }
-      }),
-    );
+    // v0.3.78（審計低修 L3）：原「每次 refreshCurrentScript 重複註冊 changed 監聽」
+    // 累積數百個閒置監聽——改插件級單例：只掛一次，回調對當前活躍檔案重刷 frontmatter。
+    if (!this.metaChangedBound) {
+      this.metaChangedBound = true;
+      this.plugin.registerEvent(
+        this.plugin.app.metadataCache.on('changed', (changedFile) => {
+          const active = this.plugin.app.workspace.getActiveFile();
+          if (!active || changedFile !== active) return;
+          const fmc = this.plugin.app.metadataCache.getFileCache(active)?.frontmatter as
+            | Record<string, unknown>
+            | null
+            | undefined;
+          const alias2 = fmc?.script ? resolveScriptAlias(fmc.script) : fmc?.lang ? resolveScriptAlias(fmc.lang) : null;
+          if (alias2) this.setCurrentScript(alias2);
+        }),
+      );
+    }
     // frontmatter 無明確文種：讀正文偵測（async，避免阻塞 UI）。
     // 批次丁（UI 執行緒效能）：cachedRead 整篇在每次 leaf 切換都重讀全檔，
     // 大筆記（數 MB）讀取＋偵測本身即卡頓源。Obsidian Vault API 無 ranged read

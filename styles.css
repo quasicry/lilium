@@ -3396,3 +3396,29 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   transform: translateY(0);
   transition: opacity 240ms ease-out, transform 240ms ease-out;
 }
+
+/* v0.3.78（審計低修 L8）：嵌入塊直排四修＋高亮著色的閱讀態平行規則——
+   0.3.73/74 四修只錨 .cm-content（編輯態）；閱讀態 .markdown-preview-view 內
+   的 .markdown-embed 同構病灶（官方限高鏈是橫排軸），補平行規則。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed {
+  max-width: min(4000px, 90vw);
+  max-height: none;
+  background:
+    linear-gradient(var(--background-modifier-border), var(--background-modifier-border))
+      0 0 / 2px 100% no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  border-radius: 0;
+  padding: 0.4em;
+  padding-left: 1em !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed .markdown-embed-content {
+  max-height: none;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-left: 16px;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed .markdown-embed-link {
+  left: 4px;
+  right: auto;
+  top: 4px;
+}

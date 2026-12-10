@@ -11,7 +11,7 @@
  * 舊使用者遷移：data.json 的 dict / dictStore / dictLookupCache 命名空間照舊讀寫；
  * vw 命名空間保留不寫不刪（lilium 重新啟用時資料仍在）。
  */
-import { Plugin, addIcon, MarkdownView, setIcon } from "obsidian";
+import { Plugin, addIcon, MarkdownView, setIcon, WorkspaceLeaf } from "obsidian";
 import { LILIUM_ICON_ID, LILIUM_ICON_SVG, LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG, LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG } from "./brand-lilium-icon";
 import { registerNumberIcons } from "./command-number-icons";
 import { liNotice } from "./ui-hig";
@@ -617,7 +617,9 @@ export default class VerticalWriterPlugin extends Plugin {
           });
           actions.prepend(btn);
           this.dirHeaderBtns.push(btn);
-          this.paintDirectionButton(btn);
+          // v0.3.78（審計低修 L1）：按所在 leaf 的書向繪製（多 leaf 混排下
+          // 各鈕顯示自身書向，而非 body 全域態錯位）。
+          this.paintDirectionButton(btn, leaf);
         } catch {
           /* 非 markdown 視圖：安靜跳過 */
         }
@@ -627,9 +629,16 @@ export default class VerticalWriterPlugin extends Plugin {
     }
   }
 
-  /** 雙態圖示：直排＝li-direction-v（四線方陣）；橫排＝旋轉 90° 同形（lilith v2.8.7 同構）。 */
-  private paintDirectionButton(btn: HTMLElement): void {
-    const vertical = this.isDocVertical();
+  /** 雙態圖示：直排＝li-direction-v（四線方陣）；橫排＝旋轉 90° 同形（lilith v2.8.7 同構）。
+   * v0.3.78（審計低修 L1）：可傳 leaf——按該 leaf 的 data-liFlow 繪製；
+   * 未傳（狀態列等全域入口）沿用 body 全域態。 */
+  private paintDirectionButton(btn: HTMLElement, leaf?: WorkspaceLeaf): void {
+    let vertical = this.isDocVertical();
+    if (leaf) {
+      const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
+      const lf = leafEl?.dataset?.liFlow;
+      if (lf === "vert" || lf === "horz") vertical = lf === "vert";
+    }
     const label = vertical ? t(this.uiLang(), "flow.vertical") : t(this.uiLang(), "flow.horizontal");
     btn.setAttribute("aria-label", `${t(this.uiLang(), "cmd.toggleFlow")}（${label}）`);
     btn.toggleClass("li-header-vertical", vertical);
@@ -659,6 +668,10 @@ export default class VerticalWriterPlugin extends Plugin {
         this.dirStatusEl.setText(label);
         this.dirStatusEl.setAttribute("aria-label", `${t(this.uiLang(), "cmd.toggleFlow")}（${label}）`);
         this.dirStatusEl.toggleClass("li-status-vertical", vertical);
+      }
+      // v0.3.77（審計修）：清失效引用——Obsidian 重建 view-header 後舊鈕脫離 DOM。
+      if (this.dirHeaderBtns.some((b) => !b.isConnected)) {
+        this.dirHeaderBtns = this.dirHeaderBtns.filter((b) => b.isConnected);
       }
       for (const b of this.dirHeaderBtns) this.paintDirectionButton(b);
     } catch (e) {
@@ -746,7 +759,12 @@ export default class VerticalWriterPlugin extends Plugin {
           }
         } else {
           const mc = leafEl.querySelector<HTMLElement>(".metadata-container");
-          if (mc) delete mc.dataset.liCollapseOnce;
+          if (mc) {
+            delete mc.dataset.liCollapseOnce;
+            // v0.3.78（審計低修 L2）：直排強制摺疊後切回橫排還原 is-collapsed
+            //（與註釋「切回橫排即還原」對齊；橫排屬性面板官方原生展開態）。
+            mc.classList.remove("is-collapsed");
+          }
         }
       });
     } catch (e) {

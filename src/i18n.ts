@@ -353,11 +353,21 @@ export const DICT: Record<string, Entry> = {
   /* 直排書向三態（B' 案：錨定蒙/滿/回鶻/錫伯/八思巴五文種） */
   "set.showFlowToggle": {
     "zh-TW": "顯示書向切換入口",
+    "zh": "显示书向切换入口",
+    "ja": "書字方向切替ボタンを表示",
+    "ko": "쓰기 방향 전환 항목 표시",
     "en": "Show flow toggle entry",
+    "fr": "Afficher le bouton de sens d'écriture",
+    "de": "Schreibrichtungs-Umschalter anzeigen",
   },
   "set.showFlowToggle.desc": {
     "zh-TW": "在狀態列與各視圖工具列顯示橫排／直排一鍵切換（命令不受影響）。",
+    "zh": "在状态栏与各视图工具栏显示横排／直排一键切换（命令不受影响）。",
+    "ja": "ステータスバーと各ビューのツールバーに縦横切替ボタンを表示します（コマンドには影響しません）。",
+    "ko": "상태 표시줄과 뷰 도구모음에 세로/가로 전환 버튼을 표시합니다(명령에는 영향 없음).",
     "en": "Show the flow toggle in the status bar and view headers (commands unaffected).",
+    "fr": "Affiche le bouton de bascule dans la barre d'état et les en-têtes (commandes inchangées).",
+    "de": "Zeigt den Umschalter in Statusleiste und Ansichtsköpfen (Befehle bleiben unverändert).",
   },
   "set.verticalFlow": {
     "zh": "文档书写方向",

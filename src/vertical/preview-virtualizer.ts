@@ -55,7 +55,10 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	if (!pv || !sz) return null;
 
 	const ph = new Map<HTMLElement, VirtEntry>();
-	let snap: Map<HTMLElement, { x: number; w: number }> | null = null;
+	// v0.3.78（審計低修 L5）：佔位高度快照化——原硬編 648px 在 editorZoom 300%/
+	// 大字級主題下與實際列高不符（插回瞬間版面跳動）；直排塊軸是水平（寬=捲動軸），
+	// 高度用段快照 h 還原。
+	let snap: Map<HTMLElement, { x: number; w: number; h: number }> | null = null;
 	let raf = 0;
 
 	const snapshot = (): void => {
@@ -64,7 +67,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// 時看不到它們→插回分支永不觸發（0.3.40-0.3.42 紅燈定讞：滾動後視口段
 		// 停在佔位符、live 段恆 0-2）。合併式：先繼承舊快照全部條目，再更新樹上段
 		// 的最新幾何（掛載中官方漸進新段自動納入）。
-		const merged = new Map<HTMLElement, { x: number; w: number }>(snap ?? []);
+		const merged = new Map<HTMLElement, { x: number; w: number; h: number }>(snap ?? []);
 		// v0.3.43 關鍵修：直排下 offsetLeft 語義失真（CDP 實錘 mod-header offL=33 vs
 		// rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep
 		// off 判定恆真→全卸不插回。改用 getBoundingClientRect 相對 sizer 的 x——
@@ -79,7 +82,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			const step = i < kids.length - 1
 				? (kids[i + 1].getBoundingClientRect().left - szRect.left) - x
 				: el.getBoundingClientRect().width + 16;
-			merged.set(el, { x, w: step });
+			merged.set(el, { x, w: step, h: el.getBoundingClientRect().height || 648 });
 		});
 		snap = merged;
 	};
@@ -93,7 +96,11 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			if (!(kid instanceof HTMLElement)) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
 			if (!snapMap.has(kid)) {
-				snapMap.set(kid, { x: kid.getBoundingClientRect().left - sz.getBoundingClientRect().left, w: kid.getBoundingClientRect().width + 16 });
+				snapMap.set(kid, {
+					x: kid.getBoundingClientRect().left - sz.getBoundingClientRect().left,
+					w: kid.getBoundingClientRect().width + 16,
+					h: kid.getBoundingClientRect().height || 648,
+				});
 			}
 		}
 		const vl = pv.scrollLeft - BUFFER_MULT * pv.clientWidth;
@@ -104,7 +111,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			if (off && !cur && el.parentNode === sz) {
 				const placeholder = document.createElement("div");
 				placeholder.dataset.liVirtPh = "1";
-				placeholder.style.cssText = `display:block;width:${s.w}px;height:648px;margin:0;`;
+				placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
 				el.parentNode!.insertBefore(placeholder, el);
 				el.remove();
 				ph.set(el, { ph: placeholder });
