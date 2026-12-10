@@ -52,6 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
+import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 
 export default class VerticalWriterPlugin extends Plugin {
@@ -301,6 +302,11 @@ export default class VerticalWriterPlugin extends Plugin {
       // v0.3.29：引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
+      // v0.3.30：表格直排互動層（lilith r37 editor-table-cell-nav 提取）——
+      // 嵌套格 ArrowUp/Down 列軸導航＋拖移把手直排語義接管（document 級捕獲）。
+      this.register(installTableCellVerticalNav(
+        (typeof activeDocument !== "undefined" ? activeDocument : document).documentElement,
+      ));
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
         this.refreshVerticalFlow();

@@ -1,3 +1,7 @@
+## 0.3.30
+
+- 表格直排適配（lilith P3/P1/r37/r55 終態組提取，lr 收口）：①骨架 vertical-lr（行變列、表頭起始側縱列）＋格內直排（wrapper/嵌套 CM）；②皮膚＝灰底卡片＋四外角圓角＋表頭分離間隙；③格內塌縮修（官方 height:100% 直排 td 內塌 8px 字不可見→height auto!important＋min-height 2em）；④工具幾何＝拖把手移表格邊上（row 頂端外/col 左端外）、增行鈕右側外、增列鈕下方外（top 100%!important 對抗官方 0px）；⑤editor-table-cell-nav/drag-vertical.ts（361 行）提取——嵌套格列軸導航＋拖移直排語義接管＋官方 row/col 命令互換待續（TABLE_CMD_PAIRS 未取，lilium 命令體系另接）。
+
 ## 0.3.29
 
 - 編輯模式引用區塊重製（用戶令「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組＋lr 鏡像——①線改背景漸變繪製（::before 退役，列間連續、圓角裁切）②editor-quote-block.ts（99 行 ViewPlugin 提取）掛 li-quote-first/last/span2/3＝跨列同一塊圓角灰底（lr：first 左圓角/last 右圓角）③r75 兩端收 6px④r67 嵌套階梯 lr 化（padding-block-end 21/42px＋塊首雙線層右跨 21/42px 蓋嵌套列）。

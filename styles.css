@@ -2923,3 +2923,144 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
     padding: 0 var(--size-2-3, 8px);
   }
 }
+
+/* ── v0.3.30：表格直排適配（lilith P3 皮膚/P1 骨架/r37 工具幾何 終態組提取，lr 收口）──
+   分層契約：表格骨架直排（writing-mode vertical-lr＝行變列、表頭在起始側）；
+   拖把手/增行增列按鈕以物理屬性重定位到表格邊上（不在表格內部）；
+   拖移互動軸向由 editor-table-cell-nav/drag-vertical JS 層接管。 */
+/* 骨架直排（閱讀態＋編輯態 widget 同構） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table {
+  writing-mode: vertical-lr;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-m);
+  background-color: transparent;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table {
+  writing-mode: vertical-lr;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-m);
+  background-color: transparent;
+}
+/* 表體整片灰底 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
+  background-color: var(--background-secondary);
+}
+/* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
+  border-color: transparent;
+  background-color: transparent;
+  border-block-end: 0;
+  border-inline-end: var(--size-4-3) solid transparent;
+  min-height: max-content;
+  overflow: visible;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
+  height: max-content;
+  min-height: max-content;
+  overflow: visible;
+}
+/* 表體四外角圓角 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:first-child,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:first-child {
+  border-start-start-radius: var(--radius-m);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:last-child,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:last-child {
+  border-start-end-radius: var(--radius-m);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:first-child,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:first-child {
+  border-end-start-radius: var(--radius-m);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:last-child,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:last-child {
+  border-end-end-radius: var(--radius-m);
+}
+/* 格內直排（未激活 wrapper＋激活嵌套 CM 同構；P3 塌縮修：height max-content＋上限格內滾動） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper {
+  writing-mode: vertical-lr;
+  text-orientation: mixed;
+  /* v0.3.30 實測（lilith P3 同根因）：官方 height:100% 在直排 td 內解析塌縮
+     （wrapper 8px＝行盒裁切、格內字不可見）；max-content 亦受 td 高度鏈斷所累。
+     修＝height auto＋min-height 2em（兩字列高）＋上限格內滾動。 */
+  height: auto !important;
+  min-height: 2em;
+  max-height: min(100vh, 100vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-width: 40vw;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content {
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  height: auto;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller {
+  height: max-content !important;
+  max-height: min(100vh, 100vh) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-editor {
+  height: auto !important;
+}
+/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
+  height: fit-content;
+}
+/* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
+  inset-inline-end: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  top: calc(-1 * var(--table-drag-handle-size, 20px));
+  width: 100%;
+  height: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
+  border-start-start-radius: var(--radius-s);
+  border-start-end-radius: var(--radius-s);
+}
+/* r37 lr：col 把手 → 各視覺水平行左端外側（lr 列流左→右，塊首在左） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-drag-handle {
+  inset-inline-start: auto;
+  inset-block-end: auto;
+  bottom: auto;
+  top: auto;
+  right: 100%;
+  width: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
+  height: 100%;
+  border-start-start-radius: var(--radius-s);
+  border-end-start-radius: var(--radius-s);
+}
+/* r37 lr：row-btn「Add row below」→ 新視覺垂直列槽位（右側＝lr 堆疊末端，表格邊上） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-btn {
+  top: 0;
+  inset-inline-start: auto;
+  inset-inline-end: auto;
+  left: 100%;
+  right: auto;
+  bottom: auto;
+  width: var(--table-drag-handle-size, 20px);
+  height: 100%;
+  border-top: var(--table-add-button-border-width, 1px) solid var(--table-add-button-border-color, var(--background-modifier-border));
+  border-inline-start: none;
+  cursor: w-resize;
+}
+/* r37 lr：col-btn「Add column to the right」→ 新視覺水平行槽位（現有行下方） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-btn {
+  top: 100% !important;
+  bottom: auto !important;
+  inset-inline-start: auto;
+  left: 0;
+  right: 0;
+  height: var(--table-drag-handle-size, 20px);
+  width: 100%;
+  border-top: none;
+  cursor: s-resize;
+}
