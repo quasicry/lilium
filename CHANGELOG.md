@@ -1,3 +1,9 @@
+## 0.3.50
+
+### Fixed
+
+- 直排島連結圖示自然位於列尾：官方 metadata-link-flair 用 margin-left:auto 推到行最右（行寬 1024 時圖示掛視口外 x1114，值文字截斷後圖示脫離值尾）；vert 島內改 margin-inline-start 6px 跟隨值文字尾部（flair x593 緊跟 inner 尾 579 實證）。橫排面板零覆蓋。
+
 ## 0.3.48
 
 ### Changed

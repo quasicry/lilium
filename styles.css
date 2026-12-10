@@ -3165,6 +3165,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
    （iPad）行為不一致，逐段繞法不可持續且污染橫排面板（0.3.47 已修兩處但代價複雜）。
    裁定：面板容器在直排 leaf 內強制 horizontal-tb＝官方原生橫排樣式原樣呈現（「島」），
    島作為直排文檔中的一塊沿塊軸推進。官方樣式零覆蓋＝零污染。 */
+/* 直排島：連結圖示自然位於列尾——官方 metadata-link-flair 用 margin-left:auto
+   推到行最右（行寬 1024 時掛視口外 x1114，值文字截斷後圖示脫離值尾）。
+   vert 島內改跟隨值文字尾部（flex-end 間距 6px），橫排面板零覆蓋。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link-flair {
+  margin-left: 0 !important;
+  margin-inline-start: 6px !important;
+}
+
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
