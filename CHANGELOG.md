@@ -1,3 +1,8 @@
+## 0.3.44
+
+### Fixed
+- 屬性面板值方向統一（用戶令）：撤 0.3.42 的 title/description 值殼 `text-orientation: sideways`——整體側躺形態被用戶判讀「變成橫排」，與 author/published/created/tags 的 mixed（漢字直立沿列）不一致。**全部值欄統一 mixed**，排版方式對齊（data-li-prop 標保留供列厚自適應）。
+
 ## 0.3.43
 
 ### Fixed

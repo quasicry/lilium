@@ -3228,17 +3228,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .me
   text-orientation: mixed !important;
 }
 
-/* v0.3.42（用戶令）：title 與 description 兩欄的值文字單獨順時針旋轉 90°（sideways）——
-   其餘欄位維持 mixed（漢字直立）。只動值殼 text-orientation，不動 display（layout 僵死陷阱在案）。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-value {
-  text-orientation: mixed !important; /* 預設錨：其餘欄位不變 */
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
-  .metadata-container .metadata-property[data-li-prop="title"] .metadata-property-value,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"]
-  .metadata-container .metadata-property[data-li-prop="description"] .metadata-property-value {
-  text-orientation: sideways !important;
-}
+/* v0.3.44（用戶令）：撤 0.3.42 的 title/description 值殼 sideways——sideways 整體
+   側躺的形態被用戶判讀「變成了橫排」，與 author/published/created/tags 的 mixed
+   （漢字直立沿列）排版不一致。全部值欄統一 mixed，排版方式對齊。
+   （0.3.42 打的 data-li-prop 標保留——列厚自適應仍在用。） */
 
 /* v0.3.36 補 3：屬性面板容器溢出滾動——多屬性沿塊軸堆疊超出面板寬（w494 裝不下
    3 行×144+間距）時塊內滾動＋滾動軸（沿 v0.3.35 同構）。 */
