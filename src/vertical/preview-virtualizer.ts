@@ -26,6 +26,8 @@ interface VirtEntry {
 }
 
 /** 視口緩衝倍數：前後各 2 個視口寬 */
+import { applyVerticalLsFix } from "./vertical-ls-fix";
+
 const BUFFER_MULT = 2;
 
 export interface PreviewVirtualizer {
@@ -109,6 +111,9 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 				cur.ph.parentNode!.insertBefore(el, cur.ph);
 				cur.ph.remove();
 				ph.delete(el);
+				// v0.3.57：插回段內 code/pre 疊印校正——重掛元素是新插入（data 標
+				// 可能已在卸載前打過＝跳過；新掛元素無標＝此處補校正）
+				try { applyVerticalLsFix(el); } catch { /* 隔離 */ }
 			}
 		}
 	};

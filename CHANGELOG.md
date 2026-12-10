@@ -32,6 +32,12 @@
 
 - 直排摺疊態屬性與正文間大量空白消除：病根＝官方 metadata-container width:100%!important 鎖死佔位寬 1024（e08 實錘 inline/寬屬性全不動 mcW）→正文列被推 x1144 視口（1024）外＝滾動區內屬性小標與正文間巨幅空白。vert 島摺疊態同權重 !important 後出覆蓋：佔位壓縮 96px（heading 豎排實寬＋間距），正文列回貼 x~216（e10 實證 mc w110→firstX 230 緊鄰）。展開態浮層 absolute 不受佔位壓縮影響（e12 實證 9 屬性完整）。
 
+## 0.3.57
+
+### Fixed
+
+- 直排正文代碼塊漢字疊印治癒（用戶裁定方案 C＋整套 vmtx 二進位解析；lilith v2.9.182「字體度量自適應」r121 機制移植）。病根 h 系列取證定讞：Chromium 直排 mixed 下代碼塊 monospace 棧對 fallback CJK 字形推進歸零（Range 字形矩形 h=0，iPad WebKit 無此缺陷）。三層架構（新檔 vertical/vertical-ls-fix.ts）：①vmtx/VORG 二進位確定值層——啟動時對內嵌字體（noto/siddham/doulos base64 在手）逐檔 readFontVerticalMetricsSync → font-registry fontVMetrics 索引（woff2/解析失敗降級）；②DOM 實測降級層（font-metrics.measureVerticalAdvanceEm，null 不緩存承襲）；③疊印快篩＋letter-spacing 校正——Range h=0 快篩閘門（寧可漏保不可誤傷）→ 疊印元素設 letter-spacing 1em（k10 實驗 zero 3~15→0；m03 取證 DOM probe 在「??」族名棧回報 1.0em 假值＝量測值不可信，校正直接取 target−0）。接線：preview 掛載兩輪＋layout-change 直排態重跑＋preview-virtualizer sweep 插回段補校正（sweep 重掛丟 data 標場景，m02 實錘 fixed 3→36）。校正值 1em 不可從量測推導（probe 假值），疊印即步進 0 定義。終驗：最重疊印區「语言种类/代码内容」4 倍 HD 逐字清晰；橫排零殘留（切橫排 cleanup 兩輪——teardown 把 detached 校正元素插回後才清得掉，m12/m15 實錘 withLS 69→0）。紅燈：letter-spacing 校正後 Range rects 合併＝zero rect 量測指標失效（校正後元素快篩不復觸發＝防重入自然成立，無功能影響）；vmtx 層現階段內嵌清單無 CJK 字體（v3.1.0 撤非 CJK 後 CJK 交系統棧）——機制完整落地，未來供 CJK 字體自動生效。
+
 ## 0.3.56
 
 ### Fixed

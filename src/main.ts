@@ -56,6 +56,7 @@ import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
+import { applyVerticalLsFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
@@ -281,6 +282,17 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 內嵌字體初始化失敗（已隔離）:", e);
     }
 
+    // v0.3.57：內嵌字體 vmtx/VORG 二進位解析 → font-registry 索引（直排步進
+    // 確定值層；系統字體由 vertical-ls-fix 的 DOM 實測降級承接）。
+    try {
+      const { BUNDLED_NOTO_FONT_FILES } = await import("./vendor/noto-fonts.generated");
+      const { BUNDLED_SIDDHAM_LANTSA_FONT_FILES } = await import("./vendor/siddham-lantsa.generated");
+      const { BUNDLED_DOULOS_FONT_FILES } = await import("./vendor/doulos-sil.generated");
+      void ensureBundledVMetrics([...BUNDLED_NOTO_FONT_FILES, ...BUNDLED_SIDDHAM_LANTSA_FONT_FILES, ...BUNDLED_DOULOS_FONT_FILES]);
+    } catch (e) {
+      console.error("[lilium] vmtx 解析初始化失敗（已隔離，DOM 實測降級）:", e);
+    }
+
     // 正文疊字行距適配（編輯器＋閱讀器）：marchen/zanabazar/soyombo 下加字
     // 疊 2 個以上時 line-height 隨最大連續下加字數放大。隔離初始化，失敗不阻斷。
     try {
@@ -322,6 +334,15 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.ensureDirectionHeaderButtons();
         this.updateDirectionIndicator();
+        // v0.3.57：直排態 layout-change 重跑疊印校正——sweep 卸載/重掛會丟
+        // data 標，週期性重跑補覆蓋（data 標防同元素重入，成本可控）
+        try {
+          if (document.body.classList.contains("li-editor-vertical-active")) {
+            for (const pv of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer"))) {
+              applyVerticalLsFix(pv);
+            }
+          }
+        } catch { /* 隔離 */ }
       }));
       // v0.3.55 方案 C：檔案編輯即棄該檔快照（內容 hash 由 key 承擔——同 hash 不會
       // 錯配；這裡 drop 是提前釋放內存＋防 hash 碰撞極端態）。
@@ -476,6 +497,16 @@ export default class VerticalWriterPlugin extends Plugin {
         cur === "on" || (cur === "auto" && this.isDocVertical());
       this.settings.verticalFlow = verticalNow ? "off" : "on";
       await this.saveSettings();
+      // v0.3.57 去污染：切橫排時清掉直排疊印校正殘留（inline letterSpacing
+      // 不清＝橫排 code/pre 字距被 +1em 拉開＝污染橫排）。
+      if (verticalNow) {
+        try {
+          for (const el of Array.from(document.querySelectorAll<HTMLElement>("code[data-li-ls-fix], pre[data-li-ls-fix]"))) {
+            el.style.removeProperty("letter-spacing");
+            delete el.dataset.liLsFix;
+          }
+        } catch { /* 隔離 */ }
+      }
       this.refreshVerticalFlow();
       this.updateDirectionIndicator();
       liNotice(
@@ -678,6 +709,18 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!vertical) {
           for (const [, virt] of this.pvVirts) virt.teardown();
           this.pvVirts.clear();
+          // v0.3.57 去污染：teardown 把直排期卸載（detached、querySelectorAll
+          // 夠不著）的校正元素插回官方流——此刻才清得掉。延後一幀兜兩輪。
+          const cleanup = (): void => {
+            try {
+              for (const el of Array.from(document.querySelectorAll<HTMLElement>("code[data-li-ls-fix], pre[data-li-ls-fix]"))) {
+                el.style.removeProperty("letter-spacing");
+                delete el.dataset.liLsFix;
+              }
+            } catch { /* 隔離 */ }
+          };
+          cleanup();
+          window.setTimeout(cleanup, 300);
           return;
         }
         const active = new Set<HTMLElement>();
@@ -723,6 +766,12 @@ export default class VerticalWriterPlugin extends Plugin {
             const virt = installPreviewVirtualizer(leafEl);
             if (virt) {
               this.pvVirts.set(leafEl, virt);
+              // v0.3.57：直排正文 code/pre 漢字疊印校正（lilith 字體度量自適應
+              // 精簡移植——vmtx 確定值層＋DOM 實測降級；疊印快篩閘門防誤傷）
+              try { applyVerticalLsFix(sz); } catch { /* 隔離 */ }
+              window.setTimeout(() => {
+                try { applyVerticalLsFix(sz); } catch { /* 隔離 */ }
+              }, 1200);
               // 掛載可能仍未完成（官方漸進）——二次 snapshot 延遲補採
               window.setTimeout(() => {
                 try { virt.snapshot(); virt.sweep(); } catch { /* 隔離 */ }
