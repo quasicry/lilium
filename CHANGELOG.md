@@ -10,6 +10,14 @@
 
 - 直排下筆記屬性面板改「點擊彈窗」（用戶裁定方案 A，官方路徑）：refreshVerticalFlow 對 vert leaf 首次注入官方 is-collapsed（data 標防重入，用戶手動展開後不強制收回；切回橫排即還原）；heading（Properties）點擊收展＝官方內建 listener（a02/a03 實錘雙向）。展開時 metadata-content 浮層化（absolute＋邊框圓角陰影＋max-width calc(100vw-60px) 視口內），不擠佔直排列；橫排面板零覆蓋。
 
+## 0.3.52
+
+### Fixed
+
+- 直排彈窗 source 連結圖示自然位於列尾：病根＝官方 flair opacity:0（hover 才現，直排下永不可見，c11 實錘）＋行尾 auto margin 在浮層 flex 內不解析（inline 實驗 c40 無效）且浮層 absolute 在 vertical-lr 父流下繪製寬失真（幾何 888 繪製 ~424 實錘 c63，行尾 flair 畫不出）。定讞修：metadata-link-inner 限寬 240px（值文字 ellipsis 於繪製區內 281-521 截止）＋flair margin-inline-start 6px 緊跟值尾（x535-553 落繪製區）＋常顯 opacity:1（c68 HD 實證不疊字）。
+- 直排常態收縮列直排化：Properties heading＋Add property 按鈕改 vertical-rl 豎排（c65 實證沿直排列），預設摺疊屬性（0.3.51 is-collapsed 注入延續）。
+- 浮層右緣收進視口：max-width min(964px, calc(100vw-136px))（舊 964 從島 x116 起右緣 1080 超視口 1024 實錘 c49）。
+
 ## 0.3.48
 
 ### Changed

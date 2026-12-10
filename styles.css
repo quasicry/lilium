@@ -3165,6 +3165,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
    （iPad）行為不一致，逐段繞法不可持續且污染橫排面板（0.3.47 已修兩處但代價複雜）。
    裁定：面板容器在直排 leaf 內強制 horizontal-tb＝官方原生橫排樣式原樣呈現（「島」），
    島作為直排文檔中的一塊沿塊軸推進。官方樣式零覆蓋＝零污染。 */
+/* v0.3.52：①連結圖示常顯——官方 flair opacity:0（hover 才現）直排下永不可見
+   （用戶報「沒有自然位於列尾」病根實錘 c11）；vert 島內常顯＋緊跟值尾。
+   ②heading 行直排化：Properties＋Add property 沿直排列（vertical-rl 文字方向），
+   預設摺疊屬性（0.3.51 is-collapsed 注入已做，此處樣式收口）。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
+  writing-mode: vertical-rl !important;
+  text-orientation: mixed !important;
+  display: inline-block !important;
+}
+/* Add property 按鈕（.metadata-add-button）直排 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-add-button {
+  writing-mode: vertical-rl !important;
+  text-orientation: mixed !important;
+}
+
 /* v0.3.51（用戶裁定方案 A）：直排島改「點擊彈窗」——官方 is-collapsed 路徑。
    常態：heading（Properties 按鈕）小標常顯（官方 w89×27）；展開：content 浮層
    疊在文檔上方（absolute 脫流，不擠佔直排列），零擠佔零污染。 */
@@ -3175,7 +3190,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
   position: absolute !important;
-  inset-inline-start: 0 !important;
+  /* v0.3.52：浮層右緣收進視口（inset-start 0＋寬 964 在島 x116 起時右緣 1080
+     超視口 1024 實錘 c49，flair 被裁）——寬改 min(964px, calc(100vw - 136px))
+     保右緣 ≤ 視口-72。 */
   inset-block-start: 28px !important;
   z-index: 50 !important;
   background: var(--background-primary) !important;
@@ -3184,16 +3201,29 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   box-shadow: var(--shadow-s) !important;
   padding: 12px !important;
   max-block-size: 560px !important;
-  max-width: calc(100vw - 60px) !important;
+  max-width: min(964px, calc(100vw - 136px)) !important;
   overflow: auto !important;
 }
 
-/* 直排島：連結圖示自然位於列尾——官方 metadata-link-flair 用 margin-left:auto
-   推到行最右（行寬 1024 時掛視口外 x1114，值文字截斷後圖示脫離值尾）。
-   vert 島內改跟隨值文字尾部（flex-end 間距 6px），橫排面板零覆蓋。 */
+/* v0.3.52：連結圖示——官方 flair opacity:0（hover 才現，直排下永不可見＝
+   用戶報「沒有自然位於列尾」病根 c11 實錘）＋官方 margin-left:auto 推行尾。
+   直排浮層下 flex auto margin 不解析（inline 實驗 c40 亦無效，x600 恆疊值文字），
+   改 justify-content:space-between 推值欄行尾（c41 實證 x1041-1059 貼行尾 1067
+   且視口內）＋常顯 opacity:1。橫排面板零覆蓋。 */
+/* v0.3.52 定讞：浮層 absolute 在 vertical-lr 父流下繪製寬失真（幾何 888 繪製
+   ~424 實錘 c63：值欄行尾 flair 幾何 x965 畫不出）——行尾方案不可行。
+   改緊跟值尾：inner 限寬 240px（值文字在繪製區內 281-521 截止）＋flair 6px 跟隨
+   （x527 落繪製區內）；常顯 opacity:1。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link {
+  justify-content: flex-start !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link-inner {
+  max-width: 240px !important;
+}
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link-flair {
   margin-left: 0 !important;
   margin-inline-start: 6px !important;
+  opacity: 1 !important;
 }
 
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
