@@ -32,6 +32,12 @@
 
 - 直排摺疊態屬性與正文間大量空白消除：病根＝官方 metadata-container width:100%!important 鎖死佔位寬 1024（e08 實錘 inline/寬屬性全不動 mcW）→正文列被推 x1144 視口（1024）外＝滾動區內屬性小標與正文間巨幅空白。vert 島摺疊態同權重 !important 後出覆蓋：佔位壓縮 96px（heading 豎排實寬＋間距），正文列回貼 x~216（e10 實證 mc w110→firstX 230 緊鄰）。展開態浮層 absolute 不受佔位壓縮影響（e12 實證 9 屬性完整）。
 
+## 0.3.56
+
+### Fixed
+
+- 直排摺疊指示器歸位「Properties」字頂上方（用戶令）：vertical-rl 下官方 absolute 慣例被頂緣裁半（0.3.53 改 static 後指示器佔獨立行＝字右側行首，g05 幾何 x140-171 vs title x121 實錘）；vertical 父下邏輯 inset（inset-block-start/end）實測定位到字尾（g08 兩輪試錘）＝邏輯軸 absolute 在直排反直覺，改物理座標 top:-2px/left:0 相對 heading 錨。終驗 ind y116 貼 title y122 字頂（5 倍 HD）＋展開態浮層 888×490 脫流交互不受影響＋摺疊佔位 96px 延續。
+
 ## 0.3.55
 
 ### Added
