@@ -54,6 +54,7 @@ import { buildVerticalViewportExtension, syncEditorViewport } from "./vertical/e
 import { quoteBlockExtension } from "./editor-quote-block";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
+import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
@@ -69,6 +70,9 @@ export default class VerticalWriterPlugin extends Plugin {
   /* v0.3.26：一鍵直排／橫排切換常駐入口（lilith v2.6.1/v2.8.7 提取） */
   private dirStatusEl: HTMLElement | null = null;
   private dirHeaderBtns: HTMLElement[] = [];
+  /** v0.3.40：直排閱讀模式虛擬化器（leaf → 安裝實例） */
+  private pvVirts = new Map<HTMLElement, PreviewVirtualizer>();
+  private pvVirtTimer: number | null = null;
   dataMutex!: DataMutex;
   /** 命令 id → 行動工具列序號圖示 id（registerNumberIcons 產物）。 */
   commandIconMap?: Record<string, string>;
@@ -387,6 +391,11 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.pinch", () => this.disposePinchZoom?.());
     if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
     guardSync("onunload.verticalFlow", () => teardownEditorFlow());
+    guardSync("onunload.pvVirt", () => {
+      for (const [, virt] of this.pvVirts) virt.teardown();
+      this.pvVirts.clear();
+      if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
+    });
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
@@ -567,6 +576,9 @@ export default class VerticalWriterPlugin extends Plugin {
       const scriptId = this.dict?.currentScriptId ?? "han";
       const mode = flowFor(scriptId, this.settings.verticalFlow ?? "auto");
       applyEditorFlow(mode);
+      // v0.3.40：直排閱讀模式虛擬化驅動（延遲 debounce——官方 preview 掛載是漸進的，
+      // 立即 snapshot 會漏段；500ms 後再採樣，期間官方已完成首屏掛載）。
+      this.schedulePreviewVirtualizer();
       // 直排 viewport patch 驅動（lilith 107ad 教訓：extension 遲到的 editor 無人驅動
       // sync——主鏈直驅所有葉，確保 patch／分批視口在每次書向刷新後就位）
       this.app.workspace.iterateAllLeaves((leaf) => {
@@ -579,6 +591,77 @@ export default class VerticalWriterPlugin extends Plugin {
     } catch (e) {
       console.warn("[lilium] refreshVerticalFlow failed:", e);
     }
+  }
+
+  /**
+   * v0.3.40：直排閱讀模式虛擬化管理（preview-virtualizer 安裝/拆除）。
+   * 病根＝官方漸進渲染在直排 wm 下失效（全文一次掛載，CDP 實錘 4419 節點 vs 橫排 297）。
+   * 條件＝body 直排閘＋leaf 是 markdown preview（.markdown-preview-sizer 存在且無 .cm-editor）。
+   * 橫排態或編輯態 leaf 一律拆除（官方原生漸進已在橫排生效，不干預）。
+   */
+  private schedulePreviewVirtualizer(): void {
+    if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
+    this.pvVirtTimer = window.setTimeout(() => {
+      this.pvVirtTimer = null;
+      try {
+        const body = document.body;
+        const vertical = body.classList.contains("li-editor-vertical-active");
+        // 先拆：橫排態全部拆除（官方漸進接管）
+        if (!vertical) {
+          for (const [, virt] of this.pvVirts) virt.teardown();
+          this.pvVirts.clear();
+          return;
+        }
+        const active = new Set<HTMLElement>();
+        this.app.workspace.iterateAllLeaves((leaf) => {
+          const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
+          if (!leafEl) return;
+          const sz = leafEl.querySelector(".markdown-preview-sizer") as HTMLElement | null;
+          const pvEl = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
+          // 閱讀態判定：preview-view 實際可見（leaf 內常駐隱藏 .cm-editor——寬 0——不能作為依據）
+          const isPreview = !!sz && !!pvEl && pvEl.getBoundingClientRect().width > 0;
+          if (!isPreview) return;
+          active.add(leafEl);
+          if (!this.pvVirts.has(leafEl)) {
+            const virt = installPreviewVirtualizer(leafEl);
+            if (virt) {
+              this.pvVirts.set(leafEl, virt);
+              // 掛載可能仍未完成（官方漸進）——二次 snapshot 延遲補採
+              window.setTimeout(() => {
+                try { virt.snapshot(); virt.sweep(); } catch { /* 隔離 */ }
+              }, 1200);
+            }
+          } else {
+            const virt = this.pvVirts.get(leafEl)!;
+            if (virt.isStale()) {
+              // leaf 復用重開檔：舊實例捕獲的 sizer 已換新——拆除重裝
+              virt.teardown();
+              this.pvVirts.delete(leafEl);
+              const fresh = installPreviewVirtualizer(leafEl);
+              if (fresh) {
+                this.pvVirts.set(leafEl, fresh);
+                window.setTimeout(() => {
+                  try { fresh.snapshot(); fresh.sweep(); } catch { /* 隔離 */ }
+                }, 1200);
+              }
+            } else {
+              // 已裝（layout-change 重入）——重採樣（官方可能重渲染過）
+              virt.snapshot();
+              virt.sweep();
+            }
+          }
+        });
+        // 摘除已關閉 leaf 的實例
+        for (const [leafEl, virt] of this.pvVirts) {
+          if (!active.has(leafEl) || !leafEl.isConnected) {
+            virt.teardown();
+            this.pvVirts.delete(leafEl);
+          }
+        }
+      } catch (e) {
+        console.warn("[lilium] preview virtualizer failed:", e);
+      }
+    }, 500);
   }
 
   async loadSettings(): Promise<void> {

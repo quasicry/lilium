@@ -1,3 +1,8 @@
+## 0.3.40
+
+### Added
+- 直排閱讀模式虛擬化 preview-virtualizer（用戶報「閱讀模式加載後面內容延遲非常高」＋方案 A 批准）：病根＝Obsidian 官方閱讀模式漸進渲染（視口附近掛載＋離屏卸載，橫排節點 40-519 波動）在直排 writing-mode 下失效——全文一次掛載（CDP 實錘 4419 節點 vs 橫排 297，真機 CPU4 降速 ~10s 級）。修＝插件端接手：段落幾何快照（步進寬＝下一段 offsetLeft 差，含內部 p/h margin-block 1rem 段距）＋視口緩衝（±2×clientWidth）外真 detach＋同步進寬佔位符＋scroll rAF sweep 插回。實證：活節點 4419→534（-88%）、首屏/重開（leaf 復用 isStale 重裝）/滾動插回三場景全綠、中段視覺無損、CPU4 開檔到可讀 2.0s。陷阱四案在案：①佔位須步進寬（offsetWidth 塌縮 13%）②判定須快照值（動態 offset 隨塌縮漂移）③閱讀態判定須 preview-view 實寬（leaf 常駐隱藏 cm-editor）④官方漸進掛載遲到段須輪詢重採（800ms×15 上限）。
+
 ## 0.3.39
 
 ### Fixed

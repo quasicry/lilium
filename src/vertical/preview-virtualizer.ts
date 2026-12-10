@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 quasicry
+/**
+ * preview-virtualizer —— 直排閱讀模式虛擬化
+ *
+ * 病根（CDP 實錘）：Obsidian 官方閱讀模式漸進渲染（視口附近段落才掛載＋離屏卸載，
+ * 橫排滾動時節點數 40-519 波動）在直排 writing-mode 變換下失效——全文判「可見」，
+ * 一次掛載 4419+ 節點（大文檔），首次載入延遲放大（真機 CPU 降速下 ~10s 級）。
+ *
+ * 原理：直排下 preview 沿塊軸＝物理 x 軸推進（scrollLeft）。
+ * ① snapshot：掛載完成後記錄每個頂層 el-* 段的 offsetLeft（x）與步進寬
+ *    （到下一段的 offsetLeft 差；官方段間距 = 內部 p/h 的 margin-block 1rem，
+ *    el-* 殼 offsetWidth 不含——步進寬才是真實佈局佔位）。
+ * ② sweep：快照 x 在視口緩衝（±2×clientWidth）外→佔位符（同步進寬的空 block）
+ *    頂替真節點（真 detach——style/layout/paint 全省）；回到緩衝內→插回原位。
+ * ③ 判定一律用快照值（卸載後佈局塌縮不影響判定正確性——原型二版教訓）。
+ * ④ 佔位寬用快照步進（原型三版教訓：offsetWidth 不含段間距會塌縮 13%）。
+ *
+ * 紅燈欄：快照後文檔編輯（閱讀模式不可編輯，風險低）；官方重新渲染（如主題切換）
+ * 須重 snapshot——監聽 sizer 子樹重建由 layout-change 驅動重裝兜底。
+ */
+
+/** 每個被卸載段的佔位記錄 */
+interface VirtEntry {
+	ph: HTMLDivElement;
+}
+
+/** 視口緩衝倍數：前後各 2 個視口寬 */
+const BUFFER_MULT = 2;
+
+export interface PreviewVirtualizer {
+	/** 觸發一次離屏卸載/插回 sweep */
+	sweep(): void;
+	/** 重新採樣段落幾何（掛載變化後） */
+	snapshot(): void;
+	/** 拆除：全部插回＋事件解綁 */
+	teardown(): void;
+	/** 當前卸載段數 */
+	detached(): number;
+	/** 實例是否失效（安裝時的 preview/sizer 已脫離 DOM） */
+	isStale(): boolean;
+}
+
+/**
+ * 對一個閱讀模式 leaf 容器安裝虛擬化器。
+ * @param leafEl `.workspace-leaf` 元素（內含 .markdown-preview-view）
+ * @returns 安裝成功返回 Virtualizer；容器不含 preview（編輯態等）返回 null
+ */
+export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualizer | null {
+	const pv = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
+	const sz = leafEl.querySelector(".markdown-preview-sizer") as HTMLElement | null;
+	if (!pv || !sz) return null;
+
+	const ph = new Map<HTMLElement, VirtEntry>();
+	let snap: Map<HTMLElement, { x: number; w: number }> | null = null;
+	let raf = 0;
+
+	const snapshot = (): void => {
+		const next = new Map<HTMLElement, { x: number; w: number }>();
+		const kids = Array.from(sz.children).filter(
+			(e) => !(e instanceof HTMLElement && (e.classList.contains("markdown-preview-pusher") || e.dataset.liVirtPh === "1")),
+		) as HTMLElement[];
+		kids.forEach((el, i) => {
+			// 步進寬 = 到下一段的 x 差（含段間距）；末段用自身寬＋段距常量 16px（--p-spacing 1rem）
+			const step = i < kids.length - 1
+				? kids[i + 1].offsetLeft - el.offsetLeft
+				: el.offsetWidth + 16;
+			next.set(el, { x: el.offsetLeft, w: step });
+		});
+		snap = next;
+	};
+
+	const sweep = (): void => {
+		if (!snap) return;
+		const snapMap = snap;
+		// 遲到段擴充：官方漸進掛載的晚到段（snapshot 後才出現的 el-*）自動納入快照。
+		// x 座標用當前 offsetLeft（新段掛在樹尾或對應位置，官方按順序掛）。
+		for (const kid of Array.from(sz.children)) {
+			if (!(kid instanceof HTMLElement)) continue;
+			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
+			if (!snapMap.has(kid)) {
+				snapMap.set(kid, { x: kid.offsetLeft, w: kid.offsetWidth + 16 });
+			}
+		}
+		const vl = pv.scrollLeft - BUFFER_MULT * pv.clientWidth;
+		const vr = pv.scrollLeft + pv.clientWidth * (BUFFER_MULT + 1);
+		for (const [el, s] of snapMap) {
+			const off = s.x + s.w < vl || s.x > vr;
+			const cur = ph.get(el);
+			if (off && !cur && el.parentNode === sz) {
+				const placeholder = document.createElement("div");
+				placeholder.dataset.liVirtPh = "1";
+				placeholder.style.cssText = `display:block;width:${s.w}px;height:648px;margin:0;`;
+				el.parentNode!.insertBefore(placeholder, el);
+				el.remove();
+				ph.set(el, { ph: placeholder });
+			} else if (!off && cur && cur.ph.parentNode === sz) {
+				cur.ph.parentNode!.insertBefore(el, cur.ph);
+				cur.ph.remove();
+				ph.delete(el);
+			}
+		}
+	};
+
+	const onScroll = (): void => {
+		if (raf) return;
+		raf = requestAnimationFrame(() => {
+			raf = 0;
+			sweep();
+		});
+	};
+
+	pv.addEventListener("scroll", onScroll, { passive: true });
+	snapshot();
+	sweep();
+	// 掛載輪詢：官方漸進掛載未完時首輪 snapshot 只抓到首屏段——每 800ms 重採，
+	// 段數連續兩輪相同（≥5 段）即視為掛載完成停輪（上限 15 輪＝12s 防呆）。
+	let pollCount = 0;
+	let lastCount = -1;
+	const pollTimer = window.setInterval(() => {
+		pollCount++;
+		try {
+			snapshot();
+			sweep();
+			const n = snap ? snap.size : 0;
+			if ((n === lastCount && n >= 5) || pollCount >= 15) {
+				window.clearInterval(pollTimer);
+			}
+			lastCount = n;
+		} catch {
+			window.clearInterval(pollTimer);
+		}
+	}, 800);
+
+	return {
+		sweep,
+		snapshot,
+		teardown: () => {
+			window.clearInterval(pollTimer);
+			for (const [el, entry] of ph) {
+				if (entry.ph.parentNode) {
+					entry.ph.parentNode.insertBefore(el, entry.ph);
+					entry.ph.remove();
+				}
+			}
+			ph.clear();
+			pv.removeEventListener("scroll", onScroll);
+			if (raf) cancelAnimationFrame(raf);
+		},
+		detached: () => ph.size,
+		/** 實例是否失效：安裝時捕獲的 preview/sizer 已脫離 DOM（leaf 復用重開檔場景） */
+		isStale: () => !pv.isConnected || !sz.isConnected || pv.getBoundingClientRect().width <= 0,
+	};
+}
