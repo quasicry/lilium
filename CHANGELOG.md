@@ -1,3 +1,11 @@
+## 0.3.47
+
+### Fixed
+- **值殼拆包 iPad 失效修＋面板去污染（用戶實測兩令）**：
+  1. **iPad 修**：0.3.46 拆包只在 refreshVerticalFlow 勾掛瞬間跑一次——官方面板重渲染（leaf 切換、屬性編輯後重掛 metadata-container）把拆包 span 整體丟棄，桌面時序碰巧覆蓋、iPad 時序不同＝落空。新增 `installMetadataObserver()`（onload 安裝、onunload 摘除）：MutationObserver 守 body 子樹，新掛 `metadata-input-longtext` 自動重拆包——時序無關，任何重掛路徑都覆蓋。
+  2. **面板去污染**：①CSS 作用域——屬性面板段 17 條規則前綴從 `body.li-editor-vertical-active`（body 級＝命中所有 leaf 含橫排）收窄到 leaf 級 `data-li-flow="vert"`（refreshVerticalFlow 為每個 markdown leaf 打標）。②DOM 去污染——切橫排時 `applyMetadataColWidths()` 拆還原：把拆包值殼展開回純文字（CDP 實錘切橫排後 valSpanCount 95 殘留→修後 0）。
+- 實證：直排 leaf 拆包 span 在（漢字 h21 推進正常）；切橫排後四 leaf 值殼 valSpanCount 全 0、writing-mode 回官方 horizontal-tb 原值；門禁 130/0＋build 0。
+
 ## 0.3.46
 
 ### Fixed
