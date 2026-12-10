@@ -1,3 +1,8 @@
+## 0.3.45
+
+### Changed
+- 屬性面板 title/description 值旋轉重裁定（用戶逐字令「整列順時針旋轉 90°，不是每個字單獨旋轉，而是整體整列旋轉」）：恢復並僅對 title/description 兩欄生效 `text-orientation: sideways`（sideways＝整行作為整體旋轉、字頭一致朝右；mixed＝字級混合拉丁側躺漢字直立——即 0.3.44 統一態）。其餘欄位維持 mixed 不變；data-li-prop 標續用；layout 僵死陷阱（不動 display）續守。
+
 ## 0.3.44
 
 ### Fixed
