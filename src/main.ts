@@ -56,7 +56,7 @@ import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
-import { applyVerticalLsFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
+import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
@@ -497,13 +497,20 @@ export default class VerticalWriterPlugin extends Plugin {
         cur === "on" || (cur === "auto" && this.isDocVertical());
       this.settings.verticalFlow = verticalNow ? "off" : "on";
       await this.saveSettings();
-      // v0.3.57 去污染：切橫排時清掉直排疊印校正殘留（inline letterSpacing
-      // 不清＝橫排 code/pre 字距被 +1em 拉開＝污染橫排）。
+      // v0.3.59 去污染：切橫排時清掉直排疊印校正殘留（font-family 覆蓋不清＝污染橫排字體）。
       if (verticalNow) {
         try {
+          // v0.3.59：字體族全域覆蓋清除
+          cleanupVerticalFontFix();
+          // 0.3.58 拆殼 span 歷史殘留 unwrap（升級用戶兜底）
           for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-ls-fix]"))) {
-            el.style.removeProperty("letter-spacing");
-            delete el.dataset.liLsFix;
+            if (el.tagName === "SPAN" && el.parentNode) {
+              el.parentNode.replaceChild(document.createTextNode(el.textContent ?? ""), el);
+            } else {
+              el.style.removeProperty("letter-spacing");
+              el.style.removeProperty("font-family");
+              delete el.dataset.liLsFix;
+            }
           }
         } catch { /* 隔離 */ }
       }
@@ -617,6 +624,18 @@ export default class VerticalWriterPlugin extends Plugin {
       // v0.3.40：直排閱讀模式虛擬化驅動（延遲 debounce——官方 preview 掛載是漸進的，
       // 立即 snapshot 會漏段；500ms 後再採樣，期間官方已完成首屏掛載）。
       this.schedulePreviewVirtualizer();
+      // v0.3.59：切回直排時 pvVirts 已存在（舊 leaf 復用）→ main.ts:776 接線跳過，
+      // sweep 只覆蓋掛載段——此處補延遲校正兜底（官方漸進掛載完成後全掃一次）。
+      if (mode === "vertical-lr") {
+        window.setTimeout(() => {
+          try {
+            this.app.workspace.iterateAllLeaves((leaf) => {
+              const sz = leaf.view?.containerEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
+              if (sz) applyVerticalLsFix(sz);
+            });
+          } catch { /* 隔離 */ }
+        }, 1500);
+      }
       // 直排 viewport patch 驅動（lilith 107ad 教訓：extension 遲到的 editor 無人驅動
       // sync——主鏈直驅所有葉，確保 patch／分批視口在每次書向刷新後就位）
       this.app.workspace.iterateAllLeaves((leaf) => {
@@ -713,10 +732,11 @@ export default class VerticalWriterPlugin extends Plugin {
           // 夠不著）的校正元素插回官方流——此刻才清得掉。延後一幀兜兩輪。
           const cleanup = (): void => {
             try {
+              cleanupVerticalFontFix();
+              // 0.3.58 拆殼 span 歷史殘留 unwrap（升級兜底，一輪後無殘）
               for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-ls-fix]"))) {
-                // v0.3.57c 拆殼 span 還原：unwrap（文本節點放回原位，殼移除）
-                if (el.tagName === "SPAN" && el.childNodes.length === 1 && el.firstChild?.nodeType === Node.TEXT_NODE && el.parentNode) {
-                  el.parentNode.replaceChild(el.firstChild, el);
+                if (el.tagName === "SPAN" && el.parentNode) {
+                  el.parentNode.replaceChild(document.createTextNode(el.textContent ?? ""), el);
                   continue;
                 }
                 el.style.removeProperty("letter-spacing");

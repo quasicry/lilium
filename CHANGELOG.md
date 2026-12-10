@@ -1,3 +1,24 @@
+## 0.3.59
+
+- fix(vertical-han-overlap-fontfamily-rootcure)：直排正文漢字疊印**字體族全域根治**（精讀 lilith font-metrics.ts v2.9.182 落地）。
+
+### 根因定讞
+
+- Obsidian「??」壞族名棧 → fontconfig 鏈外回退折疊字體（直排 vmtx 步進 0）→ CJK 字形疊畫——與 lilith v2.9.182 同源。
+- letter-spacing 對此型無效（推進已正常、字形仍疊畫；p10-p17 實錘）且無差別拉開拉丁（用戶實錘）——0.3.57/58 舊法雙重淘汰。
+- font-family 明確指向健康族（Noto Sans CJK SC）即逐字清晰（p17/p54/p65 6x HD 實證，含紫鏈接混排 run）。
+
+### 修法
+
+- applyVerticalLsFix 終版：探測健康族（頁內直排探測 span 量推進 ≥0.9；visibility:hidden 量測塌縮陷阱 p23；null 不入緩存防死鎖 lilith 教訓）→ preview sizer 全域一次 font-family 覆蓋（data-li-font-fix 冪等防重）。零 DOM 文本改動。
+- 0.3.58 拆殼 span（data-li-ls-run/liLsFix）機制整體廢棄；cleanup 保留歷史殘留 unwrap 兜底一輪。
+- 拉丁字距由 Noto CJK 自帶拉丁字形渲染（等寬合理），零污染。
+
+### 證據
+
+- 終驗：fontFix=Noto Sans CJK SC 掛上；百度网盘/成雙醬/MD源文件/在论坛里 6x HD 逐字清晰；horz fontLeft=0 零殘留；vert2 重新生效。
+- 門禁：run.mjs 130/0＋native-anchor 1904/0＋gate 154 檔通過；build 0 error。
+
 ## 0.3.58
 
 - fix(vertical): 直排正文漢字疊印擴面根治（承 0.3.57 lilith 字體度量自適應移植）
