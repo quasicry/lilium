@@ -3159,100 +3159,18 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   overflow: auto;
 }
 
-/* ── v0.3.36：屬性面板直排適配（用戶令：標題遮擋＋key 欄吃字＋值欄未直排溢出無滾動）──
-   CDP 實錘：官方 .metadata-property-key height:56px（橫排「行高」語義遺留）——
-   直排下 56px 沿列軸裝不下鍵名（「自訂欄位」4 字需 ~64px+）＝第一欄文字被吃；
-   value 欄 input/multi overflow clip/hidden（官方防橫排溢出）直排下同樣裁字、
-   長值溢出無滾動軸；「Properties」標題與檔名列間距不足有遮擋風險（真機窄屏實證）。
-   修三段： */
-/* ① key 欄改自動高度（沿列軸包住鍵名文字）＋最小可讀長度；value 欄跟隨伸縮。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-key {
-  height: auto !important;
-  min-height: max(3em, 48px);
-  flex: 0 0 auto;
-}
-/* ② 值欄滾動適配：input/多值/值容器 overflow 改 auto（長值沿列軸塊內滾動＋滾動軸可見），
-   input 文字垂直置頂不再被 clip 裁字。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value,
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value :is(input, textarea, .multi-select-container) {
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-}
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container :is(.metadata-property-value input, .metadata-property-value textarea, .metadata-property-value, .metadata-property-key, input, textarea)::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container :is(.metadata-property-value input, .metadata-property-value textarea, .metadata-property-value, .metadata-property-key, input, textarea)::-webkit-scrollbar-thumb {
-  background: var(--background-modifier-border);
-  border-radius: 4px;
-}
-/* ③ 標題間距：Properties 標題沿塊軸與前置內容（檔名 inline-title）保持 24px 間距防遮擋；
-   v0.3.39（用戶令：該檔實測標題被面板擋住）——標題與第一屬性行間再加 8px 分離。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-properties-title {
-  margin-block-start: 24px;
-  margin-block-end: 8px;
-}
-/* v0.3.39：屬性行厚度收窄——CDP 實錘 9 屬性沿塊軸堆疊 row 各 w144（官方橫排「行高」
-   語義在直排下變「列厚」）＝面板 w1388 嚴重溢出（leaf 僅 380）。
-   v0.3.41（用戶令：列寬要「按照多少列安排寬度」且 72px 固定把長鍵名吞掉）——撤固定 72px，
-   改 max-content 上限 auto：列厚隨鍵名長度自适应（短鍵名窄列、長鍵名寬列），面板總寬由
-   容器 40vw 滾動承接（v0.3.36 補 3）。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property {
-  width: max-content !important;
-  min-width: 48px;
-  /* max-width 撤：vertical-lr 下 max-content 被上限截（rowW 全 96 實錘），值由容器滾動承接 */
-}
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-key,
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property .metadata-property-value {
-  width: auto;
-}
-
-/* v0.3.36 補：key 欄內鍵名 input 沿列軸伸長（官方 flex-grow 在直排主軸未撐滿，
-   「自訂欄位」等長鍵名被 h28 input 裁字＝第一欄吃字根因）。
-   v0.3.41：min-height 0 撤——72px 時鍵名豎排被裁（用戶實錘「title/source/author 全不可見」），
-   恢復 input 自然高度鍵名完整。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-key .metadata-property-key-input {
-  flex: 1 1 auto !important;
-  height: auto !important;
-}
-
-/* v0.3.36 補 2：值欄直排化——CDP 實錘 .metadata-property-value 與其 input/textarea
-   wm 皆 horizontal-tb（官方橫排遺留）＝值文字未適配直排根因；鍵名欄已是 vertical-lr。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value,
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-property-value :is(input, textarea) {
-  writing-mode: vertical-lr !important;
-  /* v0.3.41（用戶令三病糾偏）：0.3.39 sideways 撤——值文字全體回 mixed：
-     漢字直立沿列、拉丁側躺——list/date 類原方向本就正確（用戶明示「原本值的文字方向是對的」）；
-     title/description 亦同（漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」）。
-     ⚠️ 不可同時注入 display 變更（layout 僵死陷阱在案）。 */
+/* ── v0.3.48（用戶令重裁定）：直排下屬性面板改「橫排島」──
+   直排面板直排適配（v0.3.36-0.3.47 全鏈：key 裁字/值欄直排化/列厚/漢字拆包/observer）
+   全撤——Chromium 直排 contenteditable 漢字推進為 0 的渲染缺陷（0.3.46 病根）+ WebKit
+   （iPad）行為不一致，逐段繞法不可持續且污染橫排面板（0.3.47 已修兩處但代價複雜）。
+   裁定：面板容器在直排 leaf 內強制 horizontal-tb＝官方原生橫排樣式原樣呈現（「島」），
+   島作為直排文檔中的一塊沿塊軸推進。官方樣式零覆蓋＝零污染。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
+  writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
-}
-
-/* v0.3.46（用戶令：footref 同構繞法）：撤 0.3.45 的 title/description sideways——
-   病根定讞＝Chromium 直排 mixed 下 contenteditable 長文（.metadata-input-longtext）
-   漢字字形推進為 0（逐字疊印黑塊，HD 截圖實錘；sideways 是唯一原生可顯示路徑，
-   但形態非直排）。繞法＝JS 逐漢字包 inline-block span（內部 horizontal-tb，
-   字形橫排推進正常、外層 vertical 原子盒沿列推進）——值殼回 mixed 正確直排
-   （漢字直立沿列、拉丁直立，HD 截圖實證逐字分明無疊印）。
-   ⚠️ 編輯聚焦態不拆包（保護光標）；span 由 main.ts splitHanRuns 生成。 */
-
-/* v0.3.36 補 3：屬性面板容器溢出滾動——多屬性沿塊軸堆疊超出面板寬（w494 裝不下
-   3 行×144+間距）時塊內滾動＋滾動軸（沿 v0.3.35 同構）。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
-  overflow-x: auto;
-  overflow-y: auto;
-}
-
-/* v0.3.36 補 4：面板容器收進 leaf——CDP 實錘 mc w494 超出 leaf 可視寬（348px），
-   第三行屬性被側欄裁走。max-width 100% 收口＋屬性行 min-width 收縮。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
-  width: 100%;
-  max-width: 100%;
-}
-
-/* v0.3.36 補 5：面板物理寬收口——vertical-lr 容器中 width/height 語義反轉，
-   mc 超出 leaf 的物理寬須用 block-size 約束（直排下 block-size=物理寬）。 */
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container {
-  max-block-size: 100%;
-  block-size: 100%;
+  overflow: visible !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-block-size: none !important;
+  block-size: auto !important;
 }

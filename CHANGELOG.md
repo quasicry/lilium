@@ -1,3 +1,8 @@
+## 0.3.48
+
+### Changed
+- **直排屬性面板重裁定＝橫排島（用戶令「改為橫排島，用官方原生樣式；橫排面板已被污染」）**：直排面板適配全鏈（v0.3.36-0.3.47：key 裁字、值欄直排化、列厚自適應、sideways/mixed 拉鋸、漢字拆包、Observer 守衛、leaf 作用域）**整段撤除**——Chromium 直排 contenteditable 漢字推進為 0 的渲染缺陷＋WebKit/iPad 行為不一致，逐段繞法不可持續。改為：直排 leaf 內 `.metadata-container` 強制 `horizontal-tb`＝**官方原生橫排樣式原樣呈現（島）**，島作為直排文檔一塊沿塊軸推進——零覆蓋＝零污染。JS 同步清理：`applyMetadataColWidths` 僅餘殘留清掃（0.3.46/47 拆包 span＋列寬 inline 殘留自動還原）；`splitHanRuns`/`metadataObserver` 廢止。實證：直排 leaf 面板 mcWM/keyWM/inpWM 全 horizontal-tb、spanCount 0、row inline 寬清空；截圖＝官方原生面板完整（Properties＋9 鍵名＋Add property 全水平可讀）；門禁 130/0＋build 0。
+
 ## 0.3.47
 
 ### Fixed

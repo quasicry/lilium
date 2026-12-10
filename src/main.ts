@@ -87,8 +87,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 設置讀取失敗（data.json 損壞？），降級為默認設置:", e);
       this.settings = Object.assign({}, DEFAULT_SETTINGS);
     }
-    // v0.3.47：值殼漢字拆包持久守衛（iPad 修——面板重掛後自動重拆包）
-    this.installMetadataObserver();
+    // v0.3.48 撤：值殼拆包守衛——面板改橫排島，拆包機制整體廢止
 
     // 行動版工具列序號圖示：命令註冊順序即序號（01 起）。
     // dict 模組命令在 dict.init() 內註冊，序號延續（見 commandIconMap 傳入）。
@@ -398,11 +397,6 @@ export default class VerticalWriterPlugin extends Plugin {
       this.pvVirts.clear();
       if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
     });
-    // v0.3.47：值殼拆包守衛摘除
-    guardSync("onunload.metadataObs", () => {
-      this.metadataObserver?.disconnect();
-      this.metadataObserver = null;
-    });
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
@@ -597,6 +591,9 @@ export default class VerticalWriterPlugin extends Plugin {
       md?.editor?.cm?.requestMeasure?.();
       // v0.3.41：屬性面板列厚自適應（鍵名長的列厚一點，短鍵名窄列——用戶令
       // 「每列按照鍵名安排寬度」；官方固定 144px 在直排下把鍵名吞掉）。
+      // v0.3.48 撤：屬性面板改「橫排島」（官方原生樣式原樣呈現）——列厚/拆包/
+      // observer 全鏈（0.3.41-0.3.47）隨直排面板適配一并廢止，applyMetadataColWidths
+      // 僅保留橫排態拆還原分支以清掃舊殘留（升級用戶首次切換時清理 0.3.46/47 span）。
       this.applyMetadataColWidths();
       // v0.3.47：leaf 級書向標——面板 CSS 作用域從 body 類收窄到 leaf 標，
       // 根治「直排面板污染橫排面板」（多 leaf 混排場景 body 類命中所有 leaf）。
@@ -617,111 +614,33 @@ export default class VerticalWriterPlugin extends Plugin {
    */
   applyMetadataColWidths(): void {
     try {
+      // v0.3.48：面板改橫排島——直排分支（列寬注入＋漢字拆包）全撤。
+      // 本函數僅餘橫排態拆還原：清掃 0.3.46/0.3.47 拆包 span 殘留（升級清理）。
       const vertical = document.body.classList.contains("li-editor-vertical-active");
-      // v0.3.47：橫排態＝拆還原（直排拆包 span 遺留在面板 DOM＝污染橫排面板，
-      // CDP 實錘切橫排後 valSpanCount 95 殘留）——把拆包值殼展開回純文字。
-      if (!vertical) {
-        document.querySelectorAll<HTMLElement>(".metadata-property-value .metadata-input-longtext[data-li-han-split]").forEach((el) => {
-          if (!el.contains(document.activeElement)) {
-            el.replaceChildren(document.createTextNode(el.textContent ?? ""));
-            delete el.dataset.liHanSplit;
-          }
-        });
-        return;
-      }
-      const rows = document.querySelectorAll<HTMLElement>(".metadata-container .metadata-property");
-      rows.forEach((row) => {
-        const kin = row.querySelector<HTMLInputElement>(".metadata-property-key-input");
-        if (!kin) return;
-        // v0.3.42：打鍵名標（CSS 按鍵名選擇 title/description 值殼 sideways）
-        row.dataset.liProp = (kin.value ?? "").trim();
-        const len = (kin.value ?? "").length;
-        const w = Math.max(56, Math.min(120, 40 + len * 14));
-        row.style.width = `${w}px`;
-        row.style.minWidth = `${w}px`;
-        row.style.maxWidth = `${w}px`;
-        // v0.3.46：值殼漢字 inline-block 粒度繞法（footref 同構變體）。
-        // 病根（CDP 鐵證）：Chromium 直排 mixed 下 contenteditable 長文（.metadata-input-longtext）
-        // 漢字字形推進為 0——逐字疊印成黑塊（latin「MarkDown」正常、漢字全疊；4 倍 HD 截圖實錘）。
-        // footref 式裸 inline-block 無效（span 內部字形仍塌）——必須漢字 span **內部自帶
-        // horizontal-tb**（字形橫排推進 h21 正常），外層 vertical 容器把 span 當原子盒沿列推進。
-        // 只處理非聚焦值殼（編輯聚焦時拆包還原，避免破壞光標/輸入）；MutationObserver 不用——
-        // 面板值編輯頻率低，refreshVerticalFlow 勾掛已足。
-        const val = row.querySelector<HTMLElement>(".metadata-property-value .metadata-input-longtext");
-        if (val && !val.contains(document.activeElement) && !val.dataset.liHanSplit) {
-          this.splitHanRuns(val);
+      document.querySelectorAll<HTMLElement>(".metadata-property-value .metadata-input-longtext[data-li-han-split]").forEach((el) => {
+        if (!el.contains(document.activeElement)) {
+          el.replaceChildren(document.createTextNode(el.textContent ?? ""));
+          delete el.dataset.liHanSplit;
         }
       });
+      // 直排態還須清舊列寬 inline 殘留（0.3.41 注入的 row.style.width）
+      document.querySelectorAll<HTMLElement>(".metadata-container .metadata-property").forEach((row) => {
+        if (row.style.width || row.style.minWidth || row.style.maxWidth) {
+          row.style.removeProperty("width");
+          row.style.removeProperty("min-width");
+          row.style.removeProperty("max-width");
+        }
+        delete row.dataset.liProp;
+      });
+      if (vertical) return; // 橫排島＝官方原生樣式，無需任何注入
     } catch (e) {
       console.warn("[lilium] applyMetadataColWidths failed:", e);
     }
   }
 
-  /**
-   * v0.3.47：值殼漢字拆包持久守衛（iPad 修）。
-   * 0.3.46 拆包只在 refreshVerticalFlow 勾掛瞬間跑一次——官方面板任何重渲染
-   * （leaf 切換、屬性編輯後官方重掛 metadata-container）會把拆包 span 整體丟棄，
-   * 桌面時序碰巧覆蓋、iPad 時序不同＝容易落空（用戶實測失敗）。
-   * 改 MutationObserver 守 body 下 .metadata-container 子樹：新掛的
-   * metadata-input-longtext 自動重拆包（非聚焦態）。onunload 摘除。
-   */
-  private metadataObserver: MutationObserver | null = null;
+  /* v0.3.48 撤：metadataObserver（值殼拆包守衛）——面板改橫排島，拆包機制整體廢止。 */
 
-  private installMetadataObserver(): void {
-    if (this.metadataObserver) return;
-    this.metadataObserver = new MutationObserver((muts) => {
-      let need = false;
-      for (const m of muts) {
-        for (const n of m.addedNodes) {
-          if (n.nodeType === Node.ELEMENT_NODE &&
-              ((n as HTMLElement).matches?.(".metadata-input-longtext") ||
-               (n as HTMLElement).querySelector?.(".metadata-input-longtext"))) {
-            need = true; break;
-          }
-        }
-        if (need) break;
-      }
-      if (need && !document.body.classList.contains("li-editor-vertical-active")) return;
-      if (need) this.applyMetadataColWidths();
-    });
-    this.metadataObserver.observe(document.body, { childList: true, subtree: true });
-  }
-
-  /** v0.3.46：漢字 run 拆包——每個漢字一個 inline-block span（內部 horizontal-tb），
-   *  拉丁/數字/空白保持原 text node 流（mixed 下推進本就正常）。 */
-  private splitHanRuns(el: HTMLElement): void {
-    const HAN = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF01-\uFF60\u3000-\u303F\u3040-\u30FF]/;
-    const walk = (node: Node): void => {
-      const kids = Array.from(node.childNodes);
-      for (const kid of kids) {
-        if (kid.nodeType === Node.TEXT_NODE) {
-          const text = kid.textContent ?? "";
-          if (!HAN.test(text)) continue;
-          const frag = document.createDocumentFragment();
-          let latin = "";
-          for (const ch of text) {
-            if (HAN.test(ch)) {
-              if (latin) { frag.appendChild(document.createTextNode(latin)); latin = ""; }
-              const s = document.createElement("span");
-              s.style.display = "inline-block";
-              s.style.writingMode = "horizontal-tb";
-              s.style.textOrientation = "mixed";
-              s.textContent = ch;
-              frag.appendChild(s);
-            } else {
-              latin += ch;
-            }
-          }
-          if (latin) frag.appendChild(document.createTextNode(latin));
-          kid.parentNode?.replaceChild(frag, kid);
-          el.dataset.liHanSplit = "1";
-        } else if (kid.nodeType === Node.ELEMENT_NODE) {
-          walk(kid);
-        }
-      }
-    };
-    walk(el);
-  }
+  /* v0.3.48 撤：splitHanRuns——面板改橫排島，拆包機制整體廢止。 */
 
   /**
    * v0.3.40：直排閱讀模式虛擬化管理（preview-virtualizer 安裝/拆除）。
