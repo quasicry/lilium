@@ -3071,3 +3071,13 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .t
   border-top: none;
   cursor: s-resize;
 }
+
+/* ── v0.3.33：編輯模式待辦方框對齊閱讀模式（用戶令：向 lilium 自己學習）──
+   CDP 實測（lr 直排，行首 y110 基準）：閱讀態方框 offset＝(+4px, +10px)（正蓋在
+   「- 」圓點位置、與圓點列同水平）；編輯態＝(+6px, +6px)——偏上 4px、偏右 2px。
+   修＝編輯態 checkbox 相對位移 (-2px, +4px) 對齊閱讀態方框位置。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
+  position: relative;
+  left: -2px;
+  top: 4px;
+}
