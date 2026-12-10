@@ -96,10 +96,16 @@ function splitGrasslandRuns(node: Text): void {
 	node.parentNode?.replaceChild(frag, node);
 }
 
-/** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack） */
+/** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack）
+ *  v0.3.70（用戶令）：八思巴文逐字符 upright 直立——八思巴 Unicode 字形本按
+ *  直立繪製（與蒙/滿/回鶻的側立設計不同），sideways 會把頭轉向右側呈側躺；
+ *  用戶裁定八思巴字符須「順時針旋轉90°直立起來」（即 upright 直立、列自上
+ *  而下），蒙/滿/回鶻維持 sideways 不動（轉寫面板書向不受影響）。 */
+const UPRIGHT_SCRIPTS: ReadonlySet<string> = new Set(["phagspa"]);
+
 function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
 	span.style.setProperty("writing-mode", "vertical-lr");
-	span.style.setProperty("text-orientation", "sideways");
+	span.style.setProperty("text-orientation", UPRIGHT_SCRIPTS.has(script) ? "upright" : "sideways");
 	span.style.setProperty("direction", "ltr");
 	span.style.display = "inline-block";
 	const stack = buildScriptFontStack(script);
