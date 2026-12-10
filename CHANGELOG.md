@@ -1,3 +1,18 @@
+## 0.3.63
+
+- feat(vertical-fontfix-official-fontsettings)：接入官方「外觀→字型」設置（用戶令）。
+
+### 改動
+
+- applyVerticalLsFix 全域覆蓋棧重組：讀 body cssSettings `--font-text`（官方「文字字型」）→ **剔除「??」壞族名（疊印元兇，s02 實證官方預設棧頭即壞族）** → `官方棧(淨化), "<健康族>", "Noto Sans Mono CJK SC", sans-serif`。用戶在官方設置選的字型優先渲染，健康族兜底治疊印。
+- 等寬字型：code/pre 由官方 --font-monospace CSS 規則供給（元素級規則優先於 sizer 繼承，inline 覆蓋不觸及）；健康族已在棧尾兜底。
+
+### 證據
+
+- 官方未設：淨化後棧頭 ui-sans-serif 開頭（壞族剔除）✓。
+- 官方設 "Noto Serif CJK SC"：sizer 棧 = `"Noto Serif CJK SC", serif, "Noto Sans CJK SC", ...`（官方優先＋健康兜底）；百度网盘 4x 視覺逐字清晰。
+- 門禁 130/0＋gate 通過＋build 0＋tsc 0。
+
 ## 0.3.62
 
 - feat(vertical-fontfix-userfonts)：用戶自裝字體兜底（用戶令「按方案補這層」）。

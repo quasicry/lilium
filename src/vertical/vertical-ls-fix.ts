@@ -211,6 +211,28 @@ function probeWithLocalFonts(): void {
 }
 
 /**
+ * v0.3.63：讀官方「外觀→字型」設置並重組棧。Obsidian 官方設置存在 body
+ * cssSettings：--font-text（文字字型）等。兩個關鍵：
+ *  1. 官方預設（用戶未設）也回完整棧，且棧頭是「??」壞族名（s02 實證）——
+ *     壞族對 CJK 有字形（折疊渲染）＝疊印元兇，**須從官方棧剔除**。
+ *  2. 用戶選的官方字型若是健康拉丁族，保留在棧頭（拉丁渲染跟官方設置）；
+ *     若用戶明確選了某 CJK 族，該族保留在健康族之後（先試健康族保命，
+ *     用戶族緊隨——若用戶族直排健康，probe 應直接命中它，棧頭即它）。
+ * 重組：剔除「??」壞族 → `官方棧(淨化), "<健康族>", sans-serif`。
+ */
+function getOfficialFontStack(): string {
+	try {
+		const v = getComputedStyle(document.body).getPropertyValue("--font-text").trim();
+		if (!v) return "";
+		// 剔除「??」壞族名（疊印元兇；可能出現多次）
+		const cleaned = v.replace(/"\?\?",\s*/g, "").replace(/"\?\?",\s*/g, "").replace(/^\s*,\s*/, "");
+		return cleaned;
+	} catch {
+		return "";
+	}
+}
+
+/**
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
@@ -227,7 +249,13 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 		if (root.dataset.liFontFix) return; // 已掛（健康族或保底）
 		const fam = getHealthyFamily();
 		if (fam) {
-			root.style.fontFamily = `"${fam}", "Noto Sans Mono CJK SC", sans-serif`;
+			// v0.3.63：接入官方「外觀→字型」設置——官方「文字字型」（--font-text）
+			// 優先（用戶在官方設置選什麼渲染什麼），健康族兜底治疊印；等寬
+			// （code/pre）由官方 --font-monospace 繼承鏈自然生效（本覆蓋只掛
+			// sizer 級，code/pre 的 monospace 棧由官方 CSS 變數供給，健康族追加）。
+			// 注意：inline style 會斷 CSS 變數繼承——須把官方棧值拼進 inline 棧頭。
+			const official = getOfficialFontStack();
+			root.style.fontFamily = `${official}, "${fam}", "Noto Sans Mono CJK SC", sans-serif`;
 			root.dataset.liFontFix = fam;
 			return;
 		}
