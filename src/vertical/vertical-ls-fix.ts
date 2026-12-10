@@ -21,6 +21,7 @@ import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-v
 import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
 import { Platform } from "obsidian";
 import { fullBundledFamilyTail } from "../bundled-fonts";
+import { applyGrasslandIslands, cleanupGrasslandIslands, teardownGrasslandIslands } from "./grassland-islands";
 
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
@@ -30,7 +31,7 @@ const RECT_MIN_W = 3;
  *  Windows: Microsoft YaHei/DengXian/SimSun/KaiTi。逐族實測推進比 ≥0.9 才命中
  *  ——清單只是候選，不認名字認行為，多列不誤傷（未實存的族探測自然落空）。 */
 const HEALTHY_FAMILY_CANDIDATES = [
-	// v0.3.64 規則（用戶令）：TC／HK 優先於 SC——繁體環境（iPad 預設
+	// 規則：TC／HK 優先於 SC——繁體環境（iPad 預設
 	// PingFang HK 等）不得被簡體族搶先覆蓋；SC 排後僅作簡體環境兜底。
 	// TC／HK（繁體優先）
 	"Noto Sans CJK TC", "Noto Serif CJK TC",
@@ -67,12 +68,12 @@ const LOCAL_FONT_CJK_HINTS = [
 ];
 
 async function enumerateLocalCJKFamilies(): Promise<string[]> {
-	// 途徑 1（r05 實證打通）：Obsidian 桌面渲染進程 require('child_process') 可用
+	// 途徑 1（實證打通）：Obsidian 桌面渲染進程 require('child_process') 可用
 	// → 跨平臺系統字體枚舉（Linux fc-list／macOS 字體目錄／Windows 註冊表）。
 	const viaNode = enumerateViaNode();
 	if (viaNode.length) return viaNode;
 	// 途徑 2：Web Local Font Access API（瀏覽器態備用；Obsidian Electron 未啟用，
-	// r03 實證 navigator.queryLocalFonts undefined——保留為未來啟用時的通路）
+	// 實證 navigator.queryLocalFonts undefined——保留為未來啟用時的通路）
 	try {
 		const nav = navigator as unknown as { queryLocalFonts?: () => Promise<{ family: string }[]> };
 		const q = nav.queryLocalFonts;
@@ -94,7 +95,7 @@ async function enumerateLocalCJKFamilies(): Promise<string[]> {
 
 /**
  * Node 途徑系統字體枚舉（Obsidian 桌面渲染進程 require('child_process') 可用，
- * r05 實證）：Linux fc-list；macOS/Windows 掃字體目錄檔名。族名去 .otf/.ttf/.ttc
+ * 實證：Linux fc-list；macOS/Windows 掃字體目錄檔名。族名去 .otf/.ttf/.ttc
  * 副檔名後直接當 family 嘗試（fontconfig 名與 CSS family 名可能略有出入，
  * 行為探測把關：量不到推進的自然淘汰，零誤傷）。
  */
@@ -159,7 +160,7 @@ async function getLocalCJKFamilies(): Promise<string[]> {
 /**
  * 健康族探測：頁內建探測 span（直排、移出視口）逐候選族量推進，
  * 選比值 ≥0.9 的第一個。
- * 陷阱（p23 實錘）：visibility:hidden 在 vertical-rl 下量測塌下量測塌縮——須可見＋
+ * 陷阱（實錘）：visibility:hidden 在 vertical-rl 下量測塌下量測塌縮——須可見＋
  * left:-9999px 移出視口。
  */
 function probeHealthyFamily(sample: string, extraCandidates: readonly string[] = []): string | null {
@@ -184,7 +185,7 @@ function probeHealthyFamily(sample: string, extraCandidates: readonly string[] =
 }
 
 /**
- * v0.3.64 修（用戶令）：官方「文字字型」的族**優先成為探測候選**。
+ * 修：官方「文字字型」的族**優先成為探測候選**。
  * 病竈：iPad 用戶在官方設置預設 PingFang HK 作為文字字型——探測候選清單
  * 裡 PingFang SC 排前，若命中別的族，healthyFamily 固定＝官方棧被覆蓋到
  * 別的字體去。正解：解析 --font-text 棧頭的用戶族（剔除「??」後）放探測
@@ -211,7 +212,7 @@ function getOfficialFirstFamilies(): string[] {
 	}
 }
 
-/** 健康族緩存（防死鎖：null 不入緩存，下輪重試——lilith v2.9.182 教訓） */
+/** 健康族緩存（防死鎖：null 不入緩存，下輪重試——教訓） */
 function getHealthyFamily(): string | null {
 	// v0.3.64：官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
 	// 官方棧頭變動（用戶改設置）→緩存失效重探：healthyFamily 若非官方首族
@@ -231,7 +232,7 @@ function getHealthyFamily(): string | null {
 }
 
 /**
- * v0.3.62 全量健康族解析（含本地枚舉）：靜態候選探測失敗時，枚舉用戶自裝
+ * 全量健康族解析（含本地枚舉）：靜態候選探測失敗時，枚舉用戶自裝
  * 字體（queryLocalFonts，須授權；拒絕/不支援靜默回空）併入候選尾隊重探。
  * applyVerticalLsFix 主入口保持同步冪等——本地枚舉為異步補充路徑：每次主掃描
  * 未命中時觸發一次（localFontsProbe 防重入），命中後寫 healthyFamily 緩存，
@@ -252,7 +253,7 @@ function probeWithLocalFonts(): void {
 }
 
 /**
- * v0.3.63：讀官方「外觀→字型」設置並重組棧。Obsidian 官方設置存在 body
+ * 讀官方「外觀→字型」設置並重組棧。Obsidian 官方設置存在 body
  * cssSettings：--font-text（文字字型）等。兩個關鍵：
  *  1. 官方預設（用戶未設）也回完整棧，且棧頭是「??」壞族名（s02 實證）——
  *     壞族對 CJK 有字形（折疊渲染）＝疊印元兇，**須從官方棧剔除**。
@@ -274,7 +275,7 @@ function getOfficialFontStack(): string {
 }
 
 /**
- * v0.3.66：代碼區塊（pre/code）等寬疊印修。官方 --font-monospace 預設棧頭
+ * 代碼區塊（pre/code）等寬疊印修。官方 --font-monospace 預設棧頭
  * 「??」壞族（v01 CDP 實證），code/pre 元素自帶 font-family 規則、sizer 覆蓋
  * 斷不進——逐元素掛淨化等寬棧：官方等寬棧（剔除「??」與 generic 佔位）＋
  * 健康等寬族＋健康族兜底。同 data-li-font-fix 標（cleanup 統一清）、切橫排
@@ -335,6 +336,8 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			: null;
 		if (famEarly) {
 			applyMonospaceFontFix(root, famEarly);
+			// v0.3.68：草地文種直排島補掛（漸進渲染後到的文本節點）
+			applyGrasslandIslands(root);
 			return;
 		}
 		if (root.dataset.liFontFix) return; // 已掛（保底）
@@ -355,6 +358,9 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			// 的 font-family 規則——逐元素掛淨化棧：官方等寬棧（淨化）＋健康等寬
 			// ＋健康族兜底。同 data-li-font-fix 標，cleanup 統一清。
 			applyMonospaceFontFix(root, fam);
+			// v0.3.68：草地文種（蒙/滿/回鶻/八思巴）直排島——文種專用棧＋
+			// vertical-lr＋sideways，對齊轉寫面板渲染效果
+			applyGrasslandIslands(root);
 			return;
 		}
 		// 探測未全滅前，先觸發本地字體枚舉（異步補充路徑：用戶自裝字體兜底；
@@ -456,6 +462,12 @@ export function cleanupVerticalFontFix(): void {
 			}
 			el.style.removeProperty("letter-spacing");
 			delete el.dataset.liLsFix;
+		}
+		// v0.3.68：草地文種直排島 unwrap 還原
+		cleanupGrasslandIslands();
+		// observer teardown：root 樹即將拆——斷開全部觀察
+		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
+			teardownGrasslandIslands(sz);
 		}
 	} catch { /* 隔離 */ }
 }

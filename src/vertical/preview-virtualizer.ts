@@ -27,6 +27,7 @@ interface VirtEntry {
 
 /** 視口緩衝倍數：前後各 2 個視口寬 */
 import { applyVerticalLsFix } from "./vertical-ls-fix";
+import { applyGrasslandIslands } from "./grassland-islands";
 
 const BUFFER_MULT = 2;
 
@@ -138,6 +139,10 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		try {
 			snapshot();
 			sweep();
+			// v0.3.68：掛載輪詢每輪補跑草地文種直排島——官方漸進掛載遲到段
+			// 含蒙/滿/回鶻/八思巴文本時，首掛輪抓不到（x01 實證：szTag 已掛、
+			// 島 0）。dataset 標＋碼位快篩防重入，未命中成本≈一次 TreeWalker。
+			applyGrasslandIslands(sz);
 			const n = snap ? snap.size : 0;
 			if ((n === lastCount && n >= 5) || pollCount >= 15) {
 				window.clearInterval(pollTimer);
