@@ -351,6 +351,14 @@ export const DICT: Record<string, Entry> = {
     "de": "Horizontal",
     },
   /* 直排書向三態（B' 案：錨定蒙/滿/回鶻/錫伯/八思巴五文種） */
+  "set.showFlowToggle": {
+    "zh-TW": "顯示書向切換入口",
+    "en": "Show flow toggle entry",
+  },
+  "set.showFlowToggle.desc": {
+    "zh-TW": "在狀態列與各視圖工具列顯示橫排／直排一鍵切換（命令不受影響）。",
+    "en": "Show the flow toggle in the status bar and view headers (commands unaffected).",
+  },
   "set.verticalFlow": {
     "zh": "文档书写方向",
     "zh-TW": "文檔書寫方向",

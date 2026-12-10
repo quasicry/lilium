@@ -89,7 +89,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 設置讀取失敗（data.json 損壞？），降級為默認設置:", e);
       this.settings = Object.assign({}, DEFAULT_SETTINGS);
     }
-    // v0.3.48 撤：值殼拆包守衛——面板改橫排島，拆包機制整體廢止
+    // 撤：值殼拆包守衛——面板改橫排島，拆包機制整體廢止
 
     // 行動版工具列序號圖示：命令註冊順序即序號（01 起）。
     // dict 模組命令在 dict.init() 內註冊，序號延續（見 commandIconMap 傳入）。
@@ -255,7 +255,7 @@ export default class VerticalWriterPlugin extends Plugin {
       },
     });
 
-    // 設置頁（dict 段＋反饋＋贊助）
+    // 設置頁（dict 段＋反饋）
     // 單一原生 tab，dict/about 改頁內膠囊分頁切換
     // （renderLiSettingsTabs；桌面/移動同一結構，窄屏 flex-wrap 換行）。
     const mainTab = new LiSettingsTabMain(this.app, this);
@@ -282,7 +282,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 內嵌字體初始化失敗（已隔離）:", e);
     }
 
-    // v0.3.57：內嵌字體 vmtx/VORG 二進位解析 → font-registry 索引（直排步進
+    // 內嵌字體 vmtx/VORG 二進位解析 → font-registry 索引（直排步進
     // 確定值層；系統字體由 vertical-ls-fix 的 DOM 實測降級承接）。
     try {
       const { BUNDLED_NOTO_FONT_FILES } = await import("./vendor/noto-fonts.generated");
@@ -303,7 +303,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 正文疊字行距初始化失敗（已隔離）:", e);
     }
 
-    // 段落高亮／其餘變暗（提取自 lilith editor-para-highlight；預設開）。
+    // 段落高亮／其餘變暗（預設開）。
     // 隔離初始化：任何異常不得拖垮載入（與同檔其他擴充同規）。
     try {
       this.registerEditorExtension(
@@ -313,14 +313,14 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 段落高亮初始化失敗（已隔離）:", e);
     }
 
-    // —— B' 案：文種驅動 auto 直排（錨定蒙/滿/回鶻/錫伯/八思巴五文種；rl 明確排除）——
+    // —— 文種驅動 auto 直排（錨定蒙/滿/回鶻/錫伯/八思巴五文種；rl 明確排除）——
     // 基建兩件（方向無關）：viewport patch（CM6 直排虛擬化塌縮實錘的解）＋選區/點擊修正。
     try {
       this.registerEditorExtension(buildVerticalViewportExtension());
-      // v0.3.29：引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
+      // 引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
-      // v0.3.30：表格直排互動層（lilith r37 editor-table-cell-nav 提取）——
+      // 表格直排互動層——
       // 嵌套格 ArrowUp/Down 列軸導航＋拖移把手直排語義接管（document 級捕獲）。
       this.register(installTableCellVerticalNav(
         (typeof activeDocument !== "undefined" ? activeDocument : document).documentElement,
@@ -334,21 +334,21 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.ensureDirectionHeaderButtons();
         this.updateDirectionIndicator();
-        // v0.3.57：直排態 layout-change 重跑疊印校正——sweep 卸載/重掛會丟
+        // 直排態 layout-change 重跑疊印校正——sweep 卸載/重掛會丟
         // data 標，週期性重跑補覆蓋（data 標防同元素重入，成本可控）
         try {
           if (document.body.classList.contains("li-editor-vertical-active")) {
             for (const pv of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer"))) {
               applyVerticalLsFix(pv);
             }
-            // v0.3.71：編輯態 cm-content 同權重週期補掛（疊印紅燈修）
+            // 編輯態 cm-content 同權重週期補掛（疊印紅燈修）
             for (const cm of Array.from(document.querySelectorAll<HTMLElement>(".cm-content"))) {
               applyVerticalLsFix(cm);
             }
           }
         } catch { /* 隔離 */ }
       }));
-      // v0.3.55 方案 C：檔案編輯即棄該檔快照（內容 hash 由 key 承擔——同 hash 不會
+      // 檔案編輯即棄該檔快照（內容 hash 由 key 承擔——同 hash 不會
       // 錯配；這裡 drop 是提前釋放內存＋防 hash 碰撞極端態）。
       this.registerEvent(this.app.vault.on("modify", (f) => {
         try { if (f && "path" in f) previewCacheDrop((f as { path: string }).path); } catch { /* 隔離 */ }
@@ -358,7 +358,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);
     }
 
-    // 捏合縮放字級（提取自 lilith editor-pinch-zoom；縮的是字級非畫面——CM6 幾何假設保護）。
+    // 捏合縮放字級（縮的是字級非畫面——CM6 幾何假設保護）。
     // 範圍＝編輯＋閱讀兩態：within() 命中 .cm-editor / .markdown-preview-view。
     try {
       this.applyEditorZoom(this.settings.editorZoom || ZOOM_DEFAULT, true);
@@ -396,7 +396,7 @@ export default class VerticalWriterPlugin extends Plugin {
       callback: () => this.applyEditorZoom(ZOOM_DEFAULT),
     });
 
-    // v0.3.26：一鍵直排／橫排切換（lilith v2.6.1/v2.8.7 提取）——命令＋狀態列＋header 常駐入口
+    // 直排／橫排切換——命令＋狀態列＋header 常駐入口
     this.addCommand({
       id: "toggle-flow",
       name: Tc("cmd.toggleFlow"),
@@ -453,7 +453,7 @@ export default class VerticalWriterPlugin extends Plugin {
     }
     if (next !== prev && !skipPersist) {
       if (this.settings) this.settings.editorZoom = next;
-      // 落盤 debounce 300ms（r136）：捏合 touchmove 每幀到這裡，手勢停穩才 saveSettings。
+      // 落盤 debounce 300ms：捏合 touchmove 每幀到這裡，手勢停穩才 saveSettings。
       if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
       this.zoomSaveTimer = window.setTimeout(() => {
         this.zoomSaveTimer = null;
@@ -488,7 +488,7 @@ export default class VerticalWriterPlugin extends Plugin {
     }
   }
 
-  /* ---------- v0.3.26：一鍵直排／橫排切換（lilith v2.6.1/v2.8.7/v3.1.9 提取） ---------- */
+  /* ---------- 直排／橫排切換 ---------- */
 
   /**
    * 切換 verticalFlow（lilium 三態體系：off/on 二元切換，auto 態按當前實際方向反推）。
@@ -501,12 +501,12 @@ export default class VerticalWriterPlugin extends Plugin {
         cur === "on" || (cur === "auto" && this.isDocVertical());
       this.settings.verticalFlow = verticalNow ? "off" : "on";
       await this.saveSettings();
-      // v0.3.59 去污染：切橫排時清掉直排疊印校正殘留（font-family 覆蓋不清＝污染橫排字體）。
+      // 去污染：切橫排時清掉直排疊印校正殘留（font-family 覆蓋不清＝污染橫排字體）。
       if (verticalNow) {
         try {
-          // v0.3.59：字體族全域覆蓋清除
+          // 字體族全域覆蓋清除
           cleanupVerticalFontFix();
-          // 0.3.58 拆殼 span 歷史殘留 unwrap（升級用戶兜底）
+          // 拆殼 span 歷史殘留 unwrap（升級兜底）
           for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-ls-fix]"))) {
             if (el.tagName === "SPAN" && el.parentNode) {
               el.parentNode.replaceChild(document.createTextNode(el.textContent ?? ""), el);
@@ -518,7 +518,7 @@ export default class VerticalWriterPlugin extends Plugin {
           }
         } catch { /* 隔離 */ }
       }
-      // v0.3.75（用戶令）：切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
+      // 切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
       // 「淡出→切換→淡入」編排掩蓋重建閃變（CSS 見 .li-flow-fade-out/in）。
       // 失敗隔離：動畫不工作是純視覺，不阻斷書向切換本體。
       const fadeTargets = Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content[data-type='markdown']"));
@@ -546,6 +546,12 @@ export default class VerticalWriterPlugin extends Plugin {
   /** 狀態列常駐鈕（Obsidian 狀態列＝右下角）＋各 markdown 視圖 header 切換鈕。 */
   private mountDirectionToggle(): void {
     try {
+      // v0.3.76：設置開關 showFlowToggle（lilith showDirToggle 同構）——
+      // 關閉時卸載常駐入口（命令不受影響，切換本體效果無損）。
+      if (this.settings.showFlowToggle === false) {
+        this.unmountDirectionToggle();
+        return;
+      }
       if (!this.dirStatusEl) {
         this.dirStatusEl = this.addStatusBarItem();
         this.dirStatusEl.addClass("li-status-dir");
@@ -605,6 +611,12 @@ export default class VerticalWriterPlugin extends Plugin {
     setIcon(btn, vertical ? LI_DIRECTION_ICON_ID : LI_DIRECTION_ICON_H_ID);
   }
 
+  /** 設置頁改動開關後重建入口（lilith refreshDirectionToggle 同構）。 */
+  refreshDirectionToggle(): void {
+    this.unmountDirectionToggle();
+    this.mountDirectionToggle();
+  }
+
   /** 卸載：狀態列＋header 鈕一併移除（Obsidian 自回收狀態列項，header 鈕須手動）。 */
   private unmountDirectionToggle(): void {
     this.dirStatusEl?.remove();
@@ -631,7 +643,7 @@ export default class VerticalWriterPlugin extends Plugin {
 
 
   /**
-   * 應用書向（B' 案核心）：文種偵測→flowFor 解析→DOM 寫入。
+   * 應用書向（核心）：文種偵測→flowFor 解析→DOM 寫入。
    * 文種來源＝dict.refreshCurrentScript 已維護的 currentScriptId（frontmatter
    * script:/lang: 優先、正文偵測次之、葉切換自動刷新）；dict 未載入時退橫排。
    */
@@ -640,13 +652,13 @@ export default class VerticalWriterPlugin extends Plugin {
       const scriptId = this.dict?.currentScriptId ?? "han";
       const mode = flowFor(scriptId, this.settings.verticalFlow ?? "auto");
       applyEditorFlow(mode);
-      // v0.3.40：直排閱讀模式虛擬化驅動（延遲 debounce——官方 preview 掛載是漸進的，
+      // 直排閱讀模式虛擬化驅動（延遲 debounce——官方 preview 掛載是漸進的，
       // 立即 snapshot 會漏段；500ms 後再採樣，期間官方已完成首屏掛載）。
       this.schedulePreviewVirtualizer();
-      // v0.3.59：切回直排時 pvVirts 已存在（舊 leaf 復用）→ main.ts:776 接線跳過，
+      // 切回直排時 pvVirts 已存在（舊 leaf 復用）→ main.ts:776 接線跳過，
       // sweep 只覆蓋掛載段——此處補延遲校正兜底（官方漸進掛載完成後全掃一次）。
       if (mode === "vertical-lr") {
-        // v0.3.75（用戶令：疊字過渡可見期過長）：toggle 後 1370ms 全在等
+        // （疊字過渡可見期過長）：toggle 後 1370ms 全在等
         // 1500ms setTimeout（zc1 實證 wmAt 220ms/fixAt 1592ms＝書向已直排
         // 而字體修復未掛＝疊字裸奔期）。修：rAF×2（DOM 書向類落定後下一幀）
         // 即同步跑一輪 applyVerticalLsFix——healthyFamily 有緩存時同步探測
@@ -667,7 +679,7 @@ export default class VerticalWriterPlugin extends Plugin {
             this.app.workspace.iterateAllLeaves((leaf) => {
               const sz = leaf.view?.containerEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
               if (sz) applyVerticalLsFix(sz);
-              // v0.3.71：編輯態（source mode）疊印修——applyVerticalLsFix 全部
+              // 編輯態（source mode）疊印修——applyVerticalLsFix 全部
               // 調用點此前只餵 .markdown-preview-sizer，.cm-content 無人掛
               // inline 淨化棧（z63 實證 fix=null、棧頭「??」＝編輯態全文疊字
               // 紅燈）。補 cm-content 同權重掛載（data-li-font-fix 冪等防重入）。
@@ -686,19 +698,19 @@ export default class VerticalWriterPlugin extends Plugin {
       // 書向切換後 CM 量測失效，請求重測
       const md = this.app.workspace.getActiveViewOfType(MarkdownView) as unknown as { editor?: { cm?: { requestMeasure?: () => void } } } | null;
       md?.editor?.cm?.requestMeasure?.();
-      // v0.3.41：屬性面板列厚自適應（鍵名長的列厚一點，短鍵名窄列——用戶令
+      // 屬性面板列厚自適應（鍵名長的列厚一點，短鍵名窄列——
       // 「每列按照鍵名安排寬度」；官方固定 144px 在直排下把鍵名吞掉）。
-      // v0.3.48 撤：屬性面板改「橫排島」（官方原生樣式原樣呈現）——列厚/拆包/
-      // observer 全鏈（0.3.41-0.3.47）隨直排面板適配一并廢止，applyMetadataColWidths
+      // 撤：屬性面板改「橫排島」（官方原生樣式原樣呈現）——列厚/拆包/
+      // observer 全鏈隨直排面板適配一并廢止，applyMetadataColWidths
       // 僅保留橫排態拆還原分支以清掃舊殘留（升級用戶首次切換時清理 0.3.46/47 span）。
       this.applyMetadataColWidths();
-      // v0.3.47：leaf 級書向標——面板 CSS 作用域從 body 類收窄到 leaf 標，
+      // leaf 級書向標——面板 CSS 作用域從 body 類收窄到 leaf 標，
       // 根治「直排面板污染橫排面板」（多 leaf 混排場景 body 類命中所有 leaf）。
       this.app.workspace.iterateAllLeaves((leaf) => {
         const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
         if (!leafEl) return;
         leafEl.dataset.liFlow = mode === "vertical-lr" ? "vert" : "horz";
-        // v0.3.51（用戶裁定方案 A）：直排下屬性面板改「點擊彈窗」——走官方
+        // 直排下屬性面板改「點擊彈窗」——走官方
         // is-collapsed 路徑（heading 點擊 toggle 官方內建，a02/a03 實錘雙向）。
         // 僅首次摺疊（data 標防重入，用戶手動展開後不強制收回）；切回橫排即還原。
         if (mode === "vertical-lr") {
@@ -718,13 +730,13 @@ export default class VerticalWriterPlugin extends Plugin {
   }
 
   /**
-   * v0.3.41：直排屬性面板列厚自適應。
+   * 直排屬性面板列厚自適應。
    * 量鍵名 input 的豎排文字長度（value.length），換算列厚 clamp(56,120)px inline 注入。
    * 純 CSS max-content 被官方 flex 鏈蓋掉（rowW 恆 144 實錘），JS 注入才生效。
    */
   applyMetadataColWidths(): void {
     try {
-      // v0.3.48：面板改橫排島——直排分支（列寬注入＋漢字拆包）全撤。
+      // 面板改橫排島——直排分支（列寬注入＋漢字拆包）全撤。
       // 本函數僅餘橫排態拆還原：清掃 0.3.46/0.3.47 拆包 span 殘留（升級清理）。
       const vertical = document.body.classList.contains("li-editor-vertical-active");
       document.querySelectorAll<HTMLElement>(".metadata-property-value .metadata-input-longtext[data-li-han-split]").forEach((el) => {
@@ -799,7 +811,7 @@ export default class VerticalWriterPlugin extends Plugin {
           const isPreview = !!sz && !!pvEl && pvEl.getBoundingClientRect().width > 0;
           if (!isPreview) return;
           active.add(leafEl);
-          // v0.3.55（用戶裁定方案 C）：渲染快照緩存——首次渲染完成後存快照；
+          // 渲染快照緩存——首次渲染完成後存快照；
           // 二次開檔（sizer 段未掛全／掛載中）時注入快照跳過解析渲染。
           // key＝檔案路徑＋原文 hash（編輯即失效）；僅直排態讀寫（橫排零污染）。
           try {

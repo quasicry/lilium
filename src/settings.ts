@@ -48,6 +48,7 @@ export interface VWSettings {
   editorZoom: number;
   /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
   verticalFlow: "auto" | "off" | "on";
+  showFlowToggle: boolean;
 }
 
 export const DEFAULT_SETTINGS: VWSettings = {
@@ -60,6 +61,7 @@ export const DEFAULT_SETTINGS: VWSettings = {
   editorParaHighlight: true,
   editorZoom: 1,
   verticalFlow: "auto",
+  showFlowToggle: true,
 };
 
 /* ---------------- S1：設置深鏈接（one-shot 手遞手） ----------------
@@ -279,6 +281,18 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         .setDesc(this.T("set.editorZoom.desc"))
         .addText((tx) => {
           tx.setValue(`${zoomPct}%`).setDisabled(true);
+        });
+      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
+      // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
+      new Setting(containerEl)
+        .setName(this.T("set.showFlowToggle"))
+        .setDesc(this.T("set.showFlowToggle.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.showFlowToggle !== false).onChange(async (v) => {
+            this.plugin.settings.showFlowToggle = v;
+            await this.plugin.saveSettings();
+            this.plugin.refreshDirectionToggle();
+          });
         });
       // 文檔書向三態（B' 案：文種驅動 auto 直排，錨定五草原文種）
       new Setting(containerEl)
