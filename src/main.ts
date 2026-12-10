@@ -608,6 +608,8 @@ export default class VerticalWriterPlugin extends Plugin {
       rows.forEach((row) => {
         const kin = row.querySelector<HTMLInputElement>(".metadata-property-key-input");
         if (!kin) return;
+        // v0.3.42：打鍵名標（CSS 按鍵名選擇 title/description 值殼 sideways）
+        row.dataset.liProp = (kin.value ?? "").trim();
         const len = (kin.value ?? "").length;
         const w = Math.max(56, Math.min(120, 40 + len * 14));
         row.style.width = `${w}px`;

@@ -1,3 +1,8 @@
+## 0.3.42
+
+### Changed
+- 屬性面板值方向分欄裁定（用戶令）：**title 與 description 兩欄的值文字單獨順時針旋轉 90°**（`text-orientation: sideways`，字頭朝右），其餘欄位維持 mixed（漢字直立）。實作＝main.ts `applyMetadataColWidths()` 同輪為屬性行打 `data-li-prop="<鍵名>"` 標＋CSS `[data-li-prop="title"]/[data-li-prop="description"]` 值殼 sideways（不動 display——layout 僵死陷阱續守）。HD 4 倍放大實證 title 值「MarkDown语法 超详细教程」整體側躺可讀、author/published/created 等漢字直立不變。
+
 ## 0.3.41
 
 ### Fixed
