@@ -212,6 +212,7 @@ function getOfficialFirstFamilies(): string[] {
 	}
 }
 
+let healthyOfficialHead: string | null = null;
 /** 健康族緩存（防死鎖：null 不入緩存，下輪重試——教訓） */
 function getHealthyFamily(): string | null {
 	// v0.3.64：官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
@@ -219,14 +220,25 @@ function getHealthyFamily(): string | null {
 	// 則作廢（用戶改選字型後須重新對準）。
 	const officialFams = getOfficialFirstFamilies();
 	const officialHead = officialFams[0] ?? "";
+	// v0.3.77（審計修）：舊邏輯「healthyFamily!==officialHead 即作廢」在命中
+	// 靜態候選族（≠官方棧頭，常態）時每輪恒真→緩存永久失效、每次調用全量重探。
+	// 改：緩存以「官方棧頭指紋」記錄——棧頭沒變就沿用緩存（用戶改設置仍會失效重探）。
 	if (healthyFamily !== undefined && officialHead && healthyFamily !== officialHead) {
-		healthyFamily = undefined;
+		if ((healthyOfficialHead ?? null) === officialHead) {
+			// 棧頭未變而緩存值≠棧頭＝正常命中態（用戶自選族），保留緩存
+		} else {
+			healthyFamily = undefined;
+		}
 	}
+	healthyOfficialHead = officialHead;
 	if (healthyFamily === undefined) {
 		const found =
 			probeHealthyFamily("漢字測試", officialFams) ??
 			null;
-		if (found) healthyFamily = found;
+		if (found) {
+			healthyFamily = found;
+			healthyOfficialHead = officialHead;
+		}
 	}
 	return healthyFamily ?? null;
 }

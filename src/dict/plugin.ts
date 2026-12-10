@@ -1867,7 +1867,18 @@ export class DictFeature {
     //   - ≤256KB：cachedRead 整篇（現狀，成本可忽略）
     //   - >256KB：跳過全篇偵測，沿用上次偵測結果（frontmatter 已在上面先行覆蓋；
     //     正文文種中途切換屬罕見，代價是該類筆記沿用前一文種——不新增 I/O 卡頓）
-    if (file.stat.size > 256 * 1024) return;
+    if (file.stat.size > 256 * 1024) {
+      // v0.3.77（審計修）：大檔原策略「沿用上次文種」＝無 frontmatter 大檔
+      // auto 直排失效（沿用前一文檔）。Vault API 無 ranged read 仍整檔讀，
+      // 但偵測只取頭 64KB＋尾 32KB 樣本（文種判定對取樣足夠；草地文種
+      // 開頭即可判），讀取成本同舊、判定恢復。
+      void this.plugin.app.vault.cachedRead(file).then((md) => {
+        if (this.plugin.app.workspace.getActiveFile() !== file) return; // 已切走
+        const sample = md.length > 96 * 1024 ? md.slice(0, 64 * 1024) + md.slice(-32 * 1024) : md;
+        this.setCurrentScript(detectScript(sample));
+      }).catch(() => { /* 讀取失敗不影響既有緩存 */ });
+      return;
+    }
     void this.plugin.app.vault.cachedRead(file).then((md) => {
       if (this.plugin.app.workspace.getActiveFile() !== file) return; // 已切走
       this.setCurrentScript(detectScript(md));

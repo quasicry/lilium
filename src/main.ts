@@ -59,6 +59,8 @@ import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, 
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 
 export default class VerticalWriterPlugin extends Plugin {
+  /** v0.3.77：toggle 重入閘 */
+  private flowToggleBusy = false;
   settings!: VWSettings;
   dict?: DictFeature;
   /** 全域鍵盤閘卸載函式（attachGlobalKbGate 返回，onunload 摘除）。 */
@@ -431,6 +433,14 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
+    // v0.3.77（審計修）：卸載清字體棧覆蓋＋草地島拆殼＋observer 斷開——
+    // 否則 MutationObserver 成幽靈，禁用後繼續改 DOM（審計高嚴度項）。
+    guardSync("onunload.fontFix", () => cleanupVerticalFontFix());
+    guardSync("onunload.flowFade", () => {
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content.li-flow-fade-out, .workspace-leaf-content.li-flow-fade-in"))) {
+        el.classList.remove("li-flow-fade-out", "li-flow-fade-in");
+      }
+    });
   }
 
   /**
@@ -495,6 +505,10 @@ export default class VerticalWriterPlugin extends Plugin {
    * lilith 的 frontmatter 鎖定檢查不取——lilium 無 writingDirection frontmatter。
    */
   async toggleVerticalFlow(): Promise<void> {
+    // v0.3.77（審計修）：重入閘——快速連點（狀態列/命令/header 鈕）兩個 async
+    // 執行體交錯會反轉錯位書向＋動畫類疊加；180ms 窗口內直接忽略後續點擊。
+    if (this.flowToggleBusy) return;
+    this.flowToggleBusy = true;
     try {
       const cur = this.settings.verticalFlow ?? "auto";
       const verticalNow =
@@ -540,6 +554,14 @@ export default class VerticalWriterPlugin extends Plugin {
       );
     } catch (e) {
       console.warn("[lilium] toggleVerticalFlow failed:", e);
+    } finally {
+      // v0.3.77（審計修）：fade 保險——中途拋錯/卸載窗口不讓 fade-out 永久殘留。
+      this.flowToggleBusy = false;
+      try {
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content.li-flow-fade-out"))) {
+          el.classList.remove("li-flow-fade-out");
+        }
+      } catch { /* 隔離 */ }
     }
   }
 
@@ -575,6 +597,9 @@ export default class VerticalWriterPlugin extends Plugin {
 
   /** 為所有 markdown 視圖 header 注入切換鈕（與編輯/閱讀模式切換同排，插最左）。 */
   private ensureDirectionHeaderButtons(): void {
+    // v0.3.77（審計修）：設置閘——showFlowToggle=false 時 layout-change 不得
+    // 重新注入 header 鈕（舊版只攔 mount，layout 回呼繞過＝開關失效）。
+    if (this.settings.showFlowToggle === false) return;
     try {
       this.app.workspace.iterateAllLeaves((leaf) => {
         try {
@@ -930,6 +955,11 @@ export default class VerticalWriterPlugin extends Plugin {
         sponsorshipUrl: this.settings.sponsorshipUrl,
         enableTransliteration: this.settings.enableTransliteration,
         translitVisibleGroups: this.settings.translitVisibleGroups,
+        // v0.3.77（審計修）：白名單漏 4 鍵＝設置重啟回退默認——補齊全量落盤。
+        verticalFlow: this.settings.verticalFlow,
+        showFlowToggle: this.settings.showFlowToggle,
+        editorParaHighlight: this.settings.editorParaHighlight,
+        editorZoom: this.settings.editorZoom,
       };
     });
   }
