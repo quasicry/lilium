@@ -127,9 +127,13 @@ export async function ensureBundledFonts(app: App): Promise<void> {
       // 匯出 MD／代碼塊：code 元素走 --font-monospace（無文種字形），等寬主族保留、
       // 文種字元 fallback 到內嵌族（translit 匯出把原文/輸出放 code fence——實機實錘豆腐）。
       // 覆蓋閱讀模式（pre/code）與編輯模式（.cm-hmd-codeblock 等含 code 字樣的 span）。
+      // v0.3.66：棧尾追加 data-li-font-fix="mono" 元素豁免——等寬疊印修
+      // （vertical-ls-fix.ts applyMonospaceFontFix）inline 淨化棧不被本 !important 蓋掉。
       `.markdown-rendered code, .markdown-rendered pre, ` +
       `.cm-editor span[class*="code"] ` +
-      `{ font-family: var(--font-monospace), ${tail}, monospace !important; }`;
+      `{ font-family: var(--font-monospace), ${tail}, monospace !important; }` +
+      `pre[data-li-font-fix], pre[data-li-font-fix] code, code[data-li-font-fix] ` +
+      `{ font-family: var(--li-mono-fixed, inherit) !important; }`;
     document.head.appendChild(stackStyle);
   } catch (e) {
     console.warn("[lilium] 正文字體棧追加失敗（正文文種回退系統字體）:", e);

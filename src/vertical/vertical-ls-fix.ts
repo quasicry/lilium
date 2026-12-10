@@ -273,6 +273,47 @@ function getOfficialFontStack(): string {
 }
 
 /**
+ * v0.3.66：代碼區塊（pre/code）等寬疊印修。官方 --font-monospace 預設棧頭
+ * 「??」壞族（v01 CDP 實證），code/pre 元素自帶 font-family 規則、sizer 覆蓋
+ * 斷不進——逐元素掛淨化等寬棧：官方等寬棧（剔除「??」與 generic 佔位）＋
+ * 健康等寬族＋健康族兜底。同 data-li-font-fix 標（cleanup 統一清）、切橫排
+ * 零殘留。冪等：逐元素已有標即跳過。
+ */
+const MONO_HOST_SELECTOR = "pre, pre code, code";
+
+function getOfficialMonoStack(): string {
+	try {
+		const v = getComputedStyle(document.body).getPropertyValue("--font-monospace").trim();
+		if (!v) return "";
+		const GENERIC = new Set(["monospace", "ui-monospace", "inherit"]);
+		const fams: string[] = [];
+		// v0.3.66 實證：值內引號位置不定（有嵌套引號實錘）——先剝全部引號再
+		// 逗號切分，引用時統一加引號（含 ? 壞族剔除）。
+		for (const part of v.replace(/"/g, "").split(",")) {
+			const f = part.trim();
+			if (!f) continue;
+			const lower = f.toLowerCase();
+			if (lower === "??" || GENERIC.has(lower)) continue;
+			if (!fams.some((x) => x.toLowerCase() === lower)) fams.push(f);
+		}
+		return fams.map((f) => (/^[A-Za-z0-9_-]+$/.test(f) ? f : `"${f}"`)).join(", ");
+	} catch {
+		return "";
+	}
+}
+
+function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
+	const official = getOfficialMonoStack();
+	const stack = `${official}, "Noto Sans Mono CJK SC", "${healthyFam}", monospace`;
+	root.style.setProperty("--li-mono-fixed", stack);
+	for (const el of Array.from(root.querySelectorAll<HTMLElement>(MONO_HOST_SELECTOR))) {
+		if (el.dataset.liFontFix) continue;
+		el.style.setProperty("font-family", "var(--li-mono-fixed)", "important");
+		el.dataset.liFontFix = "mono";
+	}
+}
+
+/**
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
@@ -286,7 +327,16 @@ function getOfficialFontStack(): string {
  */
 export function applyVerticalLsFix(root: HTMLElement): void {
 	try {
-		if (root.dataset.liFontFix) return; // 已掛（健康族或保底）
+		// v0.3.66：mono 掛載須獨立於 root 早退——code/pre 漸進渲染後到，
+		// 重調時（sweep/輪詢）須對新出現的元素補掛。
+		const famEarly = root.dataset.liFontFix && root.dataset.liFontFix !== "fallback-ls"
+			? root.dataset.liFontFix
+			: null;
+		if (famEarly) {
+			applyMonospaceFontFix(root, famEarly);
+			return;
+		}
+		if (root.dataset.liFontFix) return; // 已掛（保底）
 		const fam = getHealthyFamily();
 		if (fam) {
 			// v0.3.63：接入官方「外觀→字型」設置——官方「文字字型」（--font-text）
@@ -297,6 +347,11 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			const official = getOfficialFontStack();
 			root.style.fontFamily = `${official}, "${fam}", "Noto Sans Mono CJK SC", sans-serif`;
 			root.dataset.liFontFix = fam;
+			// v0.3.66：代碼區塊（pre/code）疊印修——等寬棧由官方 --font-monospace
+			// 供給，預設棧頭「??」壞族（v01 實證）且 sizer 覆蓋斷不了 code 自己
+			// 的 font-family 規則——逐元素掛淨化棧：官方等寬棧（淨化）＋健康等寬
+			// ＋健康族兜底。同 data-li-font-fix 標，cleanup 統一清。
+			applyMonospaceFontFix(root, fam);
 			return;
 		}
 		// 探測未全滅前，先觸發本地字體枚舉（異步補充路徑：用戶自裝字體兜底；
@@ -385,6 +440,10 @@ export function cleanupVerticalFontFix(): void {
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-font-fix]"))) {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liFontFix;
+		}
+		// v0.3.66：等寬淨化棧變數清理
+		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-font-fix='mono'], [style*='--li-mono-fixed']"))) {
+			el.style.removeProperty("--li-mono-fixed");
 		}
 		// v0.3.60 保底拆殼 span 清理：unwrap 還原＋移除 inline letterSpacing
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("span[data-li-ls-fix]"))) {
