@@ -3169,8 +3169,37 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
   overflow: visible !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  max-block-size: none !important;
+  /* v0.3.49（用戶令）：島寬收窄 280px＋佔位——vertical-lr 父流下 mc 盒量測軸
+     失真（rect w0 實錘），佔位用 margin-left 撐（d29 實證 mc x 416→696 沿 x
+     讓位 280，正文列不與島疊）；props 內容寬 280 定形；h280＝max-block-size
+     收口（防島沿 x 佔位過寬）。 */
+  /* 佔位改雙軸：vertical-lr 下 mc 在 cm-sizer 內沿塊軸（=物理 x）推進——
+     margin-left 佔位只讓 mc 自移不讓正文讓位（d44 實錘正文 44-534 與島 396-676 疊）。
+     改 position:absolute 脫流＋正文列由 padding 讓位（下方 sizer padding 規則）。 */
+  position: absolute !important;
+  inset-block-start: 0 !important;
+  inset-inline-start: 0 !important;
+  max-block-size: 680px !important;
   block-size: auto !important;
+}
+/* v0.3.49：島內容定寬 280（收窄）＋值殼折行——官方 metadata-input-longtext 有
+   -webkit-line-clamp:3 截斷（長值「…」省略），用戶令「文字長的折行顯示」＝撤 clamp
+   改自然換行。 */
+/* v0.3.49：島脫流後正文列讓位——cm-sizer 沿 x 首段留出島位（島寬 280＋間距 20） */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .cm-sizer {
+  padding-left: 300px !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-properties {
+  width: 280px !important;
+  min-width: 280px !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container .metadata-input-longtext {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  max-height: none !important;
+  height: auto !important;
 }
