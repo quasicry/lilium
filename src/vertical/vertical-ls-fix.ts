@@ -316,6 +316,27 @@ function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
 }
 
 /**
+ * v0.3.72：標題疊印修（用戶紅燈：inline-title 檔名標題疊字）——官方 app.css
+ * `.inline-title { font-family: … }` 直接命中標題元素、蓋過繼承的淨化棧
+ * （z90 實證 inline-title 棧頭「??」而 cm-header 已隨 cm-content 淨化）。
+ * 編輯態與閱讀態 .inline-title 都逐個掛 inline important 淨化棧（同族組合
+ * 與主棧一致：官方淨化棧＋健康族＋內嵌族尾）。冪等：li-title-fix 標防重。
+ */
+function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
+	const official = getOfficialFontStack();
+	const stack = `${official}, "${healthyFam}", ${fullBundledFamilyTail()}, sans-serif`;
+	// v0.3.72 陷阱修正：編輯態 inline-title 在 .cm-sizer（cm-content 的兄弟），
+	// root=cm-content 時 querySelector 挖不到（z92 實證）——掃描域上提至
+	// 最近共同容器（cm-editor / preview sizer）。
+	const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
+	for (const el of Array.from(scope.querySelectorAll<HTMLElement>(".inline-title"))) {
+		if (el.dataset.liTitleFix) continue;
+		el.style.setProperty("font-family", stack, "important");
+		el.dataset.liTitleFix = "1";
+	}
+}
+
+/**
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
@@ -336,6 +357,8 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			: null;
 		if (famEarly) {
 			applyMonospaceFontFix(root, famEarly);
+			// v0.3.72：標題補掛（重入路徑：官方漸進渲染後到的 inline-title）
+			applyTitleFontFix(root, famEarly);
 			// v0.3.68：草地文種直排島補掛（漸進渲染後到的文本節點）
 			applyGrasslandIslands(root);
 			return;
@@ -364,6 +387,8 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			// 的 font-family 規則——逐元素掛淨化棧：官方等寬棧（淨化）＋健康等寬
 			// ＋健康族兜底。同 data-li-font-fix 標，cleanup 統一清。
 			applyMonospaceFontFix(root, fam);
+			// v0.3.72：標題（inline-title）疊印修——官方 app.css 直接命中標題
+			applyTitleFontFix(root, fam);
 			// v0.3.68：草地文種（蒙/滿/回鶻/八思巴）直排島——文種專用棧＋
 			// vertical-lr＋sideways，對齊轉寫面板渲染效果
 			applyGrasslandIslands(root);
@@ -471,6 +496,11 @@ export function cleanupVerticalFontFix(): void {
 		}
 		// v0.3.68：草地文種直排島 unwrap 還原
 		cleanupGrasslandIslands();
+		// v0.3.72：標題 inline 淨化棧清理（還原官方 .inline-title 規則供給）
+		for (const el of Array.from(document.querySelectorAll<HTMLElement>(".inline-title[data-li-title-fix]"))) {
+			el.style.removeProperty("font-family");
+			delete el.dataset.liTitleFix;
+		}
 		// observer teardown：root 樹即將拆——斷開全部觀察
 		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
 			teardownGrasslandIslands(sz);
