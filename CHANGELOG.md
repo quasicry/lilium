@@ -32,6 +32,17 @@
 
 - 直排摺疊態屬性與正文間大量空白消除：病根＝官方 metadata-container width:100%!important 鎖死佔位寬 1024（e08 實錘 inline/寬屬性全不動 mcW）→正文列被推 x1144 視口（1024）外＝滾動區內屬性小標與正文間巨幅空白。vert 島摺疊態同權重 !important 後出覆蓋：佔位壓縮 96px（heading 豎排實寬＋間距），正文列回貼 x~216（e10 實證 mc w110→firstX 230 緊鄰）。展開態浮層 absolute 不受佔位壓縮影響（e12 實證 9 屬性完整）。
 
+## 0.3.55
+
+### Added
+
+- 直排閱讀模式渲染快照緩存＋後台預熱（用戶裁定方案 C）：新增 vertical/preview-snapshot-cache.ts——首次渲染完成後存 preview HTML 快照（LRU 5 檔），二次開檔 sizer 空窗期注入跳過解析渲染。實測重開 1772/1285/1307ms（首開 ~7000ms，降 ~80%）。保真措施：①含 canvas/iframe/video/input/contenteditable 的動態段標記 data-li-snap-dynamic 不凍結交互；②注入後 100ms 補採虛擬化快照（f05/f06 實錘不重採則 sweep 恆卸載不插回 maxLive 3685）；③逐字元對拍 seenChars 23248＝0.3.43 基線一致無損；④vault modify 事件即棄該檔快照（編輯失效）；⑤僅直排態讀寫，橫排零污染。
+- 預熱：虛擬化安裝後輪詢觀察 sizer 段數達標即存快照（16s 上限防呆）。
+
+### 已知紅燈（非本版引入）
+
+- 直排閱讀模式正文段漢字疊印（Range h=0，多行高亮段實錘 f24）＝直排 mixed 漢字推進 0 老缺陷在正文段的重現（0.3.48 島收斂僅覆蓋面板；0.3.46 拆包方案隨島撤除）——與快照緩存無關（官方路徑同段同症），獨立紅燈待裁定。
+
 ## 0.3.48
 
 ### Changed

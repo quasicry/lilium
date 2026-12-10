@@ -55,6 +55,7 @@ import { quoteBlockExtension } from "./editor-quote-block";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
+import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 
 export default class VerticalWriterPlugin extends Plugin {
   settings!: VWSettings;
@@ -321,6 +322,11 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.ensureDirectionHeaderButtons();
         this.updateDirectionIndicator();
+      }));
+      // v0.3.55 方案 C：檔案編輯即棄該檔快照（內容 hash 由 key 承擔——同 hash 不會
+      // 錯配；這裡 drop 是提前釋放內存＋防 hash 碰撞極端態）。
+      this.registerEvent(this.app.vault.on("modify", (f) => {
+        try { if (f && "path" in f) previewCacheDrop((f as { path: string }).path); } catch { /* 隔離 */ }
       }));
       this.refreshVerticalFlow();
     } catch (e) {
@@ -684,6 +690,35 @@ export default class VerticalWriterPlugin extends Plugin {
           const isPreview = !!sz && !!pvEl && pvEl.getBoundingClientRect().width > 0;
           if (!isPreview) return;
           active.add(leafEl);
+          // v0.3.55（用戶裁定方案 C）：渲染快照緩存——首次渲染完成後存快照；
+          // 二次開檔（sizer 段未掛全／掛載中）時注入快照跳過解析渲染。
+          // key＝檔案路徑＋原文 hash（編輯即失效）；僅直排態讀寫（橫排零污染）。
+          try {
+            const mv = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
+            const path = mv?.file?.path;
+            if (path && typeof mv?.data === "function" && sz.childElementCount <= 2) {
+              // sizer 只剩 pusher（掛載剛開始）——此時機點才注入（晚了官方已掛完）
+              void mv.data().then((raw) => {
+                try {
+                  const key = previewCacheKey(path, raw);
+                  if (previewCacheHas(key)) {
+                    previewCacheInject(key, sz);
+                    // v0.3.55 關鍵：注入改變 sizer 內容——虛擬化快照須重採，否則
+                    // 舊快照 x（注入前）與實際佔位錯位→sweep 恆卸載不插回
+                    //（f05/f06 實錘滾全文 maxLive 3685 << 30780）。
+                    window.setTimeout(() => {
+                      try {
+                        const virt = this.pvVirts.get(leafEl);
+                        if (virt) { virt.snapshot(); virt.sweep(); }
+                      } catch { /* 隔離 */ }
+                    }, 100);
+                  }
+                } catch { /* 隔離 */ }
+              });
+            }
+          } catch { /* 隔離 */ }
+          const mv2 = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
+          const warmPath = mv2?.file?.path;
           if (!this.pvVirts.has(leafEl)) {
             const virt = installPreviewVirtualizer(leafEl);
             if (virt) {
@@ -692,6 +727,20 @@ export default class VerticalWriterPlugin extends Plugin {
               window.setTimeout(() => {
                 try { virt.snapshot(); virt.sweep(); } catch { /* 隔離 */ }
               }, 1200);
+              // v0.3.55 方案 C 預熱：掛載段數達標即存快照（渲染結果快取，二次開檔即時）
+              if (warmPath && typeof mv2?.data === "function") {
+                const warmTimer = window.setInterval(() => {
+                  try {
+                    if (sz.childElementCount >= 5) {
+                      window.clearInterval(warmTimer);
+                      void mv2.data!().then((raw: string) => {
+                        try { previewCachePut(previewCacheKey(warmPath, raw), sz); } catch { /* 隔離 */ }
+                      });
+                    }
+                  } catch { window.clearInterval(warmTimer); }
+                }, 900);
+                window.setTimeout(() => window.clearInterval(warmTimer), 16000);
+              }
             }
           } else {
             const virt = this.pvVirts.get(leafEl)!;

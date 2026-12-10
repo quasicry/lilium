@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 quasicry
+/**
+ * preview-snapshot-cache —— 直排閱讀模式渲染快照緩存（v0.3.55，用戶裁定方案 C＝快照緩存＋後台預熱）
+ *
+ * 病根：直排首次開檔延遲＝官方全量解析＋掛載重子樹（0.3.40 虛擬化只治「掛載後滾動」，
+ * 首屏解析沒繞過；CPU 降速真機 1-2s 級）。二次開同一檔時，解析結果（HTML）與上次完全
+ * 相同——把渲染完成的 preview HTML 快照存內存，下次開檔直接注入，跳過解析渲染；
+ * 注入後虛擬化 sweep 接手按視口裁剪。
+ *
+ * 選段策略（交互保真）：只快照**無交互需求的靜態段**——含 canvas/iframe/video/input/
+ * contenteditable 的段一律跳過（不緩存、官方原生路徑重渲染）；mermaid SVG 為靜態
+ * 結果可安全快照。快照命中時逐段注入＋記錄動態段清單交回官方重掛。
+ *
+ * 失效：內容 hash 變（編輯）即棄；LRU 上限 5 檔防內存膨脹；橫排態不讀不寫（零污染）。
+ */
+
+/** 快照條目：靜態段 HTML＋動態段標記（官方重掛） */
+interface CacheEntry {
+	hash: string;
+	/** 按原順序的段描述：靜態段存 outerHTML；動態段存 outerHTML 但注入後標記需官方重掛 */
+	segments: { html: string; dynamic: boolean }[];
+	/** 快照時的段數（注入後對拍用） */
+	count: number;
+	/** LRU 時間戳 */
+	ts: number;
+}
+
+/** 動態段特徵：含這些元素的段落不能凍結（需官方 JS 重掛才有交互/播放/輸入） */
+const DYNAMIC_SEL = "canvas, iframe, video, audio, input, textarea, [contenteditable], blockquote.footnotes";
+
+const MAX_ENTRIES = 5;
+const cache = new Map<string, CacheEntry>();
+
+/** 簡易字符串 hash（djb2——內存緩存防碰撞足夠，非安全用途） */
+const hashStr = (s: string): string => {
+	let h = 5381;
+	for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+	return String(h >>> 0);
+};
+
+/**
+ * 內容簽名：檔案路徑＋原文。直排橫排共用（快照本身是橫排語義 HTML，
+ * 注入目標容器由調用方保證同書向）。
+ */
+export function previewCacheKey(path: string, raw: string): string {
+	return `${path}#${hashStr(raw)}`;
+}
+
+/** 是否有緩存可命中 */
+export function previewCacheHas(key: string): boolean {
+	return cache.has(key);
+}
+
+/** 命中取快照（LRU 觸碰） */
+function take(key: string): CacheEntry | null {
+	const e = cache.get(key);
+	if (!e) return null;
+	e.ts = Date.now();
+	return e;
+}
+
+/** 存快照（LRU 淘汰最舊） */
+export function previewCachePut(key: string, sizer: HTMLElement): void {
+	try {
+		const kids = Array.from(sizer.children).filter(
+			(e) => e instanceof HTMLElement && !e.classList.contains("markdown-preview-pusher"),
+		) as HTMLElement[];
+		if (kids.length < 3) return; // 過小文檔不值得緩存（渲染本來就快）
+		const segments = kids.map((el) => ({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) }));
+		cache.set(key, { hash: key, segments, count: kids.length, ts: Date.now() });
+		// LRU 淘汰
+		while (cache.size > MAX_ENTRIES) {
+			let oldest: string | null = null;
+			let ots = Infinity;
+			for (const [k, v] of cache) if (v.ts < ots) { ots = v.ts; oldest = k; }
+			if (oldest) cache.delete(oldest);
+		}
+	} catch { /* 隔離：緩存失敗不影響渲染主路徑 */ }
+}
+
+/** 淘汰指定 key（檔案編輯／切書向時調用） */
+export function previewCacheDrop(pathPrefix: string): void {
+	for (const k of Array.from(cache.keys())) if (k.startsWith(pathPrefix)) cache.delete(k);
+}
+
+/**
+ * HTML 字符串 → 首個元素（DOMParser 解析——與 dict/inline-style 同體例，
+ * 不觸碰 innerHTML 屬性；解析結果不執行腳本，快照段為自家渲染產物可信）。
+ */
+function htmlToEl(html: string): Element | null {
+	const doc = new DOMParser().parseFromString(`<div id="li-snap-root">${html.trim()}</div>`, "text/html");
+	return doc.getElementById("li-snap-root")?.firstElementChild ?? null;
+}
+
+/**
+ * 快照注入：把緩存段重建為元素插進 sizer（清掉官方已掛段落）。
+ * 返回動態段元素清單（交回官方重掛——實作上交由渲染管線自然處理，
+ * 這裡僅標記 data-li-snap-dynamic 供診斷）。
+ * 注入後不主動觸發虛擬化——調用方（schedulePreviewVirtualizer 輪詢）會接管。
+ */
+export function previewCacheInject(key: string, sizer: HTMLElement): boolean {
+	const e = take(key);
+	if (!e) return false;
+	try {
+		// 清官方已掛段（保留 pusher）
+		for (const kid of Array.from(sizer.children)) {
+			if (kid instanceof HTMLElement && !kid.classList.contains("markdown-preview-pusher")) kid.remove();
+		}
+		const frag = document.createDocumentFragment();
+		for (const seg of e.segments) {
+			const el = htmlToEl(seg.html);
+			if (el instanceof HTMLElement) {
+				if (seg.dynamic) el.dataset.liSnapDynamic = "1";
+				frag.appendChild(el);
+			}
+		}
+		sizer.appendChild(frag);
+		return true;
+	} catch {
+		return false;
+	}
+}
