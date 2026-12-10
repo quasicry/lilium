@@ -3180,6 +3180,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   text-orientation: mixed !important;
 }
 
+/* v0.3.53：①Add property 隨面板摺疊——官方 is-collapsed 慣例隱藏 add 按鈕
+   （用戶令「Add property 也應該跟隨筆記屬性面板折疊起來」，d02 實錘摺疊態仍顯示）。
+   ②collapse 指示器歸位列首——heading vertical-rl 後 indicator（官方 absolute
+   定位慣例）被頂緣裁半（d02 實錘 y96 h10 半露），vert 島內改隨 flow 佈局。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed .metadata-add-button {
+  display: none !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator {
+  position: static !important;
+  inset: auto !important;
+  display: inline-block !important;
+  margin-inline-end: 4px !important;
+}
+
 /* v0.3.51（用戶裁定方案 A）：直排島改「點擊彈窗」——官方 is-collapsed 路徑。
    常態：heading（Properties 按鈕）小標常顯（官方 w89×27）；展開：content 浮層
    疊在文檔上方（absolute 脫流，不擠佔直排列），零擠佔零污染。 */
@@ -3210,6 +3224,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
    直排浮層下 flex auto margin 不解析（inline 實驗 c40 亦無效，x600 恆疊值文字），
    改 justify-content:space-between 推值欄行尾（c41 實證 x1041-1059 貼行尾 1067
    且視口內）＋常顯 opacity:1。橫排面板零覆蓋。 */
+/* v0.3.53：外鏈圖示（方形右箭頭＝inner 官方背景圖，bgPos 50% 100% 盒中央 d15
+   實錘）直排下 inner 繪製寬失真→圖示視覺疊值文字中間（d09/d14 實錘）。
+   vert 島內錨定盒右底（100% 100%）＝圖示貼值文字尾＝自然列尾。 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link-inner.external-link {
+  background-position: 100% 100% !important;
+}
+
 /* v0.3.52 定讞：浮層 absolute 在 vertical-lr 父流下繪製寬失真（幾何 888 繪製
    ~424 實錘 c63：值欄行尾 flair 幾何 x965 畫不出）——行尾方案不可行。
    改緊跟值尾：inner 限寬 240px（值文字在繪製區內 281-521 截止）＋flair 6px 跟隨
@@ -3221,7 +3242,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   max-width: 240px !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-link-flair {
-  margin-left: 0 !important;
+  /* margin-inline-start 在直排繼承下解析錯軸（圖示繪製疊值文字中間實錘 d09），
+     改純物理 margin-left。 */
+  margin-left: 6px !important;
   margin-inline-start: 6px !important;
   opacity: 1 !important;
 }

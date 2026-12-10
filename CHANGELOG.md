@@ -18,6 +18,14 @@
 - 直排常態收縮列直排化：Properties heading＋Add property 按鈕改 vertical-rl 豎排（c65 實證沿直排列），預設摺疊屬性（0.3.51 is-collapsed 注入延續）。
 - 浮層右緣收進視口：max-width min(964px, calc(100vw-136px))（舊 964 從島 x116 起右緣 1080 超視口 1024 實錘 c49）。
 
+## 0.3.53
+
+### Fixed
+
+- 外鏈圖示（方形右箭頭）自然位於值列尾：真病根＝圖示是 metadata-link-inner 官方背景圖（background-position 50% 100% 盒中央底部，d15 實錘），直排下 inner 繪製寬失真→圖示視覺疊值文字中間（d09/d14 實錘）。vert 島內錨定 100% 100%（盒右底）＝圖示貼值文字尾（d20 六倍 HD 實證 ellipsis 後緊跟，不疊字）。前版 flair（lucide-pencil 編輯圖示，hover 慣例）非此圖示。
+- Add property 隨面板摺疊：官方 is-collapsed 慣例隱藏 metadata-add-button（d02 實錘摺疊態仍顯示＋用戶令）。
+- collapse 指示器歸位列首：heading vertical-rl 後官方 absolute 定位指示器被頂緣裁半（d02 實錘），vert 島內改 static 隨 flow 佈局完整顯示（d17 實證）。
+
 ## 0.3.48
 
 ### Changed
