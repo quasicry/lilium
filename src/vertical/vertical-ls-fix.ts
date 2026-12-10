@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * vertical-ls-fix —— 直排正文漢字疊印校正（v0.3.59 終版：字體族全域根治）
+ * vertical-ls-fix —— 直排正文漢字疊印校正（字體族全域根治）
  *
- * 根因定讞鏈（0.3.57~0.3.59 取證）：
- *  - lilith v2.9.182 同源真根因：Obsidian「??」壞族名棧 → fontconfig 鏈外回退
+ * 根因定讞鏈（取證）：
+ *  - 真根因：Obsidian「??」壞族名棧 → fontconfig 鏈外回退
  *    折疊字體（直排 vmtx 步進 0）→ CJK 字形疊畫於一點。
- *  - p17/p18/p54 實驗：font-family 明確指向健康族（Noto Sans CJK SC）即逐字
+ *  - 實驗：font-family 明確指向健康族（Noto Sans CJK SC）即逐字
  *    清晰——字體級根治；letter-spacing 對此型疊印**無效**（推進已正常，字形
- *    仍疊畫；p10-p17 實錘），且無差別拉開拉丁（用戶實錘）＝雙重淘汰。
- *  - 逐 span 拆殼掛覆蓋（0.3.59 中期方案）對紫鏈接混排 run 無效且成本高——
+ *    仍疊畫；實錘），且無差別拉開拉丁＝雙重淘汰。
+ *  - 逐 span 拆殼掛覆蓋（中期方案）對紫鏈接混排 run 無效且成本高——
  *    終版改**全域一次性 font-family 覆蓋**（preview sizer 級），拉丁字符由
  *    Noto CJK 自帶拉丁字形渲染（等寬合理），零 DOM 文本改動＝零污染。
  *
- * 拆殼機制（0.3.58 span/data-li-ls-run）整體廢棄；cleanup 只清 sizer 樣式。
+ * 拆殼機制（span/data-li-ls-run）整體廢棄；cleanup 只清 sizer 樣式。
  * vmtx 二進位層保留（機制完整落地；內嵌字體無 CJK，實際走全域覆蓋路徑）。
  */
 
@@ -24,28 +24,30 @@ import { Platform } from "obsidian";
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
 
-/** 健康族候選（系統實存直排完好字體，按偏好排序；v0.3.60 補跨平臺）：
+/** 健康族候選（系統實存直排完好字體，按偏好排序；補跨平臺）：
  *  Linux: Noto CJK 系＋文泉驛＋Droid；macOS/iOS: PingFang/Hiragino/Songti/STHeiti；
  *  Windows: Microsoft YaHei/DengXian/SimSun/KaiTi。逐族實測推進比 ≥0.9 才命中
  *  ——清單只是候選，不認名字認行為，多列不誤傷（未實存的族探測自然落空）。 */
 const HEALTHY_FAMILY_CANDIDATES = [
-	// Linux（fontconfig 系）
-	"Noto Sans CJK SC", "Noto Sans CJK TC", "Noto Sans CJK JP",
-	"Noto Serif CJK SC", "Noto Serif CJK TC", "Noto Serif CJK JP",
+	// v0.3.64 規則（用戶令）：TC／HK 優先於 SC——繁體環境（iPad 預設
+	// PingFang HK 等）不得被簡體族搶先覆蓋；SC 排後僅作簡體環境兜底。
+	// TC／HK（繁體優先）
+	"Noto Sans CJK TC", "Noto Serif CJK TC",
+	"PingFang TC", "PingFang HK",
+	"Microsoft JhengHei", "PMingLiU", "MingLiU", "Songti TC", "Heiti TC",
+	// SC／其他（簡體兜底）
+	"Noto Sans CJK SC", "Noto Sans CJK JP",
+	"Noto Serif CJK SC", "Noto Serif CJK JP",
 	"WenQuanYi Zen Hei", "Droid Sans Fallback",
-	// macOS / iOS（WebKit 也吃這套探測）
-	"PingFang SC", "PingFang TC", "PingFang HK",
 	"Hiragino Sans GB", "Hiragino Mincho ProN",
-	"Songti SC", "Songti TC", "Heiti SC", "Heiti TC",
-	// Windows
-	"Microsoft YaHei", "Microsoft JhengHei", "DengXian", "SimSun", "KaiTi",
-	"SimHei", "PMingLiU", "MingLiU",
+	"Songti SC", "Heiti SC",
+	"Microsoft YaHei", "DengXian", "SimSun", "KaiTi", "SimHei",
 ];
 
 let healthyFamily: string | null | undefined = undefined;
 
 /**
- * v0.3.62 用戶自裝字體兜底（用戶令「按方案補這層」）：Local Font Access API
+ * 用戶自裝字體兜底：Local Font Access API
  * （queryLocalFonts，Chromium/Electron 支援、須用戶手勢授權）枚舉本機全部
  * 已安裝字體族，過濾 CJK 相關族名關鍵字後併入候選尾隊——用戶自裝的健康直排
  * 字體（霞鶩文楷、思源系等）由此入選；行為探測（推進比 ≥0.9）統一把關，
@@ -161,7 +163,7 @@ async function getLocalCJKFamilies(): Promise<string[]> {
  */
 function probeHealthyFamily(sample: string, extraCandidates: readonly string[] = []): string | null {
 	try {
-		for (const fam of [...HEALTHY_FAMILY_CANDIDATES, ...extraCandidates]) {
+		for (const fam of [...extraCandidates, ...HEALTHY_FAMILY_CANDIDATES]) {
 			try {
 				const probe = document.createElement("span");
 				probe.style.cssText = `font-family:"${fam}";writing-mode:vertical-rl;position:absolute;left:-9999px;top:0;`;
@@ -180,10 +182,48 @@ function probeHealthyFamily(sample: string, extraCandidates: readonly string[] =
 	}
 }
 
+/**
+ * v0.3.64 修（用戶令）：官方「文字字型」的族**優先成為探測候選**。
+ * 病竈：iPad 用戶在官方設置預設 PingFang HK 作為文字字型——探測候選清單
+ * 裡 PingFang SC 排前，若命中別的族，healthyFamily 固定＝官方棧被覆蓋到
+ * 別的字體去。正解：解析 --font-text 棧頭的用戶族（剔除「??」後）放探測
+ * 候選**最前**——用戶選的族直排健康（PingFang 系本來健康）即直接命中它，
+ * 用戶選擇最高優先；用戶族 unhealthy（罕見）才輪到靜態清單兜底。
+ */
+function getOfficialFirstFamilies(): string[] {
+	try {
+		const v = getComputedStyle(document.body).getPropertyValue("--font-text").trim();
+		if (!v) return [];
+		// 逐族解析：引號族名與裸族名；剔除「??」壞族與 generic（serif/sans-serif 等）
+		const GENERIC = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "inherit"]);
+		const fams: string[] = [];
+		for (const m of v.matchAll(/"([^"]+)"|([^,]+)/g)) {
+			const f = (m[1] ?? m[2] ?? "").trim();
+			if (!f) continue;
+			const lower = f.toLowerCase();
+			if (lower === "??" || GENERIC.has(lower)) continue;
+			if (!fams.some((x) => x.toLowerCase() === lower)) fams.push(f);
+		}
+		return fams;
+	} catch {
+		return [];
+	}
+}
+
 /** 健康族緩存（防死鎖：null 不入緩存，下輪重試——lilith v2.9.182 教訓） */
 function getHealthyFamily(): string | null {
+	// v0.3.64：官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
+	// 官方棧頭變動（用戶改設置）→緩存失效重探：healthyFamily 若非官方首族
+	// 則作廢（用戶改選字型後須重新對準）。
+	const officialFams = getOfficialFirstFamilies();
+	const officialHead = officialFams[0] ?? "";
+	if (healthyFamily !== undefined && officialHead && healthyFamily !== officialHead) {
+		healthyFamily = undefined;
+	}
 	if (healthyFamily === undefined) {
-		const found = probeHealthyFamily("漢字測試");
+		const found =
+			probeHealthyFamily("漢字測試", officialFams) ??
+			null;
 		if (found) healthyFamily = found;
 	}
 	return healthyFamily ?? null;
