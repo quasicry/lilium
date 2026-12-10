@@ -601,6 +601,19 @@ export default class VerticalWriterPlugin extends Plugin {
         const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
         if (!leafEl) return;
         leafEl.dataset.liFlow = mode === "vertical-lr" ? "vert" : "horz";
+        // v0.3.51（用戶裁定方案 A）：直排下屬性面板改「點擊彈窗」——走官方
+        // is-collapsed 路徑（heading 點擊 toggle 官方內建，a02/a03 實錘雙向）。
+        // 僅首次摺疊（data 標防重入，用戶手動展開後不強制收回）；切回橫排即還原。
+        if (mode === "vertical-lr") {
+          const mc = leafEl.querySelector<HTMLElement>(".metadata-container");
+          if (mc && !mc.dataset.liCollapseOnce) {
+            mc.dataset.liCollapseOnce = "1";
+            mc.classList.add("is-collapsed");
+          }
+        } else {
+          const mc = leafEl.querySelector<HTMLElement>(".metadata-container");
+          if (mc) delete mc.dataset.liCollapseOnce;
+        }
       });
     } catch (e) {
       console.warn("[lilium] refreshVerticalFlow failed:", e);

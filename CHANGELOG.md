@@ -4,6 +4,12 @@
 
 - 直排島連結圖示自然位於列尾：官方 metadata-link-flair 用 margin-left:auto 推到行最右（行寬 1024 時圖示掛視口外 x1114，值文字截斷後圖示脫離值尾）；vert 島內改 margin-inline-start 6px 跟隨值文字尾部（flair x593 緊跟 inner 尾 579 實證）。橫排面板零覆蓋。
 
+## 0.3.51
+
+### Added
+
+- 直排下筆記屬性面板改「點擊彈窗」（用戶裁定方案 A，官方路徑）：refreshVerticalFlow 對 vert leaf 首次注入官方 is-collapsed（data 標防重入，用戶手動展開後不強制收回；切回橫排即還原）；heading（Properties）點擊收展＝官方內建 listener（a02/a03 實錘雙向）。展開時 metadata-content 浮層化（absolute＋邊框圓角陰影＋max-width calc(100vw-60px) 視口內），不擠佔直排列；橫排面板零覆蓋。
+
 ## 0.3.48
 
 ### Changed
