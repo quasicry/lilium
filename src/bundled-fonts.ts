@@ -64,6 +64,15 @@ function allBundledFonts() {
   return [...BUNDLED_NOTO_FONT_FILES, ...BUNDLED_SIDDHAM_LANTSA_FONT_FILES, ...BUNDLED_DOULOS_FONT_FILES];
 }
 
+/**
+ * v0.3.67：全量內嵌族尾（供直排 sizer 棧拼接）。直排 sizer inline 棧斷掉
+ * body !important 棧的繼承（w01/w04 CDP 實證：八思巴/回鶻 fallback 系統碎
+ * 字體微縮）——sizer 棧尾須補全量內嵌族，文種字元 fallback 才有字形。
+ */
+export function fullBundledFamilyTail(): string {
+  return [...new Set(allBundledFonts().map((f) => `"${f.family}"`))].join(", ");
+}
+
 export async function ensureBundledFonts(app: App): Promise<void> {
   try {
     // 路徑一律過 normalizePath（跨端統一分隔符／前導斜線），exists 失敗視為不存在（.catch→false）。

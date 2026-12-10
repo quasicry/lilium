@@ -20,6 +20,7 @@
 import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-vmetrics";
 import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
 import { Platform } from "obsidian";
+import { fullBundledFamilyTail } from "../bundled-fonts";
 
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
@@ -345,7 +346,9 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			// sizer 級，code/pre 的 monospace 棧由官方 CSS 變數供給，健康族追加）。
 			// 注意：inline style 會斷 CSS 變數繼承——須把官方棧值拼進 inline 棧頭。
 			const official = getOfficialFontStack();
-			root.style.fontFamily = `${official}, "${fam}", "Noto Sans Mono CJK SC", sans-serif`;
+			// v0.3.67：棧尾補全量內嵌族——sizer inline 棧斷 body !important 棧
+			// 繼承，八思巴/回鶻等文種字元須 fallback 內嵌族才有正常字形。
+			root.style.fontFamily = `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`;
 			root.dataset.liFontFix = fam;
 			// v0.3.66：代碼區塊（pre/code）疊印修——等寬棧由官方 --font-monospace
 			// 供給，預設棧頭「??」壞族（v01 實證）且 sizer 覆蓋斷不了 code 自己
