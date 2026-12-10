@@ -2880,6 +2880,48 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   }
 }
 
+/* v0.3.73（用戶令）：![[嵌入塊]] 直排三修——
+   ①尺寸約束：官方嵌入限高鏈（content max-height 4000px＋overflow auto）是
+     橫排軸；直排下無 max-width＝嵌入內容寬 35676px 無限延伸（za2 實證）＝
+     邊線超出文字列數。直排鏡像限寬＋水平滾動。
+   ②箭頭收回：.markdown-embed-link 絕對定位在塊端（直排 right 端無限遠）＝
+     「跳轉箭頭在引用塊之外」——限寬後自然收回塊內，另錨定嵌入首列可視側。
+   ③段落高亮適配：嵌入 md 無 cm-embed-block wrapper（za2 實證），既有 dim
+     後代規則 :is(…, .cm-embed-block, …) 命中不了＝嵌入文字恆全亮——
+     直接以 .markdown-embed 後代通用 color 規則著色（active/dim 兩態）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed {
+  /* 直排約束錨定視口（vw）：max-width:100% 錨的是被嵌入內容撐大的
+     cm-content（za8 實證 content 3493px 無效）——vw 才是真視口約束。 */
+  max-width: min(4000px, 90vw);
+  max-height: none;
+  /* v0.3.73（用戶令）：直排嵌入塊邊線——橫排官方左豎線的直排鏡像（物理左
+     線，同 quote 線語義），否則「邊線」消失。 */
+  background:
+    linear-gradient(var(--background-modifier-border), var(--background-modifier-border))
+      0 0 / 2px 100% no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  border-radius: 0;
+  padding: 0.4em;
+  padding-left: 1em !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-content {
+  max-height: none;
+  max-width: 100%;
+  overflow-x: auto;
+  /* v0.3.73（用戶令）：嵌入內容縮進——pv padding-left 24px（橫排語義）在
+     直排下落到塊尾側，內容緊挨邊線；改物理左 padding 給列向縮進。 */
+  padding-left: 16px;
+}
+/* v0.3.73 用戶令：嵌入塊內容暫不適配段落高亮（著色規則撤除；尺寸約束/
+   邊線/箭頭/縮進保留）。 */
+/* v0.3.73（用戶令）：跳轉箭頭收回塊內——官方 right 錨定在嵌入內容尾（直排
+   內容遠超塊寬＝箭頭在塊外視野外）；錨定塊首可視側。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-link {
+  left: 4px;
+  right: auto;
+  top: 4px;
+}
+
 /* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 用戶令改直排**。
    直排形態：徽章隨 fence 列直排（vertical-lr 繼承）、拉丁語言名沿列軸排
    （text-orientation sideways＝字母旋轉 90° 沿列讀，非逐字直立）；

@@ -87,6 +87,9 @@ function applyEmbedBlockClasses(view: EditorView): void {
   try {
     const doc = view.state.doc;
     const cursorLine = doc.lineAt(view.state.selection.main.head).number;
+    // v0.3.73 用戶令：![[嵌入塊]]（.internal-embed.markdown-embed，cm-content
+    // 直接子 widget、無 .cm-line 祖先）暫不適配段落高亮——僅 cm-embed-block
+    // （表格等）保留 posAtDOM 掛 class 邏輯。
     const blocks = view.dom.querySelectorAll<HTMLElement>(".cm-embed-block");
     blocks.forEach((b) => {
       const pos = view.posAtDOM(b, 0);
