@@ -3081,3 +3081,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   left: -2px;
   top: 4px;
 }
+
+/* ── v0.3.34：腳注上標/序號直排間距（用戶令：編輯態腳注與文字、序號與「[」擠疊）──
+   提取 lilith v2.9.2＋v2.9.6 定讞組 lr 收口：
+   ① 閱讀態 sup.footnote-ref：官方 vertical-align:super 直排下沿塊軸錯軸偏出列緣＋
+      拉離 inline 流擠疊前字（真機 374×800 疊字案）→ baseline 歸位＋沿推進軸上浮 0.3em
+      （position relative——inline 盒 transform no-op 陷阱，v2.9.6 實錘）。
+   ② 編輯態 CM6 結構不同（span.cm-footref 三段：[^ ／數字 ／]，無 sup 殼）——
+      擠疊主因＝與前後正文零間距＋符號/數字直排擠壓。修：沿推進軸雙側 0.15em 間距
+      （padding-block 物理屬性，lr＝上下沿列軸）＋上標形態（font-size 0.75em）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view sup.footnote-ref {
+  vertical-align: baseline !important;
+  position: relative;
+  top: -0.3em;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-footref {
+  padding-block: 0.15em;
+  font-size: 0.75em;
+}

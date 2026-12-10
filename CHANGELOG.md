@@ -1,3 +1,8 @@
+## 0.3.34
+
+### Fixed
+- 腳注直排間距：閱讀態 sup.footnote-ref 沿 lilith v2.9.6 定讞組（baseline 歸位＋top -0.3em 上浮）；編輯態 span.cm-footref 加沿推進軸 0.15em 雙側間距＋0.75em 上標形態——「[^2]」與文字/「[」的擠疊改善（CDP pb 1.8px、段間零重疊）。
+
 ## 0.3.33
 
 ### Fixed
