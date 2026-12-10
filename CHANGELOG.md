@@ -1,3 +1,11 @@
+## 0.3.58
+
+- fix(vertical): 直排正文漢字疊印擴面根治（承 0.3.57 lilith 字體度量自適應移植）
+  - 病竈擴面實錘（n11-n13/n35 取證）：疊印不限 code/pre——strong/em/a 等 inline 格式元素換字體棧後 fallback CJK 推進塌縮（「百度网盘：」adv 16 vs 期望 64）；p 內相鄰 inline 邊界的純文本節點同樣塌縮（「在论坛里显示有问题」8 字 rect 高 5.1px vs 期望 128px）
+  - 掃描選擇器擴大：code/pre/strong/em/b/i/a/td/th（LS_FIX_SELECTOR）
+  - 疊印快篩雙閘：zero-rect 字形＋擠壓判定（推進軸實長 < 漢字數×字號×0.55），寧可漏保不可誤傷
+  - 純文本 run 拆殼包 span 掛校正（fixTextRuns）——切橫排 cleanup 時 unwrap 還原，零 DOM 殘留
+  - 實證：直排 fixed 70（元素 48＋拆殼 span 22）、全文滾掃擠壓殘留 0、5x HD 逐字清晰；橫排 lsLeft=0 spanLeft=0；再切直排重校正正常（fixed 39）
 ## 0.3.50
 
 ### Fixed

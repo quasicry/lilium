@@ -32,6 +32,33 @@ const HAN_PITCH_TARGET_EM = 1.0;
 const FIX_CLAMP_EM = 1.0;
 /** 疊印快篩：字形矩形寬下限（寬>3px 且高=0 記一個疊印字形） */
 const RECT_MIN_W = 3;
+/**
+ * v0.3.57b 病竈擴面實錘（n11-n13 取證）：疊印不限 code/pre——strong/em/a 等
+ * inline 格式元素換字體棧後 fallback CJK 同樣推進 0（「百度网盘：」adv 16 vs
+ * 期望 64、「阿里云盘分享」adv 14 vs 96）。lilith 機制本就是全域量測，此處
+ * 擴掃描面到 inline 格式元素＋表格儲存格。
+ */
+const LS_FIX_SELECTOR = "code, pre, strong, em, b, i, a, td, th";
+/** 擠壓判定下限：實際推進 < 漢字數×字號×0.55 即疑疊（正常 1.0） */
+const COMPRESS_RATIO = 0.55;
+
+/**
+ * 擠壓快篩（zero-rect 閘的兜底）：元素含 ≥2 個漢字、推進軸實長遠小於
+ * 漢字數×字號（疊印時整串塌成一字高）。inline 元素單行、推進軸=block 方向。
+ */
+export function isCompressedHanRun(el: HTMLElement): boolean {
+	try {
+		const text = el.textContent ?? "";
+		const han = (text.match(/[\u4e00-\u9fff]/g) ?? []).length;
+		if (han < 2) return false;
+		const rect = el.getBoundingClientRect();
+		if (rect.height <= 0) return false;
+		const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+		return rect.height < han * fs * COMPRESS_RATIO;
+	} catch {
+		return false;
+	}
+}
 
 /** 疊印快篩：元素內是否存在 h=0 的可見字形矩形（取樣前 N 個文本節點控成本） */
 export function hasZeroAdvanceGlyphs(el: HTMLElement, sampleNodes = 24): boolean {
@@ -98,19 +125,54 @@ export function applyLsFix(el: HTMLElement): number | null {
 }
 
 /**
- * 對直排 preview 容器內的 code/pre 做疊印快篩＋校正（由 main.ts 掛載輪詢調用）。
+ * 對直排 preview 容器內的疊印候選元素（LS_FIX_SELECTOR）做快篩＋校正（由 main.ts 掛載輪詢調用）。
  * 已校正元素跳過（data 標防重入）；量不到步進的元素不標（下輪重試）。
  */
 export function applyVerticalLsFix(root: HTMLElement): void {
 	try {
-		for (const el of Array.from(root.querySelectorAll<HTMLElement>("code, pre"))) {
+		for (const el of Array.from(root.querySelectorAll<HTMLElement>(LS_FIX_SELECTOR))) {
 			if (el.dataset.liLsFix === "1") continue;
-			// 疊印快篩閘門：無 h=0 字形不動（寧可漏保不可誤傷）
-			if (!hasZeroAdvanceGlyphs(el)) continue;
+			// 疊印快篩閘門：無 h=0 字形且無擠壓不動（寧可漏保不可誤傷）
+			if (!hasZeroAdvanceGlyphs(el) && !isCompressedHanRun(el)) continue;
 			const fix = applyLsFix(el);
 			if (fix !== null) el.dataset.liLsFix = "1";
 		}
+		fixTextRuns(root);
 	} catch { /* 隔離：校正失敗不影響渲染主路徑 */ }
+}
+
+
+/**
+ * v0.3.57c 純文本 run 疊印（n35 實錘）：p 內相鄰 inline 元素（strong/a）邊界的
+ * 文本節點同樣推進塌縮（「在论坛里显示有问题」8 字 rect 高 5.1px vs 期望 128px）。
+ * 純文本節點無元素殼可掛 letter-spacing——疊印實錘即拆殼包 span 掛校正。
+ * data 標防重入（span 有標後輪詢跳過）。
+ */
+function fixTextRuns(root: HTMLElement): void {
+	try {
+		for (const host of Array.from(root.querySelectorAll<HTMLElement>("p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote"))) {
+			for (const node of Array.from(host.childNodes)) {
+				if (node.nodeType !== Node.TEXT_NODE) continue;
+				const text = node.textContent ?? "";
+				const han = (text.match(/[\u4e00-\u9fff]/g) ?? []).length;
+				if (han < 2) continue;
+				const range = document.createRange();
+				range.selectNodeContents(node);
+				let adv = 0;
+				for (const rect of Array.from(range.getClientRects())) adv += rect.height;
+				if (adv <= 0) continue; // 視口外／未渲染——不標，下輪重試
+				const fs = parseFloat(getComputedStyle(host).fontSize) || 16;
+				if (adv >= han * fs * COMPRESS_RATIO) continue; // 推進正常
+				const span = host.ownerDocument.createElement("span");
+				span.dataset.liLsFix = "1";
+				span.style.letterSpacing = `${HAN_PITCH_TARGET_EM.toFixed(4)}em`;
+				try {
+					node.parentNode?.replaceChild(span, node);
+					span.appendChild(node);
+				} catch { /* 拆殼失敗隔離 */ }
+			}
+		}
+	} catch { /* 隔離 */ }
 }
 
 /* ------------------------------------------------------------------ */

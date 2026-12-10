@@ -501,7 +501,7 @@ export default class VerticalWriterPlugin extends Plugin {
       // 不清＝橫排 code/pre 字距被 +1em 拉開＝污染橫排）。
       if (verticalNow) {
         try {
-          for (const el of Array.from(document.querySelectorAll<HTMLElement>("code[data-li-ls-fix], pre[data-li-ls-fix]"))) {
+          for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-ls-fix]"))) {
             el.style.removeProperty("letter-spacing");
             delete el.dataset.liLsFix;
           }
@@ -713,7 +713,12 @@ export default class VerticalWriterPlugin extends Plugin {
           // 夠不著）的校正元素插回官方流——此刻才清得掉。延後一幀兜兩輪。
           const cleanup = (): void => {
             try {
-              for (const el of Array.from(document.querySelectorAll<HTMLElement>("code[data-li-ls-fix], pre[data-li-ls-fix]"))) {
+              for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-ls-fix]"))) {
+                // v0.3.57c 拆殼 span 還原：unwrap（文本節點放回原位，殼移除）
+                if (el.tagName === "SPAN" && el.childNodes.length === 1 && el.firstChild?.nodeType === Node.TEXT_NODE && el.parentNode) {
+                  el.parentNode.replaceChild(el.firstChild, el);
+                  continue;
+                }
                 el.style.removeProperty("letter-spacing");
                 delete el.dataset.liLsFix;
               }
