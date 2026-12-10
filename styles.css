@@ -3108,9 +3108,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   position: relative;
   top: -0.3em;
 }
+/* v0.3.38（用戶令：序號疊字/腳注與序號緊挨）：CDP 實錘兩組腳注間 0px
+   （[^1] 底=[^2] 頂同 y135）且相鄰正文 span 被擠壓 h0——padding 1.8px 不足。
+   修＝首段 margin-block-start 0.5em＋尾段 margin-block-end 0.5em（沿推進軸
+   組與外界各留 ~8px，inline 盒 margin 參與直排推進），組間總間距 ~16px。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-footref {
   padding-block: 0.15em;
   font-size: 0.75em;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-footref {
+  display: inline-block;
+  margin-inline: 0.25em;
 }
 
 /* ── v0.3.35：三類塊溢出滾動軸（用戶令：代碼/引用/表格溢出頁面時相應上下或左右有滾動軸）──

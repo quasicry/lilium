@@ -1,3 +1,8 @@
+## 0.3.38
+
+### Fixed
+- 腳注序號疊字/緊挨（用戶令）：CDP 實錘兩組腳注間 0px（[^1] 底=[^2] 頂同 y）＋inline margin 不參與 CM6 直排推進。修＝cm-footref 三段 display inline-block＋margin-inline 0.25em（inline-block 原子盒讓推進含間距），組間 6px、組內段間 5-10px——序號不再疊字。
+
 ## 0.3.37
 
 ### Fixed
