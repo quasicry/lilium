@@ -1,12 +1,3 @@
-## 0.3.49
-
-### Fixed
-
-- 直排筆記屬性面板（橫排島）寬度收窄：島由全容器寬（1024px）收窄為 280px，自成一行；正文列由 cm-sizer padding-left 300px 讓位，島與正文列分離不疊。
-- 島內長值折行顯示：撤官方 metadata-input-longtext 的 -webkit-line-clamp:3 截斷，改自然換行（word-break: break-word），長 description 完整可讀無「…」省略。
-- 佔位實證：vertical-lr 下 metadata-container rect 量測失真（w0 實錘），改 position:absolute 脫流＋cm-sizer padding 讓位（margin 佔位不讓正文讓位，d44 實錘疊蓋）。
-- 去污染：所有 v0.3.49 規則前綴 .workspace-leaf[data-li-flow="vert"]，橫排面板零覆蓋（實證 mcWM horizontal-tb、props 414px 官方原生）。
-
 ## 0.3.48
 
 ### Changed
