@@ -808,6 +808,13 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  /* v0.3.69 隔離鐵律（用戶令）：轉寫面板與文檔直排互不污染——面板根明示
+     橫排書向，任何未來直排態泄漏（body 變數/新規則）到此為止不進面板。
+     面板內部的文種方向（八思巴 vertical-lr 等）由 setWriting 逐元素
+     inline 設定，覆蓋本聲明不受影響。 */
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  direction: ltr;
 }
 /* 白塊真機根因（診斷 v7/v8/v9 實錘）：官方通用規則
    .workspace-leaf-content .view-content{padding-bottom:max(var(--safe-area-inset-bottom),32px)}
@@ -1600,6 +1607,12 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   max-height: 320px;
   overflow-y: auto;
   padding: 8px 10px;
+  /* v0.3.69 隔離鐵律（用戶令）：劃詞彈層與文檔直排互不污染——彈層掛
+     document.body 不受 leaf 直排繼承，但明示書向鎖死防未來泄漏；
+     內部文種方向由各組件 inline 設定不受影響。 */
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  direction: ltr;
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-s, 4px);
   background: var(--background-primary);
