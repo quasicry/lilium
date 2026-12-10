@@ -1,3 +1,8 @@
+## 0.3.36
+
+### Fixed
+- 屬性面板直排適配（用戶令）：①鍵名欄 key-input 沿列軸伸長（官方 h56 固定遺留裁字＝第一欄吃字根因）；②值欄直排化 vertical-lr＋overflow auto !important（值未直排＋長值溢出無滾動）；③Properties 標題 margin-block-start 12px 防遮擋；④面板容器 overflow auto＋滾動軸顯式繪製 8px；⑤scrollbar-gutter 前置系列不動，頁面級捲動可達第三行屬性（CDP scrollLeft 314 實證 visible=true）。
+
 ## 0.3.35
 
 ### Fixed
