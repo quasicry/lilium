@@ -3380,3 +3380,19 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
   max-block-size: none !important;
   block-size: auto !important;
 }
+
+/* v0.3.75（用戶令）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
+   改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow
+   加 .li-flow-fade-out（180ms 淡出下滑）、書向切換後移除並掛 .li-flow-fade-in
+   （240ms 淡入上滑），動畫完成移除 class。 */
+.workspace-leaf-content.li-flow-fade-out {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 180ms ease-in, transform 180ms ease-in;
+  pointer-events: none;
+}
+.workspace-leaf-content.li-flow-fade-in {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}

@@ -67,12 +67,12 @@ export default class VerticalWriterPlugin extends Plugin {
   private disposePinchZoom: (() => void) | null = null;
   /** 縮放倍率快取（寫入比較用——避免每幀重寫 CSS 變數）。 */
   private zoomCache: number = ZOOM_DEFAULT;
-  /** 縮放落盤 debounce 計時器（手勢停穩 300ms 才 saveSettings——r136 效能語義）。 */
+  /** 縮放落盤 debounce 計時器（手勢停穩 300ms 才 saveSettings——效能語義）。 */
   private zoomSaveTimer: number | null = null;
-  /* v0.3.26：一鍵直排／橫排切換常駐入口（lilith v2.6.1/v2.8.7 提取） */
+  /* 直排／橫排切換常駐入口 */
   private dirStatusEl: HTMLElement | null = null;
   private dirHeaderBtns: HTMLElement[] = [];
-  /** v0.3.40：直排閱讀模式虛擬化器（leaf → 安裝實例） */
+  /** 直排閱讀模式虛擬化器（leaf → 安裝實例） */
   private pvVirts = new Map<HTMLElement, PreviewVirtualizer>();
   private pvVirtTimer: number | null = null;
   dataMutex!: DataMutex;
@@ -518,7 +518,22 @@ export default class VerticalWriterPlugin extends Plugin {
           }
         } catch { /* 隔離 */ }
       }
+      // v0.3.75（用戶令）：切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
+      // 「淡出→切換→淡入」編排掩蓋重建閃變（CSS 見 .li-flow-fade-out/in）。
+      // 失敗隔離：動畫不工作是純視覺，不阻斷書向切換本體。
+      const fadeTargets = Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content[data-type='markdown']"));
+      try {
+        fadeTargets.forEach((el) => el.classList.add("li-flow-fade-out"));
+        await new Promise((r) => setTimeout(r, 180));
+      } catch { /* 隔離 */ }
       this.refreshVerticalFlow();
+      try {
+        fadeTargets.forEach((el) => {
+          el.classList.remove("li-flow-fade-out");
+          el.classList.add("li-flow-fade-in");
+          window.setTimeout(() => el.classList.remove("li-flow-fade-in"), 260);
+        });
+      } catch { /* 隔離 */ }
       this.updateDirectionIndicator();
       liNotice(
         verticalNow ? t(this.uiLang(), "flow.horizontal") : t(this.uiLang(), "flow.vertical"),
@@ -631,6 +646,22 @@ export default class VerticalWriterPlugin extends Plugin {
       // v0.3.59：切回直排時 pvVirts 已存在（舊 leaf 復用）→ main.ts:776 接線跳過，
       // sweep 只覆蓋掛載段——此處補延遲校正兜底（官方漸進掛載完成後全掃一次）。
       if (mode === "vertical-lr") {
+        // v0.3.75（用戶令：疊字過渡可見期過長）：toggle 後 1370ms 全在等
+        // 1500ms setTimeout（zc1 實證 wmAt 220ms/fixAt 1592ms＝書向已直排
+        // 而字體修復未掛＝疊字裸奔期）。修：rAF×2（DOM 書向類落定後下一幀）
+        // 即同步跑一輪 applyVerticalLsFix——healthyFamily 有緩存時同步探測
+        // 成本極低；1500ms 兜底保留（官方漸進掛載後的全掃仍需要）。
+        const fastFix = () => {
+          try {
+            this.app.workspace.iterateAllLeaves((leaf) => {
+              const sz = leaf.view?.containerEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
+              if (sz) applyVerticalLsFix(sz);
+              const cm = leaf.view?.containerEl?.querySelector?.(".cm-content") as HTMLElement | null;
+              if (cm) applyVerticalLsFix(cm);
+            });
+          } catch { /* 隔離 */ }
+        };
+        requestAnimationFrame(() => requestAnimationFrame(fastFix));
         window.setTimeout(() => {
           try {
             this.app.workspace.iterateAllLeaves((leaf) => {
