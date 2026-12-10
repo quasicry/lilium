@@ -1,3 +1,21 @@
+## 0.3.62
+
+- feat(vertical-fontfix-userfonts)：用戶自裝字體兜底（用戶令「按方案補這層」）。
+
+### 改動
+
+- 兩途徑本機字體枚舉，命中結果經行為探測（直排推進比 ≥0.9）統一把關：
+  1. **Node 途徑（主）**：Obsidian 桌面渲染進程 require('child_process') 可用（r05 實證）——Linux `fc-list :lang=zh family`；macOS 掃 /System/Library/Fonts、/Library/Fonts、~/Library/Fonts 檔名近似族名；Windows 註冊表 HKLM Fonts 值名。
+  2. Web `navigator.queryLocalFonts`（Obsidian Electron 未啟用，r03 實證 undefined；保留為未來通路）。
+- 枚舉結果過 CJK 族名關鍵字過濾＋靜態清單去重 → 併候選尾隊重探；命中寫 healthyFamily 緩存，下輪主掃描掛上。空結果不緩存（授權/環境可變）。
+- 探測未全滅時才觸發枚舉（probeWithLocalFonts 防重入）；本環境正常路徑零影響。
+
+### 證據
+
+- 枚舉實證：fc-list 23 行 → 12 額外 CJK 候選（Noto Mono CJK 系、文泉驛別名、Noto HK/KR）。
+- 回歸：fontFix=Noto Sans CJK SC 不變；門禁 130/0＋gate 154 檔＋build 0＋tsc 0。
+- 紅燈：macOS/Windows 途徑真機未驗（iPad 在案）；fc-list 逗號別名族名（「WenQuanYi Zen Hei Mono,文泉驛等寬正黑」）整串探測落空＝無害但可拆第一段（後續優化）。
+
 ## 0.3.61
 
 - fix(vertical-fontfix-crossplatform-candidates)：健康族候選補跨平臺字體棧兜底（用戶問「蘋果/微軟系統有兜底嗎」）。

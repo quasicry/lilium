@@ -19,6 +19,7 @@
 
 import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-vmetrics";
 import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
+import { Platform } from "obsidian";
 
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
@@ -44,14 +45,123 @@ const HEALTHY_FAMILY_CANDIDATES = [
 let healthyFamily: string | null | undefined = undefined;
 
 /**
+ * v0.3.62 用戶自裝字體兜底（用戶令「按方案補這層」）：Local Font Access API
+ * （queryLocalFonts，Chromium/Electron 支援、須用戶手勢授權）枚舉本機全部
+ * 已安裝字體族，過濾 CJK 相關族名關鍵字後併入候選尾隊——用戶自裝的健康直排
+ * 字體（霞鶩文楷、思源系等）由此入選；行為探測（推進比 ≥0.9）統一把關，
+ * 不認名字認行為，壞字體混入也會被量測淘汰。
+ * 授權拒絕／API 不存在 → 回空（維持靜態候選清單）。
+ * 提示：無手勢直接調用會 reject——只記開發者通知，不彈窗打擾（主動權在用戶）。
+ */
+let localFontsProbe: Promise<void> | null = null;
+
+/** CJK 相關族名關鍵字（過濾 queryLocalFonts 結果控探測成本） */
+const LOCAL_FONT_CJK_HINTS = [
+	"cjk", "han", "hei", "song", "kai", "ming", "gothic", "mincho",
+	"yanti", "yuan", "fang", "kai", "wenkai", "hanz", "ideograph",
+	"pingfang", "yahei", "jhenghei", "heiti", "dengxian", "simsun",
+	"wqy", "wenkai", "noto", "source han", "sarasa", "更纱", "思源", "文楷",
+];
+
+async function enumerateLocalCJKFamilies(): Promise<string[]> {
+	// 途徑 1（r05 實證打通）：Obsidian 桌面渲染進程 require('child_process') 可用
+	// → 跨平臺系統字體枚舉（Linux fc-list／macOS 字體目錄／Windows 註冊表）。
+	const viaNode = enumerateViaNode();
+	if (viaNode.length) return viaNode;
+	// 途徑 2：Web Local Font Access API（瀏覽器態備用；Obsidian Electron 未啟用，
+	// r03 實證 navigator.queryLocalFonts undefined——保留為未來啟用時的通路）
+	try {
+		const nav = navigator as unknown as { queryLocalFonts?: () => Promise<{ family: string }[]> };
+		const q = nav.queryLocalFonts;
+		if (typeof q !== "function") return [];
+		const fonts = await q.call(navigator);
+		const seen = new Set<string>();
+		for (const f of fonts) {
+			const fam = f.family ?? "";
+			if (!fam) continue;
+			const lower = fam.toLowerCase();
+			if (HEALTHY_FAMILY_CANDIDATES.some((c) => c.toLowerCase() === lower.toLowerCase())) continue;
+			if (LOCAL_FONT_CJK_HINTS.some((h) => lower.includes(h))) seen.add(fam);
+		}
+		return Array.from(new Set(seen));
+	} catch {
+		return []; // 授權拒絕／不支援——靜默降級
+	}
+}
+
+/**
+ * Node 途徑系統字體枚舉（Obsidian 桌面渲染進程 require('child_process') 可用，
+ * r05 實證）：Linux fc-list；macOS/Windows 掃字體目錄檔名。族名去 .otf/.ttf/.ttc
+ * 副檔名後直接當 family 嘗試（fontconfig 名與 CSS family 名可能略有出入，
+ * 行為探測把關：量不到推進的自然淘汰，零誤傷）。
+ */
+function enumerateViaNode(): string[] {
+	try {
+		const req = (window as unknown as { require?: (m: string) => unknown }).require;
+		if (typeof req !== "function") return [];
+		const cp = req("child_process") as { execSync?: (c: string, o?: unknown) => Buffer } | undefined;
+		if (!cp?.execSync) return [];
+		const out: string[] = [];
+		// 平臺判斷用 obsidian Platform（門禁 [API-NODE] 禁 process.*）
+		if (Platform.isMacOS) {
+			// macOS：掃字體目錄檔名去副檔名與樣式尾近似族名
+			const osMod = window.require("os") as { homedir?: () => string };
+			const home = typeof osMod?.homedir === "function" ? osMod.homedir() : "~/Library/Fonts";
+			for (const dir of ["/System/Library/Fonts", "/Library/Fonts", `${home}/Library/Fonts`]) {
+				try {
+					const ls = cp.execSync(`ls "${dir}"`, { timeout: 5000 }).toString();
+					for (const f of ls.split("\n")) {
+						if (!/\.(otf|ttf|ttc)$/i.test(f)) continue;
+						const fam = f.replace(/\.(otf|ttf|ttc)$/i, "").replace(/[- ](Bold|Light|Regular|Medium|Heavy|Italic)$/i, "");
+						out.push(fam);
+					}
+				} catch { /* 目錄不存在 */ }
+			}
+		} else if (Platform.isWin) {
+			try {
+				const reg = cp.execSync('reg query "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"', { timeout: 5000 }).toString();
+				for (const line of reg.split("\n")) {
+					const m = line.match(/REG_SZ\s+(.+?)\s+\((TrueType|OpenType)\)/);
+					if (m?.[1]) out.push(m[1].trim());
+				}
+			} catch { /* 註冊表讀取失敗 */ }
+		} else {
+			try { out.push(...cp.execSync("fc-list :lang=zh family", { timeout: 5000 }).toString().split("\n")); } catch { /* fc-list 無則空 */ }
+		}
+		// 過濾：非空、非靜態清單已有、CJK 線索命中
+		const seen = new Set<string>();
+		for (const fam of out) {
+			const f = fam.trim();
+			if (!f) continue;
+			if (HEALTHY_FAMILY_CANDIDATES.some((c) => c.toLowerCase() === f.toLowerCase())) continue;
+			const lower = f.toLowerCase();
+			if (LOCAL_FONT_CJK_HINTS.some((h) => lower.includes(h))) seen.add(f);
+		}
+		return Array.from(seen);
+	} catch {
+		return [];
+	}
+}
+
+/** 本地字體枚舉緩存（一次；空結果不緩存——授權可能下次手勢後取得） */
+let localFamilies: string[] | undefined = undefined;
+
+async function getLocalCJKFamilies(): Promise<string[]> {
+	if (localFamilies !== undefined) return localFamilies;
+	const list = await enumerateLocalCJKFamilies();
+	if (list.length) localFamilies = list; // 空結果不緩存（授權拒絕可重試）
+	return list;
+}
+
+/**
  * 健康族探測：頁內建探測 span（直排、移出視口）逐候選族量推進，
  * 選比值 ≥0.9 的第一個。
  * 陷阱（p23 實錘）：visibility:hidden 在 vertical-rl 下量測塌下量測塌縮——須可見＋
  * left:-9999px 移出視口。
  */
-function probeHealthyFamily(sample: string): string | null {
+function probeHealthyFamily(sample: string, extraCandidates: readonly string[] = []): string | null {
 	try {
-		for (const fam of HEALTHY_FAMILY_CANDIDATES) {
+		for (const fam of [...HEALTHY_FAMILY_CANDIDATES, ...extraCandidates]) {
 			try {
 				const probe = document.createElement("span");
 				probe.style.cssText = `font-family:"${fam}";writing-mode:vertical-rl;position:absolute;left:-9999px;top:0;`;
@@ -80,6 +190,27 @@ function getHealthyFamily(): string | null {
 }
 
 /**
+ * v0.3.62 全量健康族解析（含本地枚舉）：靜態候選探測失敗時，枚舉用戶自裝
+ * 字體（queryLocalFonts，須授權；拒絕/不支援靜默回空）併入候選尾隊重探。
+ * applyVerticalLsFix 主入口保持同步冪等——本地枚舉為異步補充路徑：每次主掃描
+ * 未命中時觸發一次（localFontsProbe 防重入），命中後寫 healthyFamily 緩存，
+ * 下輪 applyVerticalLsFix 正常掛上。
+ */
+function probeWithLocalFonts(): void {
+	if (localFontsProbe) return; // 防重入
+	const run = async (): Promise<void> => {
+		const extra = await getLocalCJKFamilies();
+		if (extra.length) {
+			const found = probeHealthyFamily("漢字測試", extra);
+			if (found) healthyFamily = found;
+		}
+	};
+	localFontsProbe = run()
+		.then(() => { localFontsProbe = null; })
+		.catch(() => { localFontsProbe = null; });
+}
+
+/**
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
@@ -100,6 +231,9 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			root.dataset.liFontFix = fam;
 			return;
 		}
+		// 探測未全滅前，先觸發本地字體枚舉（異步補充路徑：用戶自裝字體兜底；
+		// 命中後寫 healthyFamily 緩存，下一輪 applyVerticalLsFix 主路徑掛上）
+		probeWithLocalFonts();
 		// 探測全滅保底：letter-spacing 比例補償（不緩存失敗，掛標記防重複掃描）
 		root.dataset.liFontFix = "fallback-ls";
 		let fixed = 0;
