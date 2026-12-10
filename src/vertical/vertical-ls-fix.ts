@@ -23,11 +23,22 @@ import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
 
-/** 健康族候選（系統實存直排完好字體，按偏好排序） */
+/** 健康族候選（系統實存直排完好字體，按偏好排序；v0.3.60 補跨平臺）：
+ *  Linux: Noto CJK 系＋文泉驛＋Droid；macOS/iOS: PingFang/Hiragino/Songti/STHeiti；
+ *  Windows: Microsoft YaHei/DengXian/SimSun/KaiTi。逐族實測推進比 ≥0.9 才命中
+ *  ——清單只是候選，不認名字認行為，多列不誤傷（未實存的族探測自然落空）。 */
 const HEALTHY_FAMILY_CANDIDATES = [
+	// Linux（fontconfig 系）
 	"Noto Sans CJK SC", "Noto Sans CJK TC", "Noto Sans CJK JP",
 	"Noto Serif CJK SC", "Noto Serif CJK TC", "Noto Serif CJK JP",
 	"WenQuanYi Zen Hei", "Droid Sans Fallback",
+	// macOS / iOS（WebKit 也吃這套探測）
+	"PingFang SC", "PingFang TC", "PingFang HK",
+	"Hiragino Sans GB", "Hiragino Mincho ProN",
+	"Songti SC", "Songti TC", "Heiti SC", "Heiti TC",
+	// Windows
+	"Microsoft YaHei", "Microsoft JhengHei", "DengXian", "SimSun", "KaiTi",
+	"SimHei", "PMingLiU", "MingLiU",
 ];
 
 let healthyFamily: string | null | undefined = undefined;

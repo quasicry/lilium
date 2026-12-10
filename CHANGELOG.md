@@ -1,3 +1,17 @@
+## 0.3.61
+
+- fix(vertical-fontfix-crossplatform-candidates)：健康族候選補跨平臺字體棧兜底（用戶問「蘋果/微軟系統有兜底嗎」）。
+
+### 改動
+
+- HEALTHY_FAMILY_CANDIDATES 擴充：macOS/iOS 補 PingFang SC/TC/HK、Hiragino Sans GB、Hiragino Mincho ProN、Songti SC/TC、Heiti SC/TC；Windows 補 Microsoft YaHei、Microsoft JhengHei、DengXian、SimSun、KaiTi、SimHei、PMingLiU、MingLiU。
+- 探測機制不變：逐族實測直排推進比 ≥0.9 才命中——不認名字認行為，未實存族自然落空，多列不誤傷。
+
+### 證據
+
+- Linux 回歸：fontFix=Noto Sans CJK SC 不變；門禁 130/0＋gate 154 檔＋build 0＋tsc 0。
+- 紅燈：macOS/Windows 真機未驗（iPad 在案）。
+
 ## 0.3.60
 
 - fix(vertical-han-overlap-fallback-ls)：字體族探測全滅保底層（用戶令補上）。
