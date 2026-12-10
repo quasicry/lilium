@@ -2788,19 +2788,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
   border-radius: 0 12px 12px 0;
 }
-/* r75：塊首線列首端收 6px、塊尾線列尾端收 6px（lr：first=左收、last=右收） */
+/* v0.3.37（用戶令：編輯態邊線對齊閱讀態）：r75 收短 6px → lilium 閱讀態定讞 9.6px
+   （CDP 實錘閱讀態 ::before left/right 9.6px 內縮）——first=左收 9.6、last=右收 9.6。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      right 0.48em / calc(100% - 6px) 2px no-repeat,
+      right 0.48em / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 /* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
@@ -2811,24 +2812,36 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   padding-block-end: 42px !important;
 }
 /* r75：q2/q3 塊首雙線層——主線向右多跨 21/42px（蓋住嵌套列）＋嵌套層自身線 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first {
+/* v0.3.37：嵌套層線 y 階梯下移——閱讀態每層塊頂一條分層線（CDP 實錘二層 +22px、三層 +45px），
+   編輯態從「全部同 y 一條斷線」改為同構分層線。該層全列（塊首+續列）線同 y；
+   塊首列（li-quote-first-2/3，editor-quote-block v0.3.37 掛）左端內縮 9.6px、
+   層尾列（li-quote-last）右端內縮 9.6px。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      6px calc(0.48em + 21px) / calc(100% - 27px) 2px no-repeat,
-    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
-      var(--blockquote-border-color, var(--background-modifier-border)))
-      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+      0 calc(0.48em + 22px) / 100% 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first {
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2 {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      6px calc(0.48em + 42px) / calc(100% - 48px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
+  background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      6px 0.48em / calc(100% - 6px) 2px no-repeat,
+      0 calc(0.48em + 45px) / 100% 2px no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 

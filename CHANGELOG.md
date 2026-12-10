@@ -1,3 +1,8 @@
+## 0.3.37
+
+### Fixed
+- 編輯模式引用區塊邊線對齊閱讀模式（用戶令）：①嵌套層線 y 階梯下移（閱讀態每層塊頂分層線 +0/+22/+45px CDP 定讞）——從「同 y 一條斷線」改為同構三條分層線；②線端內縮 6px→9.6px（閱讀態 ::before left/right 定讞值）；③editor-quote-block 增掛 li-quote-first-2/first-3（每層塊首=level 跳深行）供分層線端內縮取用（含 JS，main.js 哈希變）。
+
 ## 0.3.36
 
 ### Fixed

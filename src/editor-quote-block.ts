@@ -20,6 +20,11 @@ const FIRST = "li-quote-first";
 const LAST = "li-quote-last";
 const SPAN2 = "li-quote-span2";
 const SPAN3 = "li-quote-span3";
+// v0.3.37（用戶令：編輯態嵌套層/嵌套線對齊閱讀態）：每層自己的塊首標記——
+// 閱讀態每層 blockquote 各有一條塊頂分層線（y 階梯下移）；編輯態須知曉
+// 「level n 的第一列」才能在該列畫 n 層線。掛 li-quote-first-2/first-3。
+const FIRST2 = "li-quote-first-2";
+const FIRST3 = "li-quote-first-3";
 
 function quoteLevel(text: string): number {
   const t = text.trimStart();
@@ -38,6 +43,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     let runStart = 0;
     let runMax = 0;
     let inRun = false;
+    let prevLvl = 0;
     const flush = (endLine: number) => {
       if (!inRun) return;
       const firstDeco = Decoration.line({ class: FIRST + (runMax >= 3 ? " " + SPAN3 : runMax >= 2 ? " " + SPAN2 : "") });
@@ -45,6 +51,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
       decos.push({ from: endLine, to: endLine, deco: Decoration.line({ class: LAST }) });
       inRun = false;
       runMax = 0;
+      prevLvl = 0;
     };
     for (let n = 1; n <= doc.lines; n++) {
       const line = doc.line(n);
@@ -55,6 +62,12 @@ function buildLineDecorations(view: EditorView): DecorationSet {
           runStart = line.from;
         }
         if (lvl > runMax) runMax = lvl;
+        // v0.3.37：level 深化處＝該層塊首（prevLvl < lvl 且非 run 首）——掛該層 first-N。
+        // run 首行已由 FIRST 承擔（lvl=1 時）；n≥2 層塊首＝lvl 從淺跳深的行。
+        if (lvl >= 2 && prevLvl < lvl) {
+          decos.push({ from: line.from, to: line.from, deco: Decoration.line({ class: lvl >= 3 ? FIRST3 : FIRST2 }) });
+        }
+        prevLvl = lvl;
       } else if (inRun) {
         // flush 用「上一行」作塊尾——僅在 run 存在時求值，避免首行即空行時 doc.line(0) RangeError。
         flush(doc.line(n - 1).from);
