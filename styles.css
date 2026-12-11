@@ -2693,20 +2693,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   overflow-x: auto !important;
   overflow-y: auto !important;
 }
-/* v0.3.83（用戶令：代碼塊上下溢出頁面應做上下滾動軸）：zj20 實錘——超長 token
-   列沿 y 推進貼滿視口上下被裁（行框 h=列高 564 恆拉伸、max-height 716 未觸發
-   收縮），overflow-y auto 無溢出判據＝滾動軸不出。修：行框 inline 軸（直排=y）
-   顯式高度約束（calc(100vh - 130px)＝視口扣 header/margin）＋inline-size 響應
-   內容收縮（height:fit-content 觸發行框真實縮），內容超約束即出上下滾動軸；
-   未超時行框維持原樣（零破壞）。滾動軸顯式繪製見下方選擇器補項。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-codeblock {
-  height: fit-content !important;
-  max-height: calc(min(var(--li-vv-height, 100vh), 100vh) - 130px) !important;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-content .cm-line.HyperMD-codeblock {
-  /* 直排行框是 flex 拉伸——self-start 解拉伸才讓 fit-content 生效 */
-  align-self: flex-start !important;
-}
+/* v0.3.86（用戶裁定回退）：0.3.83 的行框收縮（height:fit-content＋
+   align-self:flex-start＋max-height calc -130px）破壞整體方塊背景——行框各自
+   收縮後 HyperMD-codeblock-bg 拼不出連續方塊。原恆拉伸是對的：整塊背景靠
+   行框滿列高拼接。幾何上限恢復上組原規則（max-height min(vv,100vh)）；
+   僅保留 overflow-y auto＋滾動軸顯式繪製（選擇器補項）＝區塊內上下滾動軸，
+   方塊背景原樣。 */
 /* 閱讀態行內代碼隨直排列流（v2.9.5）：復位規則命中 code 時行內 code 也被打橫排、
    兩態不對稱——:not(pre *)＝只摘出不在代碼塊內的行內 code（CSS Level 4）。
    特異度與復位規則平手、源順序靠後取勝。 */
