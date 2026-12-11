@@ -2671,7 +2671,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   writing-mode: vertical-lr;
   text-orientation: mixed;
   height: max-content;
-  max-height: min(var(--li-vv-height, 100vh), 100vh);
+  /* v0.3.87（用戶令：頁面溢出時區塊內上下滾動軸）：zo3 實錘——max-height 100vh
+     而 pre 起 y106（header+padding 之下）→pre 底 822 超視口底 106px 貼底被裁、
+     pre 內 sh=ch 無溢出判據＝區塊內無軸。max-height 扣除視口上緣（viewTop 78
+     ＋file-margins 上）＋下緣余量，pre 完整落在視口內；內容超限即觸發 pre 自身
+     overflow（auto）＝區塊內上下滾動軸。 */
+  max-height: calc(min(var(--li-vv-height, 100vh), 100vh) - 110px);
   width: auto;
   max-width: 40vw;
   overflow: auto;
