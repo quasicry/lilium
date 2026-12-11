@@ -2819,7 +2819,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
@@ -2846,7 +2846,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      right 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      -9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 /* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
@@ -2867,10 +2867,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / 100% 2px no-repeat,
+      -9.6px calc(0.48em + 22px) / calc(100% + 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2 {
@@ -2888,10 +2888,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / 100% 2px no-repeat,
+      -9.6px calc(0.48em + 45px) / calc(100% + 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3 {
@@ -2917,7 +2917,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
 }
 /* v0.3.99（用戶令：嵌套引用 dim 態線階梯對齊）：q2/q3 續列的 dim 規則缺嵌套
@@ -2927,10 +2927,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      0 calc(0.48em + 22px) / 100% 2px no-repeat,
+      -9.6px calc(0.48em + 22px) / calc(100% + 19.2px) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim.li-quote-first-2 {
@@ -2947,10 +2947,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      0 calc(0.48em + 45px) / 100% 2px no-repeat,
+      -9.6px calc(0.48em + 45px) / calc(100% + 19.2px) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      0 0.48em / 100% 2px no-repeat,
+      -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim.li-quote-first-3 {
@@ -2975,7 +2975,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     background:
       linear-gradient(var(--background-modifier-border),
         var(--background-modifier-border))
-        0 0.48em / 100% 2px no-repeat,
+        -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
       var(--background-primary);
   }
 }
@@ -3594,4 +3594,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 }
 .cm-editor .cm-embed-block.li-para-active table td {
   color: var(--text-normal) !important;
+}
+/* v0.3.99b（用戶令：dim 態塊端線收短）：dim 主規則滿寬負伸後塊首/塊尾線端伸出
+   灰塊外緣——補 dim first/last 專屬規則（起端/尾端內縮 9.6px，同恆亮 r75 語義）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first.li-para-dim {
+  background:
+    linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
+      color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
+      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+    color-mix(in srgb, var(--background-primary) 95%, transparent);
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last.li-para-dim {
+  background:
+    linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
+      color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
+      -9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+    color-mix(in srgb, var(--background-primary) 95%, transparent);
 }
