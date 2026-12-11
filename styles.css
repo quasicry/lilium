@@ -3429,18 +3429,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 
 /* v0.3.75（用戶令）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
    改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow
-   加 .li-flow-fade-out（180ms 淡出下滑）、書向切換後移除並掛 .li-flow-fade-in
-   （240ms 淡入上滑），動畫完成移除 class。 */
+   加 .li-flow-fade-out（淡出下滑）、書向切換後移除並掛 .li-flow-fade-in
+   （淡入上滑），動畫完成移除 class。
+   v0.3.91（切換性能優化）：fade-out 180→80ms、fade-in 240→160ms——切換本體
+   僅 ~15ms（zr3/zr4 實證），體感瓶頸是人工等待；wm 重建（~220ms）落在
+   fade-in 窗口（80~240ms）內仍被掩蓋。 */
 .workspace-leaf-content.li-flow-fade-out {
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 180ms ease-in, transform 180ms ease-in;
+  transition: opacity 80ms ease-in, transform 80ms ease-in;
   pointer-events: none;
 }
 .workspace-leaf-content.li-flow-fade-in {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 240ms ease-out, transform 240ms ease-out;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
 }
 
 /* v0.3.78（審計低修 L8）：嵌入塊直排四修＋高亮著色的閱讀態平行規則——

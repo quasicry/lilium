@@ -548,14 +548,18 @@ export default class VerticalWriterPlugin extends Plugin {
       const fadeTargets = Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content[data-type='markdown']"));
       try {
         fadeTargets.forEach((el) => el.classList.add("li-flow-fade-out"));
-        await new Promise((r) => setTimeout(r, 180));
+        // v0.3.91（切換性能優化）：fade-out 180→80ms——切換本體僅 ~15ms
+        // （zr3/zr4 實證 refreshVerticalFlow 2-3ms、applyEditorFlow ~10ms），
+        // 體感瓶頸是人工等待；80ms 淡出後切換，wm 重建（~220ms）落在
+        // fade-in 窗口（80~240ms）內仍被掩蓋。CSS 過渡同步 80ms。
+        await new Promise((r) => setTimeout(r, 80));
       } catch { /* 隔離 */ }
       this.refreshVerticalFlow();
       try {
         fadeTargets.forEach((el) => {
           el.classList.remove("li-flow-fade-out");
           el.classList.add("li-flow-fade-in");
-          window.setTimeout(() => el.classList.remove("li-flow-fade-in"), 260);
+          window.setTimeout(() => el.classList.remove("li-flow-fade-in"), 180);
         });
       } catch { /* 隔離 */ }
       this.updateDirectionIndicator();
