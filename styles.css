@@ -3290,15 +3290,26 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is
 /* v0.3.56：指示器須在「Properties」豎排字**上方**（用戶令）——vertical-rl 下
    static 慣例使 indicator 與 title 各佔一行（indicator 行=行首右側，g05 幾何
    x140-171 vs title x121）。改 absolute 疊到 title 列頂端：以 heading 為錨
-   （position:relative），inline-start 對齊 title 列、block-start 0＝字頂之上。 */
+   （position:relative），inline-start 對齊 title 列、block-start 0＝字頂之上。
+   v0.3.81：用戶實測指示器未在「屬性」正上方＋零縮進貼字（zi2 幾何：ind x116-147
+   vs title x120-139 僅 4px 交疊、svg 24px 被壓成 h10 變形）。修正：指示器
+   與 title 列軸心對齊（left 對準 title 列起點）＋block 方向（直排=縱向）
+   上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
   position: relative !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator {
   position: absolute !important;
-  top: -2px !important;
-  left: 0 !important;
+  top: -30px !important;
+  left: 2px !important;
+  width: 24px !important;
+  height: 24px !important;
   margin: 0 !important;
+  padding: 0 !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator svg.svg-icon {
+  width: 16px !important;
+  height: 16px !important;
 }
 
 /* v0.3.54：直排摺疊態佔位壓縮——metadata-container 摺疊時幾何仍佔 1024×616
