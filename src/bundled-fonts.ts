@@ -73,7 +73,7 @@ export function fullBundledFamilyTail(): string {
   return [...new Set(allBundledFonts().map((f) => `"${f.family}"`))].join(", ");
 }
 
-export async function ensureBundledFonts(app: App): Promise<void> {
+export async function ensureBundledFonts(app: App, stackOverride = true): Promise<void> {
   try {
     // 路徑一律過 normalizePath（跨端統一分隔符／前導斜線），exists 失敗視為不存在（.catch→false）。
     // 寫入路徑固定 `.lilium/fonts`。
@@ -124,6 +124,13 @@ export async function ensureBundledFonts(app: App): Promise<void> {
   // 不變（var(--font-text) 展開即用戶主題/設定族鏈），文種字元在主題族中缺字形時
   // 逐族 fallback 到內嵌字體。覆蓋閱讀器（.markdown-preview-view/.markdown-rendered）
   // 與編輯器（.cm-content）兩路。
+  // v0.3.79（審計 B2）：全域 !important font-family 覆蓋可關——與 Custom Font/
+  // Style Settings 等字體管理插件互壓時，用戶可關閉本覆蓋（@font-face 注入保留，
+  // 文種 fallback 鏈仍在；僅撤 !important 強制）。默認 true＝現狀無損。
+  if (stackOverride === false) {
+    stackStyle?.remove();
+    stackStyle = null;
+  }
   try {
     const families = [...new Set(all.map((f) => `"${cssEscape(f.family)}"`))];
     const tail = families.join(", ");
@@ -158,6 +165,15 @@ export async function ensureBundledFonts(app: App): Promise<void> {
   faceStyle.id = "lilium-fontfaces";
   faceStyle.textContent = rules.join("\n");
   document.head.appendChild(faceStyle);
+}
+
+/**
+ * v0.3.79（審計 B2）：設置開關即時切換——true 重建 stack（需 full 規則），false 僅摘除。
+ * 重建走 ensureBundledFonts 由調用端帶 settings 重跑；此處只處理關閉態即時生效。
+ */
+export function disableFontStackOverride(): void {
+  stackStyle?.remove();
+  stackStyle = null;
 }
 
 /**

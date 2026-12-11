@@ -424,10 +424,14 @@ export class DictFeature {
     try {
       // ensureFolder 語義為「檔案路徑→建其父目錄鏈」（parts.pop() 去檔名），
       // 故傳含佔位檔名的路徑以確保子資料夾本體被建立。
-      await this.ensureFolder('lilium/筆記/.placeholder');
-      await this.ensureFolder('lilium/筆記/notes/.placeholder');
-      await this.ensureFolder('lilium/圖片/.placeholder');
-      await this.ensureFolder('dictionaries/.placeholder');
+      // v0.3.79（onload 壓縮 A2）：四連串行落盤改並行（啟動關鍵路徑 IO 減半以上；
+      // 互不依賴，失敗各有 catch 不阻斷）。
+      await Promise.all([
+        this.ensureFolder('lilium/筆記/.placeholder'),
+        this.ensureFolder('lilium/筆記/notes/.placeholder'),
+        this.ensureFolder('lilium/圖片/.placeholder'),
+        this.ensureFolder('dictionaries/.placeholder'),
+      ]).catch(() => { /* 預建失敗不阻斷 */ });
     } catch { /* 預建失敗不阻斷 */ }
 
     this.plugin.registerView(VIEW_TYPE_UNIVERSAL_DICT, (leaf: WorkspaceLeaf) => {

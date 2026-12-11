@@ -295,29 +295,46 @@ function sync(view: EditorView): void {
   }
 }
 
-/**
- * v2.9.9-r4（107ad/107af 教訓）：主鏈直驅 sync——Obsidian 恢復 workspace 的 leaf 其
+/*
  * EditorView 在插件 onload 前構造，extension 遲到且 ViewPlugin 構造期 sync 的 patch
  * guard 可能失敗（viewState 方法未就緒），之後又無 update 事件可重試 → 小檔直排
  * 編輯態 2 行死鎖。applyEditorMode／refreshAllViews 對每個 markdown editor 呼叫
  * 本函數直驅 sync（未 patch 時 requestMeasure 踢一腳讓 CM6 走 measure→update 週期）。
  */
+// v0.3.79（onload 壓縮 A3）：重試鏈全域去重——同一 EditorView 已有活躍重試鏈時
+// 不再起第二條（多 leaf×每次 layout-change 各起 24×250ms 鏈＝空轉累積 CPU，
+// dispatch({}) 空事務在大文檔上是重活）。鏈收斂或達上限時釋放。
+const activeRetryViews = new WeakSet<object>();
+
 export function syncEditorViewport(getView: () => EditorView | null): void {
+  // 去重：命中的 view 已有活躍鏈時跳過（鏈自身會收斂）
+  const cur = getView();
+  if (cur && activeRetryViews.has(cur)) return;
   // v2.9.9-r4（107aj 教訓）：applyEditorMode 時序中 iterateAllLeaves 拿到的 cm
   // 可能是**將被替換的舊實例**——閉包鎖定舊 view 的 dispatch 全部落空。
   // 因此每輪重取當前實例；收斂條件＝當前實例的視口行 DOM 覆蓋全篇（小檔整篇形態）。
+  if (cur) activeRetryViews.add(cur);
   let tries = 0;
   const retry = (): void => {
-    if (tries++ >= 24) return;
+    if (tries++ >= 24) {
+      if (cur) activeRetryViews.delete(cur);
+      return;
+    }
     try {
       const view = getView();
       if (view && view.dom?.isConnected) {
         sync(view);
         const docLines = view.state.doc.lines;
         const domLines = view.dom.querySelectorAll(".cm-line").length;
-        if (docLines > 0 && domLines >= docLines) return; // 全篇就位
+        if (docLines > 0 && domLines >= docLines) {
+          activeRetryViews.delete(view); // 收斂釋放
+          return; // 全篇就位
+        }
         view.dispatch({}); // 強制 CM6 走 update 重建行 DOM
-        if (view.dom.querySelectorAll(".cm-line").length >= docLines) return;
+        if (view.dom.querySelectorAll(".cm-line").length >= docLines) {
+          activeRetryViews.delete(view);
+          return;
+        }
       }
     } catch {
       // 防禦
@@ -325,6 +342,27 @@ export function syncEditorViewport(getView: () => EditorView | null): void {
     window.setTimeout(retry, 250);
   };
   window.setTimeout(retry, 60);
+}
+
+
+/**
+ * v0.3.79（審計 B1）：插件卸載時主動 unpatch 全部活躍 editor——舊設計依賴
+ * ViewPlugin.destroy 時序（晚於 onunload teardown），直排中禁用插件時
+ * patch 殘留至視圖銷毀；且固定字串旗標鍵使重載實例誤判已 patch。
+ * onunload 對全部 editor 強制還原官方 viewState。
+ */
+interface LeafLike { view?: unknown }
+export function unpatchAllEditorViews(
+  pluginApp: { workspace: { iterateAllLeaves: (cb: (leaf: LeafLike) => void) => void } },
+): void {
+  try {
+    pluginApp.workspace.iterateAllLeaves((leaf) => {
+      try {
+        const cm = (leaf.view as unknown as { editor?: { cm?: EditorView } })?.editor?.cm;
+        if (cm) unpatchViewState(cm);
+      } catch { /* 非 markdown leaf：跳過 */ }
+    });
+  } catch { /* 隔離 */ }
 }
 
 export function buildVerticalViewportExtension(): Extension {  return ViewPlugin.define((view) => {

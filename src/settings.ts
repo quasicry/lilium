@@ -28,6 +28,7 @@ export function deepAssignInto(
   }
 }
 import { renderDictSections } from "./dict/settings";
+import { ensureBundledFonts, disableFontStackOverride } from "./bundled-fonts";
 import { DEFAULT_SETTINGS as DICT_DEFAULT_SETTINGS } from "./dict/plugin";
 import { listSchemes } from "./translit-common";
 import { translitGroupLabel } from "./translit-ui";
@@ -49,6 +50,7 @@ export interface VWSettings {
   /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
   verticalFlow: "auto" | "off" | "on";
   showFlowToggle: boolean;
+  fontStackOverride: boolean;
 }
 
 export const DEFAULT_SETTINGS: VWSettings = {
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: VWSettings = {
   editorZoom: 1,
   verticalFlow: "auto",
   showFlowToggle: true,
+  fontStackOverride: true,
 };
 
 /* ---------------- S1：設置深鏈接（one-shot 手遞手） ----------------
@@ -292,6 +295,22 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             this.plugin.settings.showFlowToggle = v;
             await this.plugin.saveSettings();
             this.plugin.refreshDirectionToggle();
+          });
+        });
+      // v0.3.79（審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
+      // 強制覆蓋正文字體族（與 Custom Font/Style Settings 類插件共存）；
+      // @font-face 注入保留，直排文種 fallback 仍由 applyVerticalLsFix 承接。
+      new Setting(containerEl)
+        .setName(this.T("set.fontStackOverride"))
+        .setDesc(this.T("set.fontStackOverride.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.fontStackOverride !== false).onChange(async (v) => {
+            this.plugin.settings.fontStackOverride = v;
+            await this.plugin.saveSettings();
+            // 即時生效：關閉＝摘 stack 樣式；開啟＝重跑 ensureBundledFonts 重建
+            if (!v) disableFontStackOverride();
+            else void ensureBundledFonts(this.plugin.app, true);
+            this.plugin.refreshVerticalFlow();
           });
         });
       // 文檔書向三態（B' 案：文種驅動 auto 直排，錨定五草原文種）

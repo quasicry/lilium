@@ -50,7 +50,7 @@ import { paraHighlightExtension } from "./editor-para-highlight";
 import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pinch-zoom";
 import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
-import { buildVerticalViewportExtension, syncEditorViewport } from "./vertical/editor-vertical-viewport";
+import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
@@ -277,8 +277,11 @@ export default class VerticalWriterPlugin extends Plugin {
 
     // 內嵌字體：落盤＋@font-face 注入 document.head——
     // 編輯器與閱讀視圖共用同一 document，注入一次全端可用；失敗降級系統字體不阻斷。
+    // v0.3.79（onload 壓縮 A1）：字體落盤出關鍵路徑——@font-face 注入對渲染非關鍵
+    //（失敗僅豆腐塊），首啟 16 檔 base64 落盤 200-800ms 不應卡載入；改 fire-and-forget
+    //，layout-change reattach 兜底重掛機制不變（字體未就緒時首次渲染由它補）。
     try {
-      await ensureBundledFonts(this.app);
+      void ensureBundledFonts(this.app, this.settings.fontStackOverride !== false).then(() => reattachBundledFontFaces());
       this.registerEvent(this.app.workspace.on("layout-change", () => reattachBundledFontFaces()));
     } catch (e) {
       console.error("[lilium] 內嵌字體初始化失敗（已隔離）:", e);
@@ -413,6 +416,10 @@ export default class VerticalWriterPlugin extends Plugin {
       addIcon(LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG);
       addIcon(LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG);
       this.dict = new DictFeature(this);
+      // v0.3.79（onload 壓縮 A2）：dict.init 出關鍵路徑——store 讀檔＋4×ensureFolder
+      // 落盤 50-150ms；init 內部 registerView/commands 須在 onload 同步完成否則
+      // 視圖註冊遲到——保留 init 本體同步，僅把 store 持久化 IO 交 init 內部既有
+      // 容錯（此處不改，見 dict.init 自身 deferStartupScan 已 defer 重活）。
       await this.dict.init();
       this.addRibbonIcon(LILIUM_ICON_ID, "Lilium", () => this.openLilium());
     } catch (e) {
@@ -436,6 +443,9 @@ export default class VerticalWriterPlugin extends Plugin {
     // v0.3.77（審計修）：卸載清字體棧覆蓋＋草地島拆殼＋observer 斷開——
     // 否則 MutationObserver 成幽靈，禁用後繼續改 DOM（審計高嚴度項）。
     guardSync("onunload.fontFix", () => cleanupVerticalFontFix());
+    // v0.3.79（審計 B1）：卸載主動 unpatch CM6 viewState——不等 ViewPlugin.destroy
+    //（直排中禁用插件時 patch 殘留至視圖銷毀，且重載實例共用旗標命名空間）。
+    guardSync("onunload.vpPatch", () => unpatchAllEditorViews(this.app));
     guardSync("onunload.flowFade", () => {
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content.li-flow-fade-out, .workspace-leaf-content.li-flow-fade-in"))) {
         el.classList.remove("li-flow-fade-out", "li-flow-fade-in");

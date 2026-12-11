@@ -351,6 +351,24 @@ export const DICT: Record<string, Entry> = {
     "de": "Horizontal",
     },
   /* 直排書向三態（B' 案：錨定蒙/滿/回鶻/錫伯/八思巴五文種） */
+  "set.fontStackOverride": {
+    "zh-TW": "強制正文字體棧（含文種 fallback）",
+    "zh": "强制正文字体栈（含文种 fallback）",
+    "ja": "本文フォントスタックの強制上書き",
+    "ko": "본문 글꼴 스택 강제 적용",
+    "en": "Force body font stack (with script fallback)",
+    "fr": "Forcer la pile de polices du texte",
+    "de": "Text-Font-Stack erzwingen",
+  },
+  "set.fontStackOverride.desc": {
+    "zh-TW": "關閉後 lilium 不再以 !important 覆蓋正文字體族（與自訂字體主題／字體管理插件共存）；文種字元 fallback 仍由直排修復承接。",
+    "zh": "关闭后 lilium 不再以 !important 强制覆盖正文字体族（与自定义字体主题/字体管理插件共存）；文种字符回退仍由直排修复承接。",
+    "ja": "カスタムフォントテーマ等との競合を避けるため、lilium による本文フォントの強制上書きを無効化します（@font-face 登録と縦書きフォールバックは維持）。",
+    "ko": "사용자 지정 글꼴 테마와의 충돌을 피하려면 끄십시오(@font-face 등록과 세로쓰기 폴백은 유지).",
+    "en": "Disable to stop lilium's !important override of body font stack (for coexistence with font-theme plugins); @font-face registration and vertical fallback remain.",
+    "fr": "Désactive le forçage de la pile de polices (conflits avec thèmes de polices) ; les @font-face et le repli vertical restent actifs.",
+    "de": "Deaktiviert das erzwingen des Font-Stacks (Koexistenz mit Font-Theme-Plugins); @font-face und vertikaler Fallback bleiben aktiv.",
+  },
   "set.showFlowToggle": {
     "zh-TW": "顯示書向切換入口",
     "zh": "显示书向切换入口",
