@@ -349,6 +349,26 @@ function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
 }
 
 /**
+ * v0.3.80（用戶令：表格疊字）：表格 cell 疊印修——官方 app.css 對 td/th 有直接
+ * font-family 規則（zh1 實證：td/th computed 棧頭「??」, "??"，繼承斷裂＝疊字；
+ * 同 0.3.72 標題病）。逐元素掛 inline important 淨化棧（官方棧＋健康族＋內嵌族尾）。
+ * 掃描域同標題修：closest('.cm-editor'/'preview sizer')（table widget 是 cm-content
+ * 直接子元素，root=cm-content 可命中；閱讀態走 sizer）。同 data-li-font-fix 標防重。
+ */
+function applyTableFontFix(root: HTMLElement, fam: string): void {
+	try {
+		const official = getOfficialFontStack();
+		const stack = `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`;
+		const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
+		for (const el of Array.from(scope.querySelectorAll<HTMLElement>("td, th"))) {
+			if (el.dataset.liTableFix) continue;
+			el.style.setProperty("font-family", stack, "important");
+			el.dataset.liTableFix = "1";
+		}
+	} catch { /* 隔離 */ }
+}
+
+/**
  * 直排疊印根治：對 preview sizer 全域掛健康族 font-family（一次）。
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
@@ -371,6 +391,8 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			applyMonospaceFontFix(root, famEarly);
 			// v0.3.72：標題補掛（重入路徑：官方漸進渲染後到的 inline-title）
 			applyTitleFontFix(root, famEarly);
+			// v0.3.80：表格 cell 補掛（漸進渲染後到的 table widget）
+			applyTableFontFix(root, famEarly);
 			// v0.3.68：草地文種直排島補掛（漸進渲染後到的文本節點）
 			applyGrasslandIslands(root);
 			return;
@@ -401,6 +423,8 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			applyMonospaceFontFix(root, fam);
 			// v0.3.72：標題（inline-title）疊印修——官方 app.css 直接命中標題
 			applyTitleFontFix(root, fam);
+			// v0.3.80：表格 cell 疊印修——官方 td/th 直接 font-family 規則斷繼承
+			applyTableFontFix(root, fam);
 			// v0.3.68：草地文種（蒙/滿/回鶻/八思巴）直排島——文種專用棧＋
 			// vertical-lr＋sideways，對齊轉寫面板渲染效果
 			applyGrasslandIslands(root);
@@ -512,6 +536,11 @@ export function cleanupVerticalFontFix(): void {
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>(".inline-title[data-li-title-fix]"))) {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liTitleFix;
+		}
+		// v0.3.80：表格 cell 淨化棧清理
+		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-table-fix]"))) {
+			el.style.removeProperty("font-family");
+			delete el.dataset.liTableFix;
 		}
 		// observer teardown：root 樹即將拆——斷開全部觀察
 		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
