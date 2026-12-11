@@ -3433,17 +3433,19 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    （淡入上滑），動畫完成移除 class。
    v0.3.91（切換性能優化）：fade-out 180→80ms、fade-in 240→160ms——切換本體
    僅 ~15ms（zr3/zr4 實證），體感瓶頸是人工等待；wm 重建（~220ms）落在
-   fade-in 窗口（80~240ms）內仍被掩蓋。 */
+   fade-in 窗口（80~240ms）內仍被掩蓋。
+   v0.3.92（用戶回饋「切得太快不像自然過渡」）：fade-out 80→120ms、
+   fade-in 160→220ms 折衷——保留性能收益、恢復自然節奏。 */
 .workspace-leaf-content.li-flow-fade-out {
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 80ms ease-in, transform 80ms ease-in;
+  transition: opacity 120ms ease-in, transform 120ms ease-in;
   pointer-events: none;
 }
 .workspace-leaf-content.li-flow-fade-in {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
 }
 
 /* v0.3.78（審計低修 L8）：嵌入塊直排四修＋高亮著色的閱讀態平行規則——
