@@ -2504,13 +2504,23 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      改掛單值變數 --file-margins-y：桌面 32px、iPad（.is-mobile 官方重定義）
      8px——與閱讀模式每設備自動一致。 */
   /* v0.3.88（用戶令：iPad 上編輯態上下邊距依然十分小）：官方 .is-mobile 重定義
-     --file-margins-y: 8px（桌面 32px）——0.3.85 跟隨後 iPad 上=8px 過小。
-     max() 下限：--file-margins-y 與 32px 取大者＝桌面 32 不變、iPad 至少 32px。 */
-  padding-top: max(var(--file-margins-y, 32px), 32px) !important;
-  padding-bottom: max(var(--file-margins-y, 32px), 32px) !important;
-  /* 顯式鎖定「起始邊錨定」（lilith v2.8.67）：.cm-scroller 是 CM6 flex 容器，
-     直排下交叉起點＝lr 左緣 → 內容貼左。顯式收口 flex-start，
-     把「錨左」由依賴宿主預設升級為插件保證（vertical-lr 下交叉起點＝左，正確）。 */
+     --file-margins-y: 8px（桌面 32px）——0.3.85 跟隨後 iPad 上=8px 過小；
+     0.3.89 max() 下限 32px 修復生效。
+     v0.3.90（用戶令）：兩態兩端統一——上下頁邊距固定 48px（不隨設備/設置）。 */
+  padding-top: 48px !important;
+  padding-bottom: 48px !important;
+}
+/* v0.3.90（用戶令）：直排閱讀模式上下頁邊距同統一 48px——蓋官方
+   .markdown-preview-view { padding: var(--file-margins) }（iPad is-mobile
+   8px/桌面 32px→統一 48；僅覆蓋物理上下兩邊，左右留官方）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view {
+  padding-top: 48px !important;
+  padding-bottom: 48px !important;
+}
+/* 顯式鎖定「起始邊錨定」（lilith v2.8.67）：.cm-scroller 是 CM6 flex 容器，
+   直排下交叉起點＝lr 左緣 → 內容貼左。顯式收口 flex-start，
+   把「錨左」由依賴宿主預設升級為插件保證（vertical-lr 下交叉起點＝左，正確）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-scroller {
   align-items: flex-start !important;
   /* 解鉗 flex 鏈：允許 .cm-scroller 在交叉軸收縮到視圖寬，內容才能 overflow-x 橫向捲動 */
   min-block-size: 0 !important;
@@ -2679,7 +2689,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
      pre 內 sh=ch 無溢出判據＝區塊內無軸。max-height 扣除視口上緣（viewTop 78
      ＋file-margins 上）＋下緣余量，pre 完整落在視口內；內容超限即觸發 pre 自身
      overflow（auto）＝區塊內上下滾動軸。 */
-  max-height: calc(min(var(--li-vv-height, 100vh), 100vh) - 110px);
+  max-height: calc(min(var(--li-vv-height, 100vh), 100vh) - 136px);
   width: auto;
   max-width: 40vw;
   overflow: auto;
