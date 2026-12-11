@@ -2685,6 +2685,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   overflow-x: auto !important;
   overflow-y: auto !important;
 }
+/* v0.3.83（用戶令：代碼塊上下溢出頁面應做上下滾動軸）：zj20 實錘——超長 token
+   列沿 y 推進貼滿視口上下被裁（行框 h=列高 564 恆拉伸、max-height 716 未觸發
+   收縮），overflow-y auto 無溢出判據＝滾動軸不出。修：行框 inline 軸（直排=y）
+   顯式高度約束（calc(100vh - 130px)＝視口扣 header/margin）＋inline-size 響應
+   內容收縮（height:fit-content 觸發行框真實縮），內容超約束即出上下滾動軸；
+   未超時行框維持原樣（零破壞）。滾動軸顯式繪製見下方選擇器補項。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-codeblock {
+  height: fit-content !important;
+  max-height: calc(min(var(--li-vv-height, 100vh), 100vh) - 130px) !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-content .cm-line.HyperMD-codeblock {
+  /* 直排行框是 flex 拉伸——self-start 解拉伸才讓 fit-content 生效 */
+  align-self: flex-start !important;
+}
 /* 閱讀態行內代碼隨直排列流（v2.9.5）：復位規則命中 code 時行內 code 也被打橫排、
    兩態不對稱——:not(pre *)＝只摘出不在代碼塊內的行內 code（CSS Level 4）。
    特異度與復位規則平手、源順序靠後取勝。 */
@@ -3232,14 +3246,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 }
 /* ② 滾動軸顯式繪製：三類塊兩態＋頁面級（10px、thumb muted、hover 加深——
    直排下實測原生軸 2px 物理不可見，用戶視為「沒有滾動軸」）。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar {
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-line.HyperMD-codeblock::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-track {
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-track,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-line.HyperMD-codeblock::-webkit-scrollbar-track {
   background: transparent;
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-thumb {
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(pre, table, blockquote, .markdown-preview-view, .cm-scroller)::-webkit-scrollbar-thumb,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-line.HyperMD-codeblock::-webkit-scrollbar-thumb {
   background: var(--background-modifier-border);
   border-radius: 5px;
 }
