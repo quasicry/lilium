@@ -3329,22 +3329,38 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    v0.3.81：用戶實測指示器未在「屬性」正上方＋零縮進貼字（zi2 幾何：ind x116-147
    vs title x120-139 僅 4px 交疊、svg 24px 被壓成 h10 變形）。修正：指示器
    與 title 列軸心對齊（left 對準 title 列起點）＋block 方向（直排=縱向）
-   上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。 */
+   上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。
+   v0.3.95（用戶令）：指示器改「列位置居中」——absolute 疊放列帶縱向中點
+   （top:50%＋translateY(-50%)）＋水平置中；title 縮進歸零（貼列左緣）。
+   指示器壓字中段＝徽章式呈現，補圓形底色保可讀可點。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
   position: relative !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator {
   position: absolute !important;
-  top: -30px !important;
-  left: 2px !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
   width: 24px !important;
   height: 24px !important;
   margin: 0 !important;
   padding: 0 !important;
+  background: var(--background-primary) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+  border-radius: 50% !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator svg.svg-icon {
   width: 16px !important;
   height: 16px !important;
+}
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .metadata-properties-title {
+  padding-inline-start: 0 !important;
+  margin-inline-start: 0 !important;
+}
+/* 縮進實源＝heading 自身 padding 4px（zv9 實證 titleOff=4）——歸零讓「屬性」貼列緣 */
+.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
+  padding: 0 !important;
 }
 
 /* v0.3.54：直排摺疊態佔位壓縮——metadata-container 摺疊時幾何仍佔 1024×616
