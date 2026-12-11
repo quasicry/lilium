@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * v2.8.78：原生編輯器直排「正文空白／無法滾動」的根因修復。
+ * 原生編輯器直排「正文空白／無法滾動」的根因修復。
  *
  * CodeMirror 6 的虛擬化視口（viewport）按物理 Y 軸計算：直排下所有列共享同一段
  * Y 高度，CM6 誤以為「可見範圍 = 開頭幾行」，於是只渲染少數行、scrollWidth 永遠
@@ -16,7 +16,7 @@
  * 此 patch 僅在 `body.li-editor-vertical-active` 且 `.cm-scroller` 的
  * writing-mode 為 vertical-* 時生效；有版本守衛（方法不存在則空轉）。
  *
- * v2.8.81（效能）：**視口駐留**（persist hold）。
+ * 效能：**視口駐留**（persist hold）。
  * 舊行為「切回橫排就 unpatch」有一個隱性代價：CM6 銷毀整篇行 DOM（viewport 縮回
  * 虛擬化小視口），使用者再切回直排時又要從零重建全部行（實測 9,262 字經文 246 行，
  * 每次重建 ~215ms 長任務）——直排↔橫排來回按的卡頓來源。
@@ -27,7 +27,7 @@
  * 不再重建行 DOM。
  */
 /**
- * v2.9.9-r4（P1）：**分批視口**（batched viewport）。
+ * r4（P1）：**分批視口**（batched viewport）。
  * 直排下 CM6 原生虛擬化失效（物理 Y 量測塌縮，撤 patch 實測只渲染 2 行且滾動
  * 長不出新行），整篇 viewport 是唯一可用形態——但 15,000+ 行文檔整篇 build 是
  * 18–20s 的單一凍結長任務（Obsidian insertBefore 71% CPU，無法中斷）。
@@ -50,17 +50,17 @@ const PATCHED = "__liVpPatched";
 const ORIG_GET = "__liVpOrigGet";
 const ORIG_APP = "__liVpOrigApp";
 const VERT_MODE = "__liVpVerticalMode";
-/** v2.8.81：hold 期間記下「曾經全量」的標記 */
+/** hold 期間記下「曾經全量」的標記 */
 const HELD = "__liVpHeld";
-/** v2.9.9-r4：分批狀態（掛 viewState 上，生命週期隨 patch） */
+/** r4：分批狀態（掛 viewState 上，生命週期隨 patch） */
 const BATCH = "__liVpBatch";
 
 /**
- * v2.8.81：hold 守門——文檔邏輯行數超過此值時不駐留全量視口
+ * hold 守門——文檔邏輯行數超過此值時不駐留全量視口
  * （橫排下恢復 CM6 虛擬化，避免超大筆記被整篇 DOM 拖慢滾動/輸入）。
  * 246 行 ≈ 9 千字經文；2,000 行 ≈ 7 萬字，CM6 無虛擬化仍順暢。
  *
- * v2.9.9-r3：2,000 → 600。與閱讀態視口門控閾值
+ * r3：2,000 → 600。與閱讀態視口門控閾值
  * （preview-virtualizer.ts PREVIEW_VIRTUAL_MAX_LINES）對齊，兩者解耦但同值；
  * 實測編輯態直排 15,000 行全量渲染 settle 86s（6.1 萬 cm-line DOM），
  * 600 行以下無虛擬化仍順暢。
@@ -83,7 +83,7 @@ function docLineCount(view: EditorView): number {
 }
 
 /**
- * v2.9.9-r4（P1）：分批視口狀態。
+ * r4（P1）：分批視口狀態。
  * toLine：目前批次目標（邏輯行數，含緩衝）；timer：成長定時器；gen：世代（換檔作廢）。
  */
 interface BatchState {
@@ -96,7 +96,10 @@ interface BatchState {
   rearm?: boolean;
 }
 
-/** 首批行數：一屏（~60 行）的 20 餘倍，首批 build 實測 ~1s 內 */
+/** 首批行數：一屏（~60 行）的 20 餘倍，首批 build 實測 ~1s 內。
+ * v0.3.94 嘗試 700（縮小首批）實證紅燈：成長鏈卡 676 行不補齊（zu6/zu7，
+ * 舊值下成長鏈僅脆弱工作一次）——**回退 1500**，首批幾乎=中檔全篇（1550 行
+ * 實證 1.2s 全渲染），超大檔靠舊參數驗證過的分批。 */
 const BATCH_FIRST_LINES = 1500;
 /** 每批增量行數 */
 const BATCH_STEP_LINES = 2000;
