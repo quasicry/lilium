@@ -3234,6 +3234,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   position: relative;
   top: -0.3em;
 }
+/* v0.3.97（用戶令：閱讀模式腳注與序號間距挨太近）：閱讀態 sup.footnote-ref
+   沿推進軸（vertical-rl inline 軸＝縱向）雙側 0.3em 間距——與編輯態
+   .cm-footref margin-inline 0.25em 同構；CDP 實證閱讀態標記與前後字零間隙
+   （zx1/zx-fn-zoom 截圖定讞挨貼）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view sup.footnote-ref {
+  display: inline-block;
+  margin-inline: 0.3em;
+}
 /* v0.3.38（用戶令：序號疊字/腳注與序號緊挨）：CDP 實錘兩組腳注間 0px
    （[^1] 底=[^2] 頂同 y135）且相鄰正文 span 被擠壓 h0——padding 1.8px 不足。
    修＝首段 margin-block-start 0.5em＋尾段 margin-block-end 0.5em（沿推進軸
