@@ -91,15 +91,43 @@ function applyEmbedBlockClasses(view: EditorView): void {
     // 段落高亮——嵌入是 cm-content 直接子 widget（無 .cm-line 祖先，CSS 後代
     // 規則永不命中），與 cm-embed-block 同病——納入同一 posAtDOM 反查段落
     // 歸屬邏輯，直接掛 active/dim class（0.3.73 曾實作驗證，暫撤後用戶令回裝）。
+    // v0.3.80（用戶令：表格表頭適配）：**表格 widget posAtDOM 恆返 0**（zg14 實證，
+    // widget 內容不在 doc 座標系，與嵌入塊不同）——posAtDOM 路徑對表格段落歸屬
+    // 全錯。表格本體改「源碼序號對位」：doc 掃描表格語法段（≥2 連續 | 開頭行）
+    // 序號 ↔ DOM .cm-table-widget 出現序號一一對位。
     const blocks = view.dom.querySelectorAll<HTMLElement>(".cm-embed-block, .internal-embed.markdown-embed");
+    // 先掃表格段落表（文種無關：| 開頭＝表格語法行；≥2 連續行成段）
+    const tableParas: Array<{ start: number; end: number }> = [];
+    {
+      let n = 1;
+      while (n <= doc.lines) {
+        if (doc.line(n).text.trimStart().startsWith("|")) {
+          const st = n;
+          let e2 = n;
+          while (e2 + 1 <= doc.lines && doc.line(e2 + 1).text.trimStart().startsWith("|")) e2++;
+          if (e2 > st) tableParas.push({ start: st, end: e2 });
+          n = e2 + 1;
+        } else n++;
+      }
+    }
+    let tableIdx = -1;
     blocks.forEach((b) => {
-      const pos = view.posAtDOM(b, 0);
-      const n = doc.lineAt(pos).number;
-      // 找該行所屬段落（與 buildDecorationsInner 同一空行分段語義）
-      let start = n;
-      while (start > 1 && doc.line(start - 1).text.trim().length > 0) start--;
-      let end = n;
-      while (end < doc.lines && doc.line(end + 1).text.trim().length > 0) end++;
+      // v0.3.80：表格 widget（cm-table-widget）走序號對位；posAtDOM 恆 0 對表格全錯。
+      const isTable = b.classList.contains("cm-table-widget");
+      let start: number, end: number;
+      if (isTable) {
+        tableIdx++;
+        const tp = tableParas[tableIdx];
+        if (!tp) { b.classList.remove("li-para-active", "li-para-dim"); return; }
+        start = tp.start; end = tp.end;
+      } else {
+        const pos = view.posAtDOM(b, 0);
+        const n = doc.lineAt(pos).number;
+        start = n;
+        while (start > 1 && doc.line(start - 1).text.trim().length > 0) start--;
+        end = n;
+        while (end < doc.lines && doc.line(end + 1).text.trim().length > 0) end++;
+      }
       const active = cursorLine >= start && cursorLine <= end;
       b.classList.toggle("li-para-active", active);
       b.classList.toggle("li-para-dim", !active);

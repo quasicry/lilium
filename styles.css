@@ -3422,3 +3422,34 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   right: auto;
   top: 4px;
 }
+
+/* v0.3.80（用戶令）：直排編輯態表格表頭的段落高亮適配——官方 `.markdown-rendered th`
+   有直接 color 規則（特異性高於 embed-block 本體 dim），繼承被斷＝表頭恆亮（zg1 實證：
+   dim 態 td 0.42 變暗而 th 恆 rgb(34)）。補 th/thead 後代顯式 color；表頭背景/框線
+   透明（直排表頭樣式 0.3.5x 定讞）原樣不動＝表格樣式零破壞。 */
+.cm-editor .cm-embed-block.li-para-dim table thead tr > th,
+.cm-editor .cm-line.li-para-dim .cm-embed-block table thead tr > th {
+  color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .cm-editor .cm-embed-block.li-para-dim table thead tr > th,
+  .cm-editor .cm-line.li-para-dim .cm-embed-block table thead tr > th {
+    color: var(--text-muted) !important;
+  }
+}
+.cm-editor .cm-embed-block.li-para-active table thead tr > th,
+.cm-editor .cm-line.li-para-active .cm-embed-block table thead tr > th {
+  color: var(--text-normal) !important;
+}
+
+/* v0.3.80：td 同保險（部分主題給 td 直接 color 會同樣斷繼承）＋dim 態表體底色
+   變淡（表格樣式語義保留，僅亮度跟隨段落 dim）。 */
+.cm-editor .cm-embed-block.li-para-dim table td {
+  color: color-mix(in srgb, var(--text-normal) 42%, transparent) !important;
+}
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .cm-editor .cm-embed-block.li-para-dim table td { color: var(--text-muted) !important; }
+}
+.cm-editor .cm-embed-block.li-para-active table td {
+  color: var(--text-normal) !important;
+}
