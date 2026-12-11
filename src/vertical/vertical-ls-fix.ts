@@ -34,7 +34,16 @@ const HEALTHY_FAMILY_CANDIDATES = [
 	// 規則：TC／HK 優先於 SC——繁體環境（iPad 預設
 	// PingFang HK 等）不得被簡體族搶先覆蓋；SC 排後僅作簡體環境兜底。
 	// TC／HK（繁體優先）
+	// v0.3.98（用戶令：匹配更多免費主流港台字體）：補 Noto HK 系＋開源港台字體
+	// ——行為探測把關（推進比 ≥0.9），未實存的族自然落空不誤傷；仍 TC/HK＞SC。
 	"Noto Sans CJK TC", "Noto Serif CJK TC",
+	"Noto Sans HK", "Noto Serif HK", "Noto Sans CJK HK", "Noto Serif CJK HK",
+	"Source Han Sans TC", "Source Han Serif TC", "Source Han Sans HC", "Source Han Serif HC",
+	"Sarasa Gothic TC", "Sarasa Gothic HC", "Sarasa Term TC", "Sarasa Mono TC",
+	"GenSenRounded TC", "GenRyuMin TC", "GenWanMin TC", "GenJyuuGothic TC",
+	"LXGW WenKai TC", "LXGW WenKai Mono TC", "霞鶩文楷 TC", "霞鶩文楷",
+	"Chiron Hei HK", "Iansui", "芫荽", "jf open 粉圓", "JF OpenHuninn",
+	"TW-Kai", "TW-Sung", "全字庫楷體", "全字庫正楷體", "全字庫正宋體",
 	"PingFang TC", "PingFang HK",
 	"Microsoft JhengHei", "PMingLiU", "MingLiU", "Songti TC", "Heiti TC",
 	// SC／其他（簡體兜底）
@@ -65,6 +74,10 @@ const LOCAL_FONT_CJK_HINTS = [
 	"yanti", "yuan", "fang", "kai", "wenkai", "hanz", "ideograph",
 	"pingfang", "yahei", "jhenghei", "heiti", "dengxian", "simsun",
 	"wqy", "wenkai", "noto", "source han", "sarasa", "更纱", "思源", "文楷",
+	// v0.3.98（免費主流港台字體）：本地枚舉過濾關鍵字補港台系
+	// （不列 "tc"——拉丁族名常含，探測成本無謂膨脹；行為探測最終把關）
+	"hk", "hc", "tw-", "openhuninn", "粉圓", "芫荽", "ian sui",
+	"chiron", "gensen", "genryu", "genwan", "genjyuu", "全字庫",
 ];
 
 async function enumerateLocalCJKFamilies(): Promise<string[]> {
