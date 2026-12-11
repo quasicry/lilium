@@ -3330,25 +3330,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    vs title x120-139 僅 4px 交疊、svg 24px 被壓成 h10 變形）。修正：指示器
    與 title 列軸心對齊（left 對準 title 列起點）＋block 方向（直排=縱向）
    上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。
-   v0.3.95（用戶令）：指示器改「列位置居中」——absolute 疊放列帶縱向中點
-   （top:50%＋translateY(-50%)）＋水平置中；title 縮進歸零（貼列左緣）。
-   指示器壓字中段＝徽章式呈現，補圓形底色保可讀可點。 */
+   v0.3.96（用戶裁定）：撤徽章底（bg/border/shadow 全撤）；指示器錨列帶頂段
+   （top:0）水平居中，「屬性」詞下移 1.5em（margin-inline-start，豎排 inline 軸
+   ＝縱向下移）——字起點恰在指示器下緣，零交疊。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
   position: relative !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator {
   position: absolute !important;
-  top: 50% !important;
+  top: 0 !important;
   left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  transform: translateX(-50%) !important;
   width: 24px !important;
   height: 24px !important;
   margin: 0 !important;
   padding: 0 !important;
-  background: var(--background-primary) !important;
-  border: 1px solid var(--background-modifier-border) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
-  border-radius: 50% !important;
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator svg.svg-icon {
   width: 16px !important;
@@ -3356,7 +3352,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 }
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .metadata-properties-title {
   padding-inline-start: 0 !important;
-  margin-inline-start: 0 !important;
+  /* 豎排 vertical-rl：inline 軸＝縱向，「下移 1.5em」＝推離 inline start（頂部）
+     → margin-inline-start（v0.3.96 訂正：block-start 在 vertical-rl 是橫向軸，
+     0.3.95 首版誤用 margin-block-start 無位移實證 zw1 titleY 不動）。 */
+  margin-inline-start: 1.5em !important;
 }
 /* 縮進實源＝heading 自身 padding 4px（zv9 實證 titleOff=4）——歸零讓「屬性」貼列緣 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
