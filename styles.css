@@ -2503,8 +2503,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      padding 屬性無效→回落）且桌面官方 computed 另有層疊換算（28.64≠32）。
      改掛單值變數 --file-margins-y：桌面 32px、iPad（.is-mobile 官方重定義）
      8px——與閱讀模式每設備自動一致。 */
-  padding-top: var(--file-margins-y, 32px);
-  padding-bottom: var(--file-margins-y, 32px);
+  /* v0.3.88（用戶令：iPad 上編輯態上下邊距依然十分小）：官方 .is-mobile 重定義
+     --file-margins-y: 8px（桌面 32px）——0.3.85 跟隨後 iPad 上=8px 過小。
+     max() 下限：--file-margins-y 與 32px 取大者＝桌面 32 不變、iPad 至少 32px。 */
+  padding-top: max(var(--file-margins-y, 32px), 32px);
+  padding-bottom: max(var(--file-margins-y, 32px), 32px);
   /* 顯式鎖定「起始邊錨定」（lilith v2.8.67）：.cm-scroller 是 CM6 flex 容器，
      直排下交叉起點＝lr 左緣 → 內容貼左。顯式收口 flex-start，
      把「錨左」由依賴宿主預設升級為插件保證（vertical-lr 下交叉起點＝左，正確）。 */
