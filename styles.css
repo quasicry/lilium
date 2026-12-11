@@ -2498,11 +2498,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
   /* v0.3.84（用戶令：編輯模式頁面上下邊距對齊閱讀模式）：上下（物理 y）邊距
-     掛官方 --file-margins（與閱讀態 .markdown-preview-view padding 同源，用戶
-     改設置「縮放與邊距」兩態同步）。padding-inline 已由下方解鉗規則管理，此處
-     僅覆蓋物理上下兩邊。 */
-  padding-top: var(--file-margins, 32px);
-  padding-bottom: var(--file-margins, 32px);
+     掛官方變數（與閱讀態 .markdown-preview-view padding 同源）。
+     v0.3.85 修正：v0.3.84 誤掛 --file-margins（雙值簡寫「y x」，展開進單邊
+     padding 屬性無效→回落）且桌面官方 computed 另有層疊換算（28.64≠32）。
+     改掛單值變數 --file-margins-y：桌面 32px、iPad（.is-mobile 官方重定義）
+     8px——與閱讀模式每設備自動一致。 */
+  padding-top: var(--file-margins-y, 32px);
+  padding-bottom: var(--file-margins-y, 32px);
   /* 顯式鎖定「起始邊錨定」（lilith v2.8.67）：.cm-scroller 是 CM6 flex 容器，
      直排下交叉起點＝lr 左緣 → 內容貼左。顯式收口 flex-start，
      把「錨左」由依賴宿主預設升級為插件保證（vertical-lr 下交叉起點＝左，正確）。 */
