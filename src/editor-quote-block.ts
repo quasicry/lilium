@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * 引用塊整體結構標記（r69 / v2.9.75）。
+ * 引用塊整體結構標記。
  *
- * 用戶裁定：直排編輯模式嵌套引用應是「跨列的同一塊圓角方形底子」，
+ * 直排編輯模式嵌套引用應是「跨列的同一塊圓角方形底子」，
  * 而非各自逐行的圓角塊；第一層首列邊線橫跨包含第二層所在列，
  * 第二層邊線縮進。CM6 行是獨立 DOM，CSS 無法知道「哪行是塊首/塊尾/最大層級」，
  * 故由 ViewPlugin 掃描文檔：對每一段連續的引用行（trimStart 以 ">" 開頭）：
@@ -20,11 +20,16 @@ const FIRST = "li-quote-first";
 const LAST = "li-quote-last";
 const SPAN2 = "li-quote-span2";
 const SPAN3 = "li-quote-span3";
-// v0.3.37（用戶令：編輯態嵌套層/嵌套線對齊閱讀態）：每層自己的塊首標記——
+// （編輯態嵌套層/嵌套線對齊閱讀態）：每層自己的塊首標記——
 // 閱讀態每層 blockquote 各有一條塊頂分層線（y 階梯下移）；編輯態須知曉
 // 「level n 的第一列」才能在該列畫 n 層線。掛 li-quote-first-2/first-3。
 const FIRST2 = "li-quote-first-2";
 const FIRST3 = "li-quote-first-3";
+// （嵌套線結束端與開始端對稱）：嵌套區段塊尾標記——
+// level ≥2 區段（run 內 lvl 從 ≥2 跳回 1 的前一列）末列掛 li-quote-last-2、
+// ≥3 區段末列掛 li-quote-last-3；直排 CSS 以此在該列畫嵌套線尾端 9.6px 內縮。
+const LAST2 = "li-quote-last-2";
+const LAST3 = "li-quote-last-3";
 
 function quoteLevel(text: string): number {
   const t = text.trimStart();
@@ -48,7 +53,9 @@ function buildLineDecorations(view: EditorView): DecorationSet {
       if (!inRun) return;
       const firstDeco = Decoration.line({ class: FIRST + (runMax >= 3 ? " " + SPAN3 : runMax >= 2 ? " " + SPAN2 : "") });
       decos.push({ from: runStart, to: runStart, deco: firstDeco });
-      decos.push({ from: endLine, to: endLine, deco: Decoration.line({ class: LAST }) });
+      // run 尾列若停在最深層（嵌套塊以深層結尾），同掛嵌套區段塊尾標記。
+      const lastCls = LAST + (prevLvl >= 3 ? " " + LAST3 : prevLvl >= 2 ? " " + LAST2 : "");
+      decos.push({ from: endLine, to: endLine, deco: Decoration.line({ class: lastCls }) });
       inRun = false;
       runMax = 0;
       prevLvl = 0;
@@ -62,10 +69,15 @@ function buildLineDecorations(view: EditorView): DecorationSet {
           runStart = line.from;
         }
         if (lvl > runMax) runMax = lvl;
-        // v0.3.37：level 深化處＝該層塊首（prevLvl < lvl 且非 run 首）——掛該層 first-N。
+        // level 深化處＝該層塊首（prevLvl < lvl 且非 run 首）——掛該層 first-N。
         // run 首行已由 FIRST 承擔（lvl=1 時）；n≥2 層塊首＝lvl 從淺跳深的行。
         if (lvl >= 2 && prevLvl < lvl) {
           decos.push({ from: line.from, to: line.from, deco: Decoration.line({ class: lvl >= 3 ? FIRST3 : FIRST2 }) });
+        }
+        // level 淺化處＝嵌套區段塊尾在上一列（prevLvl ≥2 且 lvl <2）——
+        // 掛 LAST2/LAST3（區段最大深度取 prevLvl：3 層塊尾掛 last-3，2 層掛 last-2）。
+        if (lvl === 1 && prevLvl >= 2) {
+          decos.push({ from: doc.line(n - 1).from, to: doc.line(n - 1).from, deco: Decoration.line({ class: prevLvl >= 3 ? LAST3 : LAST2 }) });
         }
         prevLvl = lvl;
       } else if (inRun) {
