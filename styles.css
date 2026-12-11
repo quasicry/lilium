@@ -2821,6 +2821,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       var(--blockquote-border-color, var(--background-modifier-border)))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::before {
@@ -2841,13 +2842,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       var(--blockquote-border-color, var(--background-modifier-border)))
       9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      -9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      -9.6px 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 /* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
@@ -2867,11 +2870,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      -9.6px calc(0.48em + 22px) / calc(100% + 19.2px) 2px no-repeat,
+      -9.6px calc(0.48em + 22px) / calc(100%) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2 {
   background:
@@ -2880,19 +2884,21 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      0 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
   /* v0.3.99：q3 同構雙線層（主線＋嵌套線 +45px）。 */
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      -9.6px calc(0.48em + 45px) / calc(100% + 19.2px) 2px no-repeat,
+      -9.6px calc(0.48em + 45px) / calc(100%) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3 {
   background:
@@ -2901,8 +2907,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      0 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  background-origin: border-box;
 }
 
 /* v0.3.71（用戶令）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
@@ -2919,6 +2926,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 /* v0.3.99（用戶令：嵌套引用 dim 態線階梯對齊）：q2/q3 續列的 dim 規則缺嵌套
    階梯線 y（+22/+45px）——dim 蓋掉 r75 恆亮規則後二層線回落 7.68px 與塊首
@@ -2927,11 +2935,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      -9.6px calc(0.48em + 22px) / calc(100% + 19.2px) 2px no-repeat,
+      -9.6px calc(0.48em + 22px) / calc(100%) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim.li-quote-first-2 {
   background:
@@ -2940,18 +2949,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      0 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim {
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      -9.6px calc(0.48em + 45px) / calc(100% + 19.2px) 2px no-repeat,
+      -9.6px calc(0.48em + 45px) / calc(100%) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim.li-quote-first-3 {
   background:
@@ -2960,8 +2971,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      0 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 /* v0.3.99（用戶令：嵌套二層圓角對齊閱讀態）：閱讀態子塊獨立圓角（rad 12 全圓、
    zz2 實證 inset 46px）——編輯態 q2 塊尾補右端圓角（q2 塊首 first-2 左端圓角
@@ -2977,6 +2989,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
         var(--background-modifier-border))
         -9.6px 0.48em / calc(100% + 19.2px) 2px no-repeat,
       var(--background-primary);
+  background-origin: border-box;
   }
 }
 
@@ -3603,11 +3616,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last.li-para-dim {
   background:
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
-      -9.6px 0.48em / calc(100% - 9.6px) 2px no-repeat,
+      -9.6px 0.48em / calc(100%) 2px no-repeat,
     color-mix(in srgb, var(--background-primary) 95%, transparent);
+  background-origin: border-box;
 }
