@@ -271,7 +271,7 @@ export function brahmiRomanToNative(input: string, _opts?: TransliterationOption
     // esc 解析改共用 parseEscCp（{4,6} 貪婪吞後續 a-f 拉丁字母——真機實錘）
     // B2/r156：本分支**先於**任何單鍵匹配（數字/元音/輔音）——⟨U+11045⟩ 若先走
     // digitKeys 會被逐鍵拆成 𑁧𑁧𑁦𑁪𑁫（體例整段原子性實錘）。
-    const escB = parseEscCp(src.slice(i));
+    const escB = parseEscCp(src.slice(i, i + 16));
     if (escB !== null) {
       if (lastWasConsonant) out += cp(BRAHMI_VIRAMA);
       out += String.fromCodePoint(escB.cp);

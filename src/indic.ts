@@ -352,9 +352,13 @@ function tokenizeIast(input: string, mode: IndicMode, pali: boolean): Unit[] {
     .filter((k) => !(pali && (k === "ḷ" || k === "ḹ")))
     .sort((a, b) => b.length - a.length);
   const plainVowelKeys = Object.keys(VOWEL_INDEP).sort((a, b) => b.length - a.length);
+  // v0.3.143（性能修）：NUKTA 鍵陣列提升到迴圈外——舊實現在 while 內每位置
+  // 重新 Object.keys().sort()（O(n·T log T)），排查報告中危點。
+  const nuktaKeys = Object.keys(NUKTA_LATIN).sort((a, b) => b.length - a.length);
   let i = 0;
   while (i < text.length) {
-    const rest = text.slice(i);
+    // v0.3.143：限窗前視（鍵最長 4——r̥̄ 等；O(n) 化，原全尾拷貝 O(n²)）
+    const rest = text.slice(i, i + 8);
     let matched = false;
     // 聲化元音（IAST ṛ/ṝ/ḷ/ḹ；ISO r̥/r̥̄/l̥/l̥̄）
     for (const key of vocKeys) {
@@ -397,7 +401,7 @@ function tokenizeIast(input: string, mode: IndicMode, pali: boolean): Unit[] {
     if (matched) continue;
     // nukta 字母 q/z/f/ṛh/gh/kh（ḍh）——ISO 15919/ITRANS 慣用，
     // 輸出「基輔音＋093C」分解序（CompositionExclusions 規範形）
-    for (const key of Object.keys(NUKTA_LATIN).sort((a, b) => b.length - a.length)) {
+    for (const key of nuktaKeys) {
       if (rest.startsWith(key)) {
         units.push({ t: "nuktaCons", key });
         i += key.length;
@@ -489,7 +493,7 @@ function tokenizeIast(input: string, mode: IndicMode, pali: boolean): Unit[] {
     // \uXXXX 標註 token（未收錄碼位的顯式標註；大小寫皆收，出向統一大寫十六進位）
     // B2/r156：⟨U+XXXX⟩ 註記（roman 出向新體例）同路徑——parseEscCp 已雙體例解析。
     {
-      const esc = parseEscCp(text.slice(i));
+      const esc = parseEscCp(text.slice(i, i + 16));
       if (esc !== null) { units.push({ t: "esc", cpValue: esc.cp }); i += esc.width; continue; }
     }
     if (text.startsWith("||", i)) { units.push({ t: "other", ch: "||" }); i += 2; continue; }
@@ -1338,7 +1342,7 @@ export function hkToIast(input: string): string {
     // \uXXXX／⟨U+XXXX⟩ 顯式標註透傳（下層 tokenizeIast esc 分支還原；HK 的大小寫字母轉換不得吃掉標註 hex）
     // B2/r156：⟨U+XXXX⟩ 同體例透傳——U（hex 內）HK 鍵表會誤拆（U+0900→ऊ+०९०० 實錘）。
     {
-      const esc = parseEscCp(input.slice(i));
+      const esc = parseEscCp(input.slice(i, i + 16));
       if (esc !== null) { out += input.slice(i, i + esc.width); i += esc.width; continue; }
     }
     let hit = "";
@@ -1481,7 +1485,7 @@ function tokenizeItrans(input: string): ItransUnit[] {
       i++;
     } else {
       // \uXXXX 顯式標註（出向無鍵輔音 esc 對稱還原）——先於 other 兜底
-      const esc = parseEscCp(input.slice(i));
+      const esc = parseEscCp(input.slice(i, i + 16));
       if (esc !== null) {
         units.push({ t: "esc", cpValue: esc.cp });
         i += esc.width;

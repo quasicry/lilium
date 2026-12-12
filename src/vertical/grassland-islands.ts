@@ -73,14 +73,15 @@ function splitGrasslandRuns(node: Text): void {
 			i = j;
 			continue;
 		}
-		// 草地 run：連續草地字符（同文種段內任意字符都收——蒙/滿同段混排常態）
+		// 草地 run：**連續**草地字符——遇非草地字符即截斷（v0.3.143 修：
+		// 舊實現掃到「最後一個」草地字符才收 end，蒙-漢-蒙混排時中間漢字
+		// 被整段吞進 sideways 島＝書向字體全錯；正確語義＝連續段成島）。
 		let j = i;
 		let end = i;
 		while (j < text.length) {
 			const c2 = text.codePointAt(j)!;
-			if (scriptForCode(c2)) {
-				end = j + (c2 > 0xffff ? 2 : 1);
-			}
+			if (!scriptForCode(c2)) break;
+			end = j + (c2 > 0xffff ? 2 : 1);
 			j += c2 > 0xffff ? 2 : 1;
 		}
 		const span = doc.createElement("span");
@@ -143,10 +144,48 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 		let n: Node | null;
 		while ((n = walker.nextNode())) targets.push(n as Text);
 		for (const t of targets) splitGrasslandRuns(t);
-		// 迟到兜底 observer：一次掛上常駐（root 存續期內新增文本自動補拆）
+		// 迟到兜底 observer：一次掛上常駐（root 存續期內新增文本自動補拆）。
+		// v0.3.143（P0 性能修）：實測滿/蒙文直排插入 ≥4 字元即渲染進程無限凍結
+		// （100% CPU >30min，cf204-213 實錘）——舊回調無 debounce 且處理自身
+		// mutation 再觸發，每次擊鍵 O(全 root) TreeWalker 重掃失控。修三件：
+		// ① mutation 範圍過濾：僅處理「新增了含草地字符的文本節點」的記錄；
+		// ② 處理期 disconnect＋處理畢 re-observe：徹底斬斷自觸發遞歸；
+		// ③ debounce 120ms：擊鍵突發合併為一次全掃。 */
 		if (!islandObservers.has(root)) {
-			const mo = new MutationObserver(() => {
-				try { applyGrasslandIslands(root); } catch { /* 隔離 */ }
+			let timer: ReturnType<typeof setTimeout> | null = null;
+			const mo = new MutationObserver((recs) => {
+				try {
+					// ① 範圍過濾：只認「加入節點含草地文本」的 childList 記錄
+					let relevant = false;
+					const GRASS_RE = new RegExp("[\u1800]|[\u{10f70}-\u{10faf}]|[\u{a840}-\u{a87f}]", "u");
+					for (const r of recs) {
+						for (const n of Array.from(r.addedNodes)) {
+							if (n.nodeType !== 3) continue;
+							const t = n as Text;
+							const el = t.parentElement;
+							if (!el || el.closest(".li-grassland-island")) continue;
+							const tx = t.textContent ?? "";
+							if (tx && tx.length <= 512 && GRASS_RE.test(tx)) { relevant = true; break; }
+						}
+						if (relevant) break;
+					}
+					if (!relevant) return;
+					// ③ debounce：突發擊鍵合併
+					if (timer !== null) return;
+					timer = setTimeout(() => {
+						timer = null;
+						try {
+							// ② 斬自觸發：處理期不聽、畢後恢復
+							mo.disconnect();
+							applyGrasslandIslands(root);
+						} catch { /* 隔離 */ }
+						finally {
+							if (islandObservers.get(root) === mo) {
+								mo.observe(root, { childList: true, subtree: true });
+							}
+						}
+					}, 120);
+				} catch { /* 隔離 */ }
 			});
 			mo.observe(root, { childList: true, subtree: true });
 			islandObservers.set(root, mo);

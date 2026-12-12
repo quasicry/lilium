@@ -144,7 +144,7 @@ export function mongolianToUnicode(latin: string, opts?: MongolianTranslitOption
     // \uXXXX 標註還原（未收錄碼位的顯式標註，往返無損）
     // esc 解析改共用 parseEscCp（{4,6} 貪婪吞後續 a-f 拉丁字母——
     // 真機實錘：\u300Ači → 0x30139E Invalid code point 崩潰，mongolian-corpus-gate 曝光）
-    const escM = parseEscCp(word.slice(i));
+    const escM = parseEscCp(word.slice(i, i + 16));
     if (escM !== null) { result += String.fromCodePoint(escM.cp); i += escM.width; continue; }
     let found = false;
     for (let len = 3; len >= 1; len--) {

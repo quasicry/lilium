@@ -148,7 +148,11 @@ export const subjoinLineDecorations = ViewPlugin.fromClass(
       this.decorations = buildDecorations(view);
     }
     update(u: ViewUpdate) {
-      if (u.docChanged || u.viewportChanged) {
+      // v0.3.143（P0 性能修）：僅 docChanged 觸發重掃——行級 lineDecoration/mark
+      // 只依 doc 內容，viewport 捲動不影響其值；舊條件含 viewportChanged 使
+      // 滾動也全文重掃（O(全文) 每次 scroll，排查報告高危點 2）。viewport 變化
+      // 下 Decoration.set(builder, true) 映射全域，無須重建。
+      if (u.docChanged) {
         this.decorations = buildDecorations(u.view);
       }
     }

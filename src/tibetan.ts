@@ -1866,7 +1866,7 @@ export function wylieExtToTibetan(input: string): string {
     // \u{...}／\uXXXX 顯式碼位標註（parseEscCp 體例：括號優先、6 位出向、4 位相容）——
     // 先於 PUNCT_TOKENS 命中：\u0F3E 型 token 即表內鍵位，括號寫法 \u{0F3E} 須由
     // 此分支原樣還原（統一格式；PUNCT_TOKEN_TO_CP 只收非括號字面鍵）。
-    const esc = parseEscCp(input.slice(i));
+    const esc = parseEscCp(input.slice(i, i + 16));
     if (esc !== null) {
       flush();
       out += cp(esc.cp);
