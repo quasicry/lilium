@@ -2845,13 +2845,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-blockquote-border:before {
   display: none !important;
 }
-/* r69：塊首/塊尾圓角（lr 鏡像：first＝物理左端、last＝物理右端） */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first {
-  border-radius: 12px 0 0 12px;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last {
-  border-radius: 0 12px 12px 0;
-}
 /* v0.3.37（用戶令：編輯態邊線對齊閱讀態）：r75 收短 6px → lilium 閱讀態定讞 9.6px
    （CDP 實錘閱讀態 ::before left/right 9.6px 內縮）——first=左收 9.6、last=右收 9.6。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first::after {
@@ -2911,10 +2904,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    掛 li-quote-last-2/3）畫嵌套線尾端 9.6px 內縮——嵌套線開始端（first-2 9.6 內縮）
    與結束端對稱（r75 語義；0.3.102 的 HyperMD-quote-2.li-quote-last 選擇器永不
    命中＝CM 深度 class 實為 HyperMD-quote-1——computed 實證）。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-last,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-last.li-para-dim {
-  border-radius: 0 12px 12px 0 !important;
-}
 
 /* v0.3.73（用戶令）：![[嵌入塊]] 直排三修——
    ①尺寸約束：官方嵌入限高鏈（content max-height 4000px＋overflow auto）是
