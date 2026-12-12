@@ -2930,9 +2930,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    v0.3.99（用戶令：編輯態引用塊樣式對齊閱讀態）：dim 態原 60%/42% 過淡＝
    引用塊幾乎無樣式（zy-edit-quote vision 定讞線與底都看不見）——向閱讀態
    （實灰底＋2px 清晰線，zy2 實證）對齊：底 85%、線 70%，保留 dim 差異化。 */
+/* v0.3.104（用戶令：dim 態引用灰底對齊閱讀態）：dim 底 95% 幾乎全透明＝
+   非編輯段落二層引用灰底帶消失、「縮進感」喪失（cf21 vision 定讞）——
+   改恆亮同款實色底（4% text mix＝閱讀態 0.965 灰），dim 差異化僅保留
+   文字變暗與線 70%。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-para-dim {
   background:
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 /* v0.3.102：dim 態主線（::after 同降 70%）——q1 主規則基準。 */
@@ -2948,7 +2952,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim.li-quote-first-2 {
@@ -2957,7 +2961,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim {
@@ -2966,7 +2970,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim.li-quote-first-3 {
@@ -2975,7 +2979,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 /* v0.3.99（用戶令：嵌套二層圓角對齊閱讀態）：閱讀態子塊獨立圓角（rad 12 全圓、
@@ -2998,7 +3002,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3 {
@@ -3014,7 +3018,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     linear-gradient(color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent),
       color-mix(in srgb, var(--blockquote-border-color, var(--background-modifier-border)) 70%, transparent))
       0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-last,
@@ -3653,11 +3657,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
    本段 bg 主線層移除（底色由 dim q1 主規則供）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first.li-para-dim {
   background:
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last.li-para-dim {
   background:
-    color-mix(in srgb, var(--background-primary) 95%, transparent);
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   background-origin: border-box;
 }
