@@ -2914,6 +2914,42 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     transparent;
   background-origin: border-box;
 }
+/* v0.3.111（用戶報：二層引用右面線長了且不對稱）：單列二層塊（first-2+last-2 同列）
+   兩規則衝突——first-2（源碼後）勝出＝嵌套線 pos 9.6 起、寬 100%-9.6＝右端貼列緣
+   （右面線長 9.6px 不對稱，cf100 實錘 grad x0 215.7 → 右端 257.5=列緣）。
+   補複合規則：嵌套線兩端對稱內縮 9.6（pos 9.6 / 寬 100%-19.2，同 overlay 口徑）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2.li-quote-last-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2.li-quote-last-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3.li-quote-last-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3.li-quote-last-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3 {
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
