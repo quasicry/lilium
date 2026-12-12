@@ -2893,7 +2893,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2909,7 +2909,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2918,7 +2918,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2930,7 +2930,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 22px) / calc(100% - 25.5px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2938,7 +2938,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 22px) / calc(100% - 25.5px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2946,7 +2946,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 45px) / calc(100% - 25.5px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2954,7 +2954,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 45px) / calc(100% - 25.5px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2962,7 +2962,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2979,7 +2979,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2995,7 +2995,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      14.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3021,12 +3021,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    塊首列（li-quote-first-2/3，editor-quote-block v0.3.37 掛）左端內縮 9.6px、
    層尾列（li-quote-last）右端內縮 9.6px。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3::after {
-  left: 14.6px;  /* v0.3.109b：q3 同構；v0.3.115（用戶令）：嵌套左端統一加 5px */
+  left: 9.6px;  /* v0.3.109b：q3 同構；v0.3.116（用戶令）：左端還原 9.6 */
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2::after {
-  /* v0.3.109b：left:0→9.6；v0.3.115（用戶令）：嵌套左端統一加 5px→14.6；
+  /* v0.3.109b：left:0→9.6；v0.3.116（用戶令）：左端還原 9.6。
      交界連續由左列負伸（right:-9.6）補，無疊加無縫。 */
-  left: 14.6px;
+  left: 9.6px;
 }
 
 /* v0.3.71（用戶令）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
