@@ -2877,14 +2877,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   right: 9.6px;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-last::after {
-  right: 9.6px;
+  right: 14.4px;
 }
 /* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
-  padding-block-end: 11px !important;
+  padding-block-end: 21px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
-  padding-block-end: 22px !important;
+  padding-block-end: 42px !important;
 }
 
 /* v0.3.109（A 案改回原生）：嵌套 bg 線層恢復（0.3.104 體系）——q2/q3 嵌套線
@@ -2960,10 +2960,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 24px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 24px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2971,10 +2971,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
+      9.6px calc(0.48em + 22px) / calc(100% - 24px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
+      9.6px calc(0.48em + 45px) / calc(100% - 24px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2982,10 +2982,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 14.4px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3040,10 +3040,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 14.4px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3054,10 +3054,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    / +68px（第4階）；padding-block-end 階梯 q4=63px q5=84px；主線尾列 right 18.9
    對齊 0.3.118 口徑；嵌套線右縮 19.2（pos 9.6 寬 100%-28.8，116/118 口徑）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4 {
-  padding-block-end: 33px !important;
+  padding-block-end: 63px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5 {
-  padding-block-end: 44px !important;
+  padding-block-end: 84px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4 {
   background:
@@ -3077,13 +3077,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 68px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 68px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3108,16 +3108,16 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 24px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 24px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 68px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 68px) / calc(100% - 24px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 91px) / calc(100% - 9.6px) 2px no-repeat,
+      0 calc(0.48em + 91px) / calc(100% - 24px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3152,9 +3152,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     transparent;
   background-origin: border-box;
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4.li-quote-last::after,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4.li-quote-last::after {
+  right: 19.2px;
+}
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5.li-quote-last::after {
-  right: 9.6px;
+  right: 24px;
 }
 /* v0.3.118 口徑補：q4/q5 主線每階 ::after 不需嵌套（主線僅一條 top 0.48em），上面
    last 修右端即可；q4/q5 交界續列由基類 right:-9.6 負伸。 */
