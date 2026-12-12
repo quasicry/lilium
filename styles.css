@@ -2866,10 +2866,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 /* v0.3.114（用戶令：編輯態一層引用邊線右端加 3px）：right 9.6→6.6（僅一層，
    :not 排除 q2/q3 嵌套列——嵌套尾列右端內縮語義由本 last 規則承擔不動）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3).li-quote-last::after {
-  right: 6.6px;
+  right: 4.8px;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3).li-quote-first.li-quote-last::after {
-  right: 6.6px;
+  right: 4.8px;
 }
 /* v0.3.118（用戶令：改的是第一條邊線——嵌套塊主線右端對齊嵌套線右縮 19.2）：
    q2/q3 尾列主線 ::after right 9.6→19.2（嵌套線右縮 19.2 不動，兩線等長）。 */
