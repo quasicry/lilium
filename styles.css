@@ -2882,10 +2882,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 }
 /* r67：嵌套階梯（lr：內縮在物理右＝padding-block-end；q2=21px、q3=42px） */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
-  padding-block-end: 14.4px !important;
+  padding-block-end: 9.6px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
-  padding-block-end: 14.4px !important;
+  padding-block-end: 9.6px !important;
 }
 
 /* v0.3.109（A 案改回原生）：嵌套 bg 線層恢復（0.3.104 體系）——q2/q3 嵌套線
@@ -3055,10 +3055,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    / +68px（第4階）；padding-block-end 階梯 q4=63px q5=84px；主線尾列 right 18.9
    對齊 0.3.118 口徑；嵌套線右縮 19.2（pos 9.6 寬 100%-28.8，116/118 口徑）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4 {
-  padding-block-end: 14.4px !important;
+  padding-block-end: 9.6px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5 {
-  padding-block-end: 14.4px !important;
+  padding-block-end: 9.6px !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4 {
   background:
