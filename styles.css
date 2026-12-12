@@ -2789,7 +2789,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   position: absolute;
   top: 0.48em;
   left: 0.6em;
-  right: 0.6em;
+  right: 0.3em;
   height: 2px;
   width: auto;
   border-radius: 1px;
