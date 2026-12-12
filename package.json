@@ -1,6 +1,6 @@
 {
   "name": "lilium",
-  "version": "0.3.134",
+  "version": "0.3.135",
   "description": "Lilium \u2014 universal dictionary & transliteration for Obsidian.",
   "main": "main.js",
   "scripts": {
