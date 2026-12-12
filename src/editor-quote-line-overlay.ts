@@ -13,7 +13,7 @@
  *  - 嵌套線：y = 0.48em+22px（二層）/ +45px（三層），起=first-N 列左緣+9.6、
  *    尾=last-N 列右緣-9.6；
  *  - 線一條連續（不再逐列分段——覆蓋層跨列無縫，溢出橋接退役）。
- * dim 態（li-para-dim）線 opacity 0.7（同 0.3.99 語義）。
+
  * 僅直排閱讀線體系（body.li-editor-vertical-active）；橫排零改動。
  */
 import { EditorView, ViewPlugin, PluginValue } from "@codemirror/view";
@@ -43,6 +43,8 @@ export function quoteLineOverlayExtension(): Extension {
       private rafId = 0;
       private detachListeners: (() => void)[] = [];
 
+      private bodyObs: MutationObserver | null = null;
+
       constructor(private view: EditorView) {
         this.schedule();
         const sc = view.scrollDOM;
@@ -51,6 +53,13 @@ export function quoteLineOverlayExtension(): Extension {
         window.addEventListener("resize", onScroll);
         this.detachListeners.push(() => sc.removeEventListener("scroll", onScroll));
         this.detachListeners.push(() => window.removeEventListener("resize", onScroll));
+        // v0.3.106（病症①修）：橫→直切換只改 body class/writing-mode（applyEditorFlow），
+        // CM6 無 docChanged/geometryChanged → overlay update 不觸發＝切換後邊線消失
+        // （cf61/cf63 實錘：切回直排後 ovCount 0、滾動/等待均不恢復）。修：observe
+        // body class 變化，li-editor-vertical-active 增減即 schedule 重畫。
+        this.bodyObs = new MutationObserver(() => this.schedule());
+        this.bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        this.detachListeners.push(() => { this.bodyObs?.disconnect(); this.bodyObs = null; });
       }
 
       update(u: { docChanged: boolean; geometryChanged: boolean; view: EditorView }): void {
@@ -95,6 +104,9 @@ export function quoteLineOverlayExtension(): Extension {
           const editor = content.closest(".cm-editor") as HTMLElement | null;
           if (!editor) return;
           this.host = editor;
+          // v0.3.106（病症①真因）：remove 分支只摘 DOM 不清引用——this.overlay 非 null
+          // 時不會再 appendChild＝切回直排後線永遠不回。修：掛載前補 isConnected 檢查。
+          if (this.overlay && !this.overlay.isConnected) { this.overlay = null; }
           if (!this.overlay) {
             this.overlay = document.createElement("div");
             this.overlay.className = "li-quote-line-overlay";
@@ -124,7 +136,6 @@ export function quoteLineOverlayExtension(): Extension {
             const block = lines.slice(blockIdx, end + 1);
             const fR = block[0].el.getBoundingClientRect();
             const lR = block[block.length - 1].el.getBoundingClientRect();
-            const dim = block.every((l) => l.el.classList.contains("li-para-dim"));
             const baseY = fR.top + 0.48 * 16;
             const makeLine = (x1: number, x2: number, y: number, o: number) => {
               const d = document.createElement("div");
@@ -134,7 +145,7 @@ export function quoteLineOverlayExtension(): Extension {
               ov.appendChild(d);
             };
             // 主線：塊首列左緣+9.6 .. 塊尾列右緣-9.6
-            makeLine(fR.left + INSET, lR.right - INSET, baseY, dim ? 0.7 : 1);
+            makeLine(fR.left + INSET, lR.right - INSET, baseY, 1);
             // 嵌套線：first-2/3 標記列 .. last-2/3 標記列（無標記尾時=塊尾）
             for (const isL3 of [false, true]) {
               const sIdx = block.findIndex((l) => (isL3 ? l.first3 : l.first2));
@@ -144,7 +155,7 @@ export function quoteLineOverlayExtension(): Extension {
               if (eIdx < 0) eIdx = block.length - 1;
               const sR = block[sIdx].el.getBoundingClientRect();
               const eR2 = block[eIdx].el.getBoundingClientRect();
-              makeLine(sR.left + INSET, eR2.right - INSET, baseY + (isL3 ? NEST_Y[1] : NEST_Y[0]), dim ? 0.7 : 1);
+              makeLine(sR.left + INSET, eR2.right - INSET, baseY + (isL3 ? NEST_Y[1] : NEST_Y[0]), 1);
             }
             blockIdx = end + 1;
           }
