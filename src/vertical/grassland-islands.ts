@@ -28,6 +28,11 @@ const GRASSLAND_RANGES: ReadonlyArray<[number, number, ScriptId]> = [
 	[0xa840, 0xa87f, "phagspa"], // 八思巴文
 ];
 
+/** observer 範圍過濾用：草地字符快篩（v0.3.144 修：蒙文段原誤寫 [\u1800]
+ *  單碼位——蒙/滿正文字符 U+1820-1842 等不含 U+1800 即漏判，observer 補拆失效；
+ *  對齊 scriptForCode 的 GRASSLAND_RANGES 全段。模組級常量免每回調 new RegExp）。 */
+const GRASS_RE = new RegExp("[\u1800-\u18af]|[\u{10f70}-\u{10faf}]|[\u{a840}-\u{a87f}]", "u");
+
 /** 字符碼位 → 草地文種 id（非草地回 null） */
 function scriptForCode(cp: number): ScriptId | null {
 	for (const [lo, hi, id] of GRASSLAND_RANGES) {
@@ -73,15 +78,19 @@ function splitGrasslandRuns(node: Text): void {
 			i = j;
 			continue;
 		}
-		// 草地 run：**連續**草地字符——遇非草地字符即截斷（v0.3.143 修：
-		// 舊實現掃到「最後一個」草地字符才收 end，蒙-漢-蒙混排時中間漢字
-		// 被整段吞進 sideways 島＝書向字體全錯；正確語義＝連續段成島）。
+		// 草地 run：草地字符＋段內空白/ZWJ 保持連續（v0.3.144 修：v0.3.143 的
+		// 純連續截斷把蒙文詞間空格 U+0020 與 ZWJ U+200D 切開成多島——直排下
+		// 各島獨立斷列逐詞換列、ZWJ 破壞詞中形式 shaping。語義＝run 內收錄
+		// 「草地字符＋空白系＋ZWJ」，僅遇**實義非草地字符**（漢/拉丁/標點等）
+		// 截斷——v0.3.143 修的吞字（蒙-漢-蒙整段吞島）同時不復發）。
 		let j = i;
 		let end = i;
 		while (j < text.length) {
 			const c2 = text.codePointAt(j)!;
-			if (!scriptForCode(c2)) break;
-			end = j + (c2 > 0xffff ? 2 : 1);
+			const isGrass = scriptForCode(c2) !== null;
+			const isSep = c2 === 0x0020 || (c2 >= 0x2000 && c2 <= 0x200a) || c2 === 0x200d;
+			if (!isGrass && !isSep) break;
+			if (isGrass) end = j + (c2 > 0xffff ? 2 : 1);
 			j += c2 > 0xffff ? 2 : 1;
 		}
 		const span = doc.createElement("span");
@@ -157,15 +166,26 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 				try {
 					// ① 範圍過濾：只認「加入節點含草地文本」的 childList 記錄
 					let relevant = false;
-					const GRASS_RE = new RegExp("[\u1800]|[\u{10f70}-\u{10faf}]|[\u{a840}-\u{a87f}]", "u");
 					for (const r of recs) {
+						if (r.type === "characterData") {
+							const t = r.target as Text | null;
+							const el = t?.parentElement;
+							if (t && el && !el.closest(".li-grassland-island")) {
+								const tx = t.textContent ?? "";
+								if (tx && (tx.length > 512 || GRASS_RE.test(tx))) { relevant = true; break; }
+							}
+							continue;
+						}
 						for (const n of Array.from(r.addedNodes)) {
 							if (n.nodeType !== 3) continue;
 							const t = n as Text;
 							const el = t.parentElement;
 							if (!el || el.closest(".li-grassland-island")) continue;
 							const tx = t.textContent ?? "";
-							if (tx && tx.length <= 512 && GRASS_RE.test(tx)) { relevant = true; break; }
+							if (!tx) continue;
+							// v0.3.144：512 上限只作「快篩捷徑」——過大文本直接觸發全掃，
+							// 不得靜默丟棄（大段蒙文粘貼漏拆實錘隱患）。
+							if (tx.length > 512 || GRASS_RE.test(tx)) { relevant = true; break; }
 						}
 						if (relevant) break;
 					}
@@ -187,7 +207,9 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 					}, 120);
 				} catch { /* 隔離 */ }
 			});
-			mo.observe(root, { childList: true, subtree: true });
+			// v0.3.144：補 characterData——CM6 contenteditable 拼寫修正/normalize()
+			// 就地改寫文本不產生 addedNodes，舊配置漏掉此類合法更新。
+			mo.observe(root, { childList: true, subtree: true, characterData: true, characterDataOldValue: false });
 			islandObservers.set(root, mo);
 		}
 	} catch {
