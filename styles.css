@@ -2976,9 +2976,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    編輯態從「全部同 y 一條斷線」改為同構分層線。該層全列（塊首+續列）線同 y；
    塊首列（li-quote-first-2/3，editor-quote-block v0.3.37 掛）左端內縮 9.6px、
    層尾列（li-quote-last）右端內縮 9.6px。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3::after {
+  left: 9.6px;  /* v0.3.109b：q3 同構（overlay 口徑 9.6 起） */
+}
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2::after {
-  left: 0;  /* v0.3.103：嵌套塊首主線延續語義 0 起滿列（0.3.102 遺漏＝起端溢出
-               進 q1 續列與其線疊加深帶）；交界由右鄰（q2 續列）溢出蓋。 */
+  /* v0.3.109b（用戶令：原生畫法對齊覆蓋層長度位置）——left:0→9.6：主線每列
+     兩端對稱內縮 9.6（overlay 口徑）；交界連續由左列負伸（right:-9.6）補，無疊加無縫。 */
+  left: 9.6px;
 }
 
 /* v0.3.71（用戶令）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
