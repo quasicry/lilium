@@ -2324,6 +2324,14 @@ body .cm-editor .cm-content {
 body .markdown-preview-view {
   font-size: calc(var(--font-text-size, 16px) * var(--li-zoom));
 }
+/* v0.3.141（用戶報：表格未適配捏合縮放，字級放大時表格被跳過）：
+   Obsidian 官方規則 .cm-html-embed td/.markdown-rendered td font-size 取
+   var(--table-text-size)，該變數不隨 --li-zoom 連動 → td/th 字級恆定。
+   修法＝body 級令 --table-text-size 乘同倍率，官方變數鏈自動命中（編輯 widget
+   與閱讀表格兩態皆適用）。 */
+body {
+  --table-text-size: calc(var(--font-text-size, 16px) * var(--li-zoom));
+}
 
 /* —— 段落高亮核心區（字體變色：游標段落全亮、其餘變暗；!important 蓋語法高亮） —— */
 .cm-editor .li-para-active,
