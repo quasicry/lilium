@@ -2824,15 +2824,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      absolute 可溢出列盒（cm-line overflow visible 實證）＝負伸真正跨列連續。 */
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::after {
-  /* v0.3.105（A 案）：主線改 JS 整數繪製覆蓋層（editor-quote-line-overlay.ts）——
-     CSS 亞像素取整無法保證裝置像素對稱（cf15/18/29 實證差 0.8~1.2px）。
-     ::after 主線體系整體退役。 */
-  display: none;
-  /* v0.3.103（用戶令：交界深色帶）：負伸雙繪＝兩列 ::after 半透明疊加深帶
-     （0.7×2 疊加實證 (162,128,247) vs 主線 (183,157,249)）——「每交界一層」終案：
-     左列線右端溢出進右列 9.6px（z 在下）、右列線左端從自身列緣起（left:0）＝
-     交界只有左列一層（右列 bg 95% 與 ::after 蓋掉左列溢出段、亞像素縫由溢出段
-     從下透出補住）——無疊加無縫。 */
+  content: "";
+  position: absolute;
+  top: 0.48em;
+  height: 2px;
+  left: 0;
+  right: -9.6px;
+  background: var(--blockquote-border-color, var(--background-modifier-border));
+  pointer-events: none;
+  /* v0.3.109（用戶裁定 A）：改回原生 CSS 邊線畫法——JS 覆蓋層退役。代價＝亞像素
+     柵格化左右差 0.8~1.2px（cf15/18/29 實證，用戶知情接受）。v0.3.103 交界深帶
+     「每交界一層」語義照搬：左列線右端溢出進右列 9.6px、右列線左端 left:0 起。 */
 }
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
@@ -2868,6 +2870,107 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
   padding-block-end: 42px !important;
 }
+
+/* v0.3.109（A 案改回原生）：嵌套 bg 線層恢復（0.3.104 體系）——q2/q3 嵌套線
+   以背景 linear-gradient 畫（+22px/+45px 階梯）；灰底已裁定 transparent（0.3.107）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+/* v0.3.103：嵌套區段塊尾列嵌套線尾端 9.6px 內縮（開始端對稱） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+/* dim 態嵌套線：恆亮同色（v0.3.106 裁定線恆 opacity 1、0.3.107 灰底 transparent） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim.li-quote-first-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      9.6px calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 22px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 45px) / calc(100% - 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
 /* r75：q2/q3 塊首雙線層——主線向右多跨 21/42px（蓋住嵌套列）＋嵌套層自身線 */
 /* v0.3.37：嵌套層線 y 階梯下移——閱讀態每層塊頂一條分層線（CDP 實錘二層 +22px、三層 +45px），
    編輯態從「全部同 y 一條斷線」改為同構分層線。該層全列（塊首+續列）線同 y；
@@ -2892,7 +2995,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    文字變暗與線 70%。 */
 /* v0.3.102：dim 態主線（::after 同降 70%）——q1 主規則基準。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-para-dim::after {
-  opacity: 0.7;
+  opacity: 1;  /* v0.3.106（用戶令：線樣式對齊閱讀態）——撤 dim 線 70% 淡化 */
 }
 /* v0.3.99（用戶令：嵌套引用 dim 態線階梯對齊）：q2/q3 續列的 dim 規則缺嵌套
    階梯線 y（+22/+45px）——dim 蓋掉 r75 恆亮規則後二層線回落 7.68px 與塊首
