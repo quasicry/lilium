@@ -2893,7 +2893,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2909,7 +2909,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2926,7 +2926,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2970,7 +2970,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2979,7 +2979,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -2995,7 +2995,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3019,7 +3019,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3039,10 +3039,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 68px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3050,10 +3053,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      0 calc(0.48em + 68px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3061,13 +3067,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 22px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 45px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      0 calc(0.48em + 68px) / calc(100%) 2px no-repeat,
+      0 calc(0.48em + 68px) / calc(100% + 9.6px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
@@ -3075,13 +3081,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background:
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 22px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 22px) / calc(100% - 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 45px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 45px) / calc(100% - 19.2px) 2px no-repeat,
     linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
       var(--blockquote-border-color, var(--background-modifier-border)))
-      9.6px calc(0.48em + 68px) / calc(100% - 28.8px) 2px no-repeat,
+      0 calc(0.48em + 68px) / calc(100% - 19.2px) 2px no-repeat,
     transparent;
   background-origin: border-box;
 }
