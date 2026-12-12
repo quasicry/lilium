@@ -3515,8 +3515,8 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .t
    修＝編輯態 checkbox 相對位移 (-2px, +4px) 對齊閱讀態方框位置。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
   position: relative;
-  left: -2px;
-  top: 4px;
+  left: -1.5px;
+  top: -2px;
 }
 
 /* ── v0.3.34：腳注上標/序號直排間距（用戶令：編輯態腳注與文字、序號與「[」擠疊）──
