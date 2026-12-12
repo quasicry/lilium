@@ -52,6 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
+import { quoteLineOverlayExtension } from "./editor-quote-line-overlay";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
@@ -325,6 +326,9 @@ export default class VerticalWriterPlugin extends Plugin {
       // 引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
+      // v0.3.105（用戶令：邊線以列盒中心為基準絕對左右對稱）：CSS 亞像素取整
+      // 無法保證裝置像素對稱——JS 整數繪製覆蓋層承擔主線/嵌套線。
+      this.registerEditorExtension(quoteLineOverlayExtension());
       // 表格直排互動層——
       // 嵌套格 ArrowUp/Down 列軸導航＋拖移把手直排語義接管（document 級捕獲）。
       this.register(installTableCellVerticalNav(
