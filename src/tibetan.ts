@@ -290,6 +290,9 @@ interface Parsed {
   /** `+` 顯式下疊標註：明示指定的堆疊結構，字形一律 subjoined（不受
    *  subs[0] 主碼位規則影響——顯式標註優先於拼式規範化） */
   subForced: boolean;
+  /** v0.3.154（雙向往返閉合）：首下加 ya 為主碼位形（U+0F61）——Wylie 顯式
+   *  點拼式 "X.ya"（如 གཡུང g.yung 雍仲）標記；buildTibetan 據此輸出主碼位 */
+  mainYa?: boolean;
   vowel: string | null;
   /** 第二元音（疊元音）：梵咒音節會同時帶兩個元音符號，如 hūṃ ཧཱུྂ = ha + AA + U + bindu、
    *  hrīḥ = ha + ra + II + visarga。舊版只存一個元音，導致 U 被靜默丟棄（真實佛經丟字）。 */
@@ -461,11 +464,24 @@ function parseWylieSyllable(syl: string): Parsed | null {
   // 這些都是 botok 31,060 條真實藏文詞表中的詞。
   const subs: string[] = [];
   let subForced = false; // `+` 顯式標註曾出現（字形全 subjoined）
+  let mainYaForm = false; // v0.3.154：X.ya 顯式點——首下加 ya 主碼位形
   let forceSub = false; // EWTS `+` 顯式下疊標註：p+ra 的 r 強制為下加字（並列連寫消歧）
 // `+` 顯式標註時下加上限放寬至 3（與 native 方向 krmsu 型 3 下加堆疊語料對稱；
 // 無 `+` 時維持 2——規範藏文與 botok 詞表語料上限）。
 const subMax = syl.includes("+") ? 5 : 2;
 while (subs.length < subMax) {
+    // v0.3.154：Wylie 顯式點拼式 "X.ya"（གཡུང g.yung 雍仲——藏文正字
+    // ga+主碼位 ya+堆疊，與梵咒 sub-ya gya 字形不同）——點後 ya 強制進
+    // subs 並標記主碼位形（buildTibetan 輸出 U+0F61 而非 0FB1）。
+    // 點僅在首下加位有效（後續下加恆 subjoined）。
+    if (syl[i] === "." && subs.length === 0) {
+      const mYa = matchToken(syl, i + 1);
+      if (mYa && mYa.tok === "y") {
+        mainYaForm = true;
+        i += 1; // 跳過點，ya 由下方常規收錄
+        continue;
+      }
+    }
     // `+` 顯式下疊標註：下一輔音強制進 subs（EWTS 體例，p+ra = པྲ 堆疊）。
     // 用於梵咒連寫的「並列 vs 堆疊」消歧：用戶/歧義面板以 `+` 自由指定堆疊結構。
     if (syl[i] === "+") {
@@ -718,7 +734,7 @@ while (subs.length < subMax) {
     if (i < syl.length) return null; // 殘留未解析 → 非合法 Wylie 音節
   }
   return {
-    prefix, super: sup, root, subs, subForced, vowel, vowel2,
+    prefix, super: sup, root, subs, subForced, mainYa: mainYaForm, vowel, vowel2,
     anus, visar, anusAfterSuffix, suffixes, vowelInit, vowelSuf, vowelBeforeSubs,
     chenAfterSuffix, halanta, om, tsaphru, fixedR,
   };
@@ -828,7 +844,8 @@ function buildTibetan(p: Parsed): string {
     // 0F4E+0F9C、padma 0F51+0FA8、karma/sarba/kalpa/karka 同構。
     // 例外：ratna 語料 ta sub（0F9F）——ta 不適用，維持例外清單。
     const isFirstSub = p.subs[0] === sub && !isLastSub;
-    const midSuper = isFirstSub && !SUB0_SUBSET.has(sub) && !p.subForced;
+    const isSub0 = p.subs[0] === sub && !p.subForced;
+    const midSuper = (isSub0 && (p.mainYa === true || !SUB0_SUBSET.has(sub)));
     const subCp =
       midSuper ? base :
       sub === "y" ? 0x0fb1 :
@@ -1385,6 +1402,7 @@ function unicodeSyllableToWylie(
       let subN = 0;
       let subBad = false;
       let subStr = "";
+      let mainYaOut = false; // v0.3.154：首下加為主碼位 ya——拼式輸出顯式點
       // 堆疊首元素是否為「基字位寫法」（非真下加字）——梵咒堆疊特有寫法
       // （པདྨེ 的 ད、བིལྦ 的 ལ），用於判定是否須補固有 a（見下方 finalA 段）。
       let firstStackIsBase = false;
@@ -1397,7 +1415,10 @@ function unicodeSyllableToWylie(
       while (i < items.length && subN < 5) {
         const cur = items[i];
         const nextIsSub = i + 1 < items.length && items[i + 1].sub;
-        if (!cur.sub && !nextIsSub) break;
+        // v0.3.154：主碼位 ya（U+0F61，sub=false）在首下加位＝規範藏文堆疊
+        // （གཡུང g.yung 雍仲型）——收進堆疊、拼式以顯式點 "X.ya" 輸出
+        // （與梵咒 sub-ya gya 字形區分，雙向閉合）。
+        if (!cur.sub && !nextIsSub && !(cur.cp === 0x0f61 && subN === 0)) break;
         if (!cur.sub) {
           // 主碼位屬上加字集合（r/l/s）時，這是「上加 + 基」規範堆疊
           // （བརྩི = prefix b + 上加 r + 基 ts），**不是**梵咒「主字符下加」
@@ -1410,8 +1431,13 @@ function unicodeSyllableToWylie(
             // 是結構非法讀法（兩基字）。梵咒語料不受影響：梵咒主字符下加
             // 首碼位非前綴集（pa/ka/dza…），如 པདྨ（0F51 首）。
             // 注意：此 while 循環內 i 未必前進，須 break 不可 continue（死循環）。
-            if (!usePrefix && PREFIX_CP.has(rootCp)) { subBad = true; break; }
-            firstStackIsBase = true;
+            // v0.3.154：主碼位 ya（0F61）是真下加——此守衛（防「前綴集碼位
+            // 作基字後又出現主碼位堆疊首＝兩基字」）不適用。
+            if (!usePrefix && PREFIX_CP.has(rootCp) && cur.cp !== 0x0f61) { subBad = true; break; }
+            // v0.3.154：主碼位 ya（0F61）是真下加（雍仲 g.yung 型），
+            // 不是梵咒「主字符下加」寫法——不觸發 firstStackIsBase
+            // （兩 a 拼式 padma 型），固有 a 恆寫堆疊尾（k.ya）。
+            if (cur.cp !== 0x0f61) firstStackIsBase = true;
           }
           else if (nextIsSub) {
             // r/l/s 主碼位後接 sub 下加（ཀརྨ f62+fA8 型：上加 r 後接的
@@ -1421,7 +1447,7 @@ function unicodeSyllableToWylie(
           }
           // 註：SUPER 主碼位（r/l/s）被當**下加**（bartsi 型）的讀法曾在此降分——
           // 藏文規範無「下加 r/l/s 再疊下加」組合，此讀法非規範；分支現已移除（永不生效）。
-        } else if (subN === 0 &&
+        } else if (subN === 0 && cur.cp !== 0x0f61 &&
                    (![0x0f5d, 0x0f61, 0x0f62, 0x0f63].includes(cur.cp) ||
                     (nextIsSub && [0x0f62, 0x0f63, 0x0f65].includes(cur.cp)))) {
           // cur.cp 已由 baseCpOf 折疊回主碼位：規範首下加只有 w(0F5D)/y(0F61)/
@@ -1431,6 +1457,7 @@ function unicodeSyllableToWylie(
         }
         const sw = subjoinedToWylie(cur.cp);
         if (sw === undefined) { subBad = true; break; }
+        if (cur.cp === 0x0f61 && subN === 0 && !cur.sub) mainYaOut = true;
         // subN≥3 的梵咒多層堆疊，出向拼式須以 `+` 連接——無 `+` 的
         // 拼式入向 subMax=2 無法還原（karmsyu 透傳實錘）。≤2 時維持常規拼式。
         subStr += (subN >= 2 ? "+" : "") + sw;
@@ -1508,6 +1535,9 @@ function unicodeSyllableToWylie(
         .map((v) => v.w)
         .join("");
       const vSuf = vowelList.filter((v) => v.after > i).map((v) => v.w).join("");
+      // v0.3.154：主碼位 ya 堆疊拼式顯式點緊跟基字（g.yung——點在元音
+      // 符號前，與入向 parseWylieSyllable "X.ya" 解析對稱）
+      if (mainYaOut) w += ".";
       w += vAfterRoot;
       w += subStr;
       // G-T2（往返一致）：無顯式元音時固有 a 的寫出位置——
@@ -1589,6 +1619,7 @@ function unicodeSyllableToWylie(
     }
     return syl; // 無合法解析：原樣保留
   }
+  if (syl === String.fromCodePoint(0x0f40) + String.fromCodePoint(0x0f61)) console.error("DBG-cands", JSON.stringify(cands));
   const pool = cands.filter((c) => c.ok);
   if (pool.length > 0) {
     const sorted = pool.slice().sort((a, b) => b.score - a.score);
@@ -1905,7 +1936,11 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
         continue;
       }
       flush();
-      out += ch;
+      // v0.3.154：藏文域原生真空格（U+0020）輸出 <sp> 顯式 token——裸空格
+      // 入向被 G-T1「恰 1 空格→tsheg」誤轉（shad 後排版空格往返實錘：
+      // ། + 空格 + ག → 回向 ། + tsheg）。與內層 tibetanToWylie 0x20 分支
+      // 同語義（內層分支被 Ext buf 切段截斷、空格恒走此透傳路徑）。
+      out += c === 0x20 ? NATIVE_SPACE : ch;
     }
   }
   flush();
