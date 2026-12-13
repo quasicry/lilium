@@ -224,6 +224,15 @@ const isConsonantCp = (c: number): boolean =>
 
 /** tsheg（音節分隔符，U+0F0B）：藏文以此分界音節，解析與生成都必須在此切段 */
 const TSHEG = 0x0f0b;
+/** v0.3.150：零寬/空白系字符判定（Ext 層 tsheg lookahead 用）——
+ *  這些碼位在藏文域無語義，混入時觸發 buf flush 致 buf 尾 tsheg 被內層
+ *  G-T1e 誤判 EOF 輸出 <ts>（iPad 真機迴歸）。 */
+function isZeroWidthOrBlank(c: number): boolean {
+  return c === 0x200b || c === 0x200c || c === 0x200d || c === 0x200e ||
+    c === 0x200f || c === 0x2060 || c === 0xfeff || c === 0x180e ||
+    c === 0x00ad || c === 0x00a0 || (c >= 0x2000 && c <= 0x200a) ||
+    c === 0x0020 || c === 0x0009;
+}
 const isVowelCp = (c: number): boolean =>
   (c >= 0x0f71 && c <= 0x0f7f) || (c >= 0x0f80 && c <= 0x0f87);
 
@@ -988,7 +997,11 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
   // 複製常見「tsheg+200B」成對序列，200B 非語義字符（排版輔助）、不在分隔符
   // 正則內被原樣透傳，污染出向輸出（空格＋200B 混串、段尾 tsheg 誤觸 G-T1e
   // <ts>）。剝除後 tsheg 映射乾淨回空格；入向不受影響（200B 從未入 sep-run）。
-  input = input.replace(/\u200b/g, "");
+  // v0.3.150：擴全零寬類——iPad 真機迴歸實錘 0.3.148 只剝 200B 不足：
+  // iOS 剪貼板/輸入法可能產 U+FEFF（BOM/零寬無斷空格）、U+2060（WJ）、
+  // U+180E（MVS，Unicode 6.3 後非零寬但藏文域無語義）、U+00A0（NBSP），
+  // 這些碼位在 Ext 主迴圈同樣觸發 flush 誤判。ZWJ（200D）藏文域無語義一併剝。
+  input = input.replace(/[\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u180e\u00ad]/g, "");
   // NFKC——輸入可能含藏文兼容碼位（U+0F73/0F75/0F81，某些字體/PDF 產生），
   // 分解為組合序（U+0F71+0F72 等）才命中轉寫表的組合序鍵；規範碼位不受影響。
   // deprecated 聲化元音單體（0F76-0F79/0F81）先按 NamesList 規範分解，
@@ -1865,6 +1878,17 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
     }
     if (isTibetanChar(ch) || isSubjoinedBlockCp(c)) buf += ch;
     else {
+      // v0.3.150：buf 尾 tsheg 遇「零寬/空白系」非藏文字符時，先摘除 tsheg
+      // 輸出空格再 flush——否則 buf 尾 tsheg 進內層被判 EOF（G-T1e）誤輸出
+      // <ts>（iPad 真機迴歸結構性根因：內層看不到 buf 外的零寬字符）。
+      // 依真實後續字符（跳過零寬/空白系）決定語義：後續是標點/tsheg/換行/EOF
+      // → 保 G-T1d/G-T1e 語義由 PUNCT 分支處理（此處僅處理零寬透傳觸發的 flush）。
+      if (buf.endsWith(cp(TSHEG)) && isZeroWidthOrBlank(c)) {
+        buf = buf.slice(0, -1);
+        flush();
+        out += " ";
+        continue;
+      }
       flush();
       out += ch;
     }
