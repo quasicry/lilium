@@ -82,6 +82,10 @@ export default class VerticalWriterPlugin extends Plugin {
   commandIconMap?: Record<string, string>;
 
   async onload(): Promise<void> {
+    // v0.3.150b：構建版本自證——manifest 版本可被舊 main.js 冒用（iPad 真機
+    // 實錘：manifest 顯示新版而行為是舊版，同步鏈只傳了 manifest 未傳 main.js）。
+    // BUILD_TAG 直接內嵌於 main.js，notice 顯示的才是真實執行代碼的版本。
+    liNotice(`lilium build: ${"v0.3.150b-200fix"}`);
     // 階段化防護原則：loadSettings（data.json 讀取/解析）失敗不得拖垮整個插件載入——
     // 降級為默認設置繼續（命令註冊、dict 模組等後續階段照常），僅 console 留痕。
     this.dataMutex = new DataMutex(this);
