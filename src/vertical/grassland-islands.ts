@@ -138,6 +138,11 @@ const islandObservers = new WeakMap<HTMLElement, MutationObserver>();
 
 export function applyGrasslandIslands(root: HTMLElement): void {
 	try {
+		// v0.3.145（用戶裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
+		// 外部 replaceChild 插島被立即回滾（cf228/229 實錘 1s 內島數歸 0），
+		// 掛了也是白掛還白付 TreeWalker 成本；編輯態字形由 cm-content 字體修復
+		// 內嵌族 fallback 供給。閱讀態（preview sizer）不受影響。
+		if (root.classList.contains("cm-content")) return;
 		const walker = root.ownerDocument!.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 			acceptNode(n: Text): number {
 				const el = n.parentElement;
