@@ -997,11 +997,13 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
   // 複製常見「tsheg+200B」成對序列，200B 非語義字符（排版輔助）、不在分隔符
   // 正則內被原樣透傳，污染出向輸出（空格＋200B 混串、段尾 tsheg 誤觸 G-T1e
   // <ts>）。剝除後 tsheg 映射乾淨回空格；入向不受影響（200B 從未入 sep-run）。
-  // v0.3.150：擴全零寬類——iPad 真機迴歸實錘 0.3.148 只剝 200B 不足：
-  // iOS 剪貼板/輸入法可能產 U+FEFF（BOM/零寬無斷空格）、U+2060（WJ）、
-  // U+180E（MVS，Unicode 6.3 後非零寬但藏文域無語義）、U+00A0（NBSP），
-  // 這些碼位在 Ext 主迴圈同樣觸發 flush 誤判。ZWJ（200D）藏文域無語義一併剝。
-  input = input.replace(/[\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u180e\u00ad]/g, "");
+  // v0.3.151b：白名單清洗（iPad 三度真機迴歸終極修）——枚舉式零寬列表
+  // 被 iOS 剪貼板鏈產出的未知碼位漏過（BUILD_TAG v0.3.150b 確認新代碼在跑
+  // 而輸出仍含隱形字符＝輸入的碼位不在列表）。改白名單：出向僅保留
+  // 藏文區（0F00-0FFF）＋ASCII 可見＋常用空白＋拉丁擴展（出向輸出無關但
+  // 防誤傷混排段），其餘全剝（Cf 零寬/格式/變體選擇符/私有區等在藏文轉寫
+  // 域皆無語義）。白名單以「非保留→剝」表達，永不漏網。
+  input = input.replace(/[^\u0f00-\u0fff\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u0009\u000a\u000d\u2018\u2019\u201c\u201d]/gu, "");
   // NFKC——輸入可能含藏文兼容碼位（U+0F73/0F75/0F81，某些字體/PDF 產生），
   // 分解為組合序（U+0F71+0F72 等）才命中轉寫表的組合序鍵；規範碼位不受影響。
   // deprecated 聲化元音單體（0F76-0F79/0F81）先按 NamesList 規範分解，
@@ -1836,7 +1838,11 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
   // 走本函數，200B 在主迴圈 else 分支原樣透傳（非 digit/PUNCT/藏文），內層
   // tibetanToWylie 的清洗拿不到已透傳的 200B。藏文排版工具/網頁複製常見
   // 「tsheg+200B」成對序列，200B 非語義字符，剝除後 tsheg 乾淨映射空格。
-  input = input.replace(/\u200b/g, "");
+  // v0.3.151b：白名單清洗（同內層 tibetanToWylie 統一正則）——枚舉式零寬
+  // 列表被 iOS 剪貼板鏈產出的未知碼位漏過（U+2061/FE00/E0001 等 230 個
+  // 殘留實錘）；白名單「非保留→剝」永不漏網。0.3.151b 首輪 patch 誤命中
+  // 內層（同字串第一匹配），Ext 入口漏網＝iPad 三度迴歸真因。
+  input = input.replace(/[^\u0f00-\u0fff\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u0009\u000a\u000d\u2018\u2019\u201c\u201d]/gu, "");
   let out = "";
   let buf = "";
   const flush = () => {
@@ -1848,7 +1854,16 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
     const c = ch.codePointAt(0) ?? 0;
     const digit = TIB_DIGIT_TO_ASCII[c];
     if (digit !== undefined) {
-      flush();
+      // v0.3.151b：buf 尾 tsheg 遇數字——摘除 tsheg 輸出空格再 flush（
+      // 對齊零寬 lookahead：否則 buf 尾 tsheg 進內層被判 EOF 誤輸出 <ts>；
+      // 「音節tsheg真空格數字」語義＝空格分界，入向 1 空格→tsheg 往返閉合）。
+      if (buf.endsWith(cp(TSHEG))) {
+        buf = buf.slice(0, -1);
+        flush();
+        out += " ";
+      } else {
+        flush();
+      }
       out += digit;
       continue;
     }
