@@ -107,11 +107,11 @@ function splitGrasslandRuns(node: Text): void {
 }
 
 /** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack）
- *  v0.3.70（用戶令）：八思巴文逐字符 upright 直立——八思巴 Unicode 字形本按
- *  直立繪製（與蒙/滿/回鶻的側立設計不同），sideways 會把頭轉向右側呈側躺；
- *  用戶裁定八思巴字符須「順時針旋轉90°直立起來」（即 upright 直立、列自上
- *  而下），蒙/滿/回鶻維持 sideways 不動（轉寫面板書向不受影響）。 */
-const UPRIGHT_SCRIPTS: ReadonlySet<string> = new Set(["phagspa"]);
+ *  v0.3.70（用戶令）曾將八思巴改 upright——v0.3.146（用戶裁定 A）回退：
+ *  languages.ts phagspa profile 註釋明載「同蒙古文版式，字形側立」＝sideways，
+ *  且 Noto Sans PhagsPa 字形按側立書寫設計（Unicode 官方豎排側立方案），
+ *  upright 疊加旋轉致字形躺倒方向錯誤。蒙/滿/回鶻/八思巴全 sideways 對齊。 */
+const UPRIGHT_SCRIPTS: ReadonlySet<string> = new Set([]);
 
 function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
 	span.style.setProperty("writing-mode", "vertical-lr");
