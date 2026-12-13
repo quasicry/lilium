@@ -1929,11 +1929,30 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
       // <ts>（iPad 真機迴歸結構性根因：內層看不到 buf 外的零寬字符）。
       // 依真實後續字符（跳過零寬/空白系）決定語義：後續是標點/tsheg/換行/EOF
       // → 保 G-T1d/G-T1e 語義由 PUNCT 分支處理（此處僅處理零寬透傳觸發的 flush）。
-      if (buf.endsWith(cp(TSHEG)) && isZeroWidthOrBlank(c)) {
-        buf = buf.slice(0, -1);
-        flush();
-        out += " ";
-        continue;
+      // v0.3.155（འོག 往返不一致定讞）：buf 尾 tsheg 遇非藏文透傳字符——
+      // tsheg 語義＝詞界分界（空格可閉合），摘除輸出空格再透傳後續字符；
+      // 原真空格（0x20）輸 <sp> 顯式 token 保字（此前 continue 把 space
+      // 一起吃掉＝「tsheg+真空格+下一詞」回向丟空格實錘）。零寬系
+      // （200B 等）維持丟棄語義（非語義字符）。
+      if (buf.endsWith(cp(TSHEG))) {
+        if (c === 0x20) {
+          // v0.3.155 裁定：保 tsheg＋保真空格——buf 尾 tsheg 由內層 G-T1e
+          // 輸 <ts>（行尾防損語義，buf 切段＝EOF 視角）、真空格輸 <sp>——
+          // 字面完全閉合（回向 <ts>→tsheg、<sp>→U+0020）。
+          flush();
+          out += NATIVE_SPACE;
+          continue;
+        }
+        if (c !== 0x000a && c !== 0x0009) {
+          // 數字/漢字/拉丁等實義接續：摘 tsheg 輸空格＋透傳（G-T1 入向
+          // 1 空格→tsheg 閉合；此前 buf 尾 tsheg 進內層被判 EOF 誤輸 <ts>）
+          buf = buf.slice(0, -1);
+          flush();
+          out += " ";
+          out += ch;
+          continue;
+        }
+        // 換行/Tab：維持舊路徑（buf 尾 tsheg 由內層 G-T1e 行尾防損輸 <ts>）
       }
       flush();
       // v0.3.154：藏文域原生真空格（U+0020）輸出 <sp> 顯式 token——裸空格
