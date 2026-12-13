@@ -545,6 +545,22 @@ export function transliterateLongText(
       i += 1;
       continue;
     }
+    // v0.3.157（面板↔命令形態統二）：Wylie 顯式點拼式（g.yung/r.do.rje）——
+    // '.' ∈ TRIGGER_CHARS 會把 "g.yung" 切碎成 g/. /yung 三詞：'.' 單詞
+    // 過不了 passGate 原樣透傳 → 面板回向 "ག.ཡུང"（點殘留，真機實錘）；
+    // 命令整段送 parseWylieSyllable '.' 分支 → གཡུང ✓。修法：native 入向
+    // ＋藏文組＋'.' 夾字母間（word 尾字母且 next 字母）→不切詞、'.' 進
+    // word 續積。無效拼式（e.g./a.b.c）引擎池回退原樣透傳自帶保護，
+    // 西文方案不受影響（僅藏文組）。
+    if (
+      native && scheme.group === "tibetan" && ch === "." &&
+      /[A-Za-z]/.test(word.slice(-1)) &&
+      i + 1 < text.length && /[A-Za-z]/.test(text[i + 1])
+    ) {
+      word += ".";
+      i += 1;
+      continue;
+    }
     if (isTriggerChar(ch) && !(
       native && scheme.romanKeepChars && scheme.romanKeepChars.includes(ch)
     )) {
