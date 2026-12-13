@@ -1043,7 +1043,18 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
     // 校勘語料靜默資料損毀）；入向 <ts> 精確還原 0F0B，連續與行尾情境已驗證。
     if (c === TSHEG) {
       flush();
-      const next = ci + 1 < chars.length ? chars[ci + 1].codePointAt(0) ?? 0 : 0;
+      // v0.3.149：explicit 判定跳過零寬/空白系字符（U+200B ZWSP、U+00A0 NBSP、
+      // U+200A-200C 等）看真實 next——iPad/移動端實錘「tsheg+200B」序列在
+      // 未清洗路徑下 200B 觸發 flush、buf 尾 tsheg 被判 EOF（next=0）誤輸出
+      // <ts>+200B（用戶真機迴歸）；跳過後依真實後續字符決定，行為與已清洗
+      // 路徑一致（雙保險：Ext 層入口清洗仍在）。
+      let ni = ci + 1;
+      while (ni < chars.length) {
+        const nc = chars[ni].codePointAt(0) ?? 0;
+        if (nc === 0x200b || nc === 0x00a0 || (nc >= 0x2000 && nc <= 0x200e)) ni++;
+        else break;
+      }
+      const next = ni < chars.length ? chars[ni].codePointAt(0) ?? 0 : 0;
       const explicit =
         PUNCT_CP_TO_TOKEN.has(next) || next === TSHEG || next === 0 || next === 0x0a || next === 0x0d;
       out.push(explicit ? TSHEG_TOKEN : " ");
