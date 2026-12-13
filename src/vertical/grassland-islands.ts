@@ -118,13 +118,16 @@ function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
 	span.style.setProperty("text-orientation", UPRIGHT_SCRIPTS.has(script) ? "upright" : "sideways");
 	span.style.setProperty("direction", "ltr");
 	span.style.display = "inline-block";
-	// v0.3.159（直排島列跑位修復）：inline-block 島的 block 向厚度＝繼承
-	// line-height（24px）＝恰好吃滿列行進——島起邊與同列文本（w19）對齊
-	// 差 3px、尾部侵佔下一列 3px（閱讀態 preview 實測 island x178 w24 vs
-	// 列行進 x175 w24 實錘交疊）。設 line-height:1 後島厚收窄為字級
-	// 16px、完全容於本列行進內（實測 x182 w16 ⊂ 175-199）——不再推擠
-	// 相鄰列。sideways 字形沿列 advance 不受影響。
-	span.style.setProperty("line-height", "1");
+	// v0.3.160（直排島列跑位修復·v0.3.159 方案反實錘重做）：島 inline-block
+	// 的 block 向厚度＝繼承 line-height。三組實測（preview CDP 幾何）：
+	// ①繼承 24px：box 佔滿列行進、起邊 baseline 橫移偏右 3px 侵下列；
+	// ②v0.3.159 line-height:1：box 收窄 16px 但 sideways 八思巴字形視覺
+	//   寬 22px（字體行高）左右溢出 box 各 3px——左壓同列「他」字
+	//   （179-194 交疊 15px）、右侵下列＝「向右跑位更多」真機實錘；
+	// ③line-height:1.4＋vertical-align:top：box 174-196（22px 容字形
+	//   22px）、不侵下列（199 起）、與列起邊僅差 1px——最優。
+	span.style.setProperty("line-height", "1.4");
+	span.style.setProperty("vertical-align", "top");
 	const stack = buildScriptFontStack(script);
 	if (stack && stack.length) {
 		span.style.setProperty("font-family", cssFontStack(stack));
