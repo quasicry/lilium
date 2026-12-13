@@ -513,7 +513,14 @@ export function transliterateLongText(
       let hit: string | null = null;
       for (let end = rest.length; end >= 1; end--) {
         const cand = rest.slice(0, end);
-        if (scheme.romanTokenRe.test(cand)) { hit = cand; break; }
+        // v0.3.158（面板↔命令形態統三）：romanTokenRe 命中孤立 "'"（a-chung
+        // 單鍵）時——' 後隨字母（'og）是 Wylie 完整音節詞，不應原子拆出
+        // （' 單獨送轉換器→0F60 འ＋"og" 另轉→ཨོག＝འཨོག 重複 a-chung，
+        // 真機實錘 འོག 回向 འཨོག）；僅孤立 '（後隨非字母）才原子命中。
+        if (scheme.romanTokenRe.test(cand)) {
+          if (cand === "'" && i + 1 < text.length && /[A-Za-z]/.test(text[i + 1])) continue;
+          hit = cand; break;
+        }
       }
       if (hit !== null) {
         flush();
