@@ -137,6 +137,16 @@ function safeConvert(
   _convOpts?: TransliterationOptions,
 ): string | null {
   try {
+    // v0.3.153（iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
+    // 語義＝詞間分隔——掃描層切詞把 tsheg 留在詞尾，送 scheme.nativeToRoman
+    // 時詞尾 tsheg 被當「輸入 EOF」觸發 G-T1e 行尾防損輸出 <ts>（全文直轉
+    // 無此問題：tsheg 後面是下個音節，映射空格）。修法：native 方向且詞尾為
+    // tsheg 時先摘除、轉換後補空格——入向 1 空格→tsheg 往返閉合，行為與
+    // 全文直轉一致。僅 native 且輸入含藏文時生效（其他文種無此語義）。
+    if (!native && word.charCodeAt(word.length - 1) === 0x0f0b) {
+      const conv = scheme.nativeToRoman(word.slice(0, -1), ACTIVE_CONV_OPTS);
+      return typeof conv === "string" ? conv + " " : null;
+    }
     const out = native
       ? scheme.romanToNative(word, ACTIVE_CONV_OPTS)
       : scheme.nativeToRoman(word, ACTIVE_CONV_OPTS);
@@ -492,6 +502,9 @@ export function transliterateLongText(
     const cpCh = ch.codePointAt(0) ?? 0;
     if (cpCh === 0x200b || cpCh === 0x200c || cpCh === 0x200d || cpCh === 0xfeff) {
       flush();
+      // v0.3.153：U+200B/FEFF 純零寬（無語義）不再透傳——iPad 轉寫輸出殘留
+      // 隱形字符實錘（200C/200D 連接符保留語義透傳不變）。
+      if (cpCh === 0x200b || cpCh === 0xfeff) { i += 1; continue; }
       out += ch;
       prevLetterTail = /[^\s.,;:!?]/.test(out.slice(-1));
       i += 1;
