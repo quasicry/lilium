@@ -1808,6 +1808,11 @@ const TIB_TOKEN_SOURCE = TIB_ATOM_TOKENS.map(esc).join("|");
 
 /** 藏文（含數字/標點）→ 擴展 Wylie */
 export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): string {
+  // v0.3.148（0.3.147 修復點上提）：U+200B 預清洗須在 Ext 層——面板 nativeToRoman
+  // 走本函數，200B 在主迴圈 else 分支原樣透傳（非 digit/PUNCT/藏文），內層
+  // tibetanToWylie 的清洗拿不到已透傳的 200B。藏文排版工具/網頁複製常見
+  // 「tsheg+200B」成對序列，200B 非語義字符，剝除後 tsheg 乾淨映射空格。
+  input = input.replace(/\u200b/g, "");
   let out = "";
   let buf = "";
   const flush = () => {
