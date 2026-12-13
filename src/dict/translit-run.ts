@@ -129,6 +129,10 @@ export function extractTrailingWord(before: string): { word: string; punctLen: n
 /** 安全轉換：方案實作拋錯時視為不可轉寫，絕不讓異常穿透到 UI */
 // 拼式歧義偏好（r44c）：transliterateLongText 生命週期內生效的方案級 opts
 let ACTIVE_CONV_OPTS: TransliterationOptions | undefined;
+// v0.3.156：safeConvert 摘除詞尾 tsheg 的旗標（面板↔命令形態統一）——
+// 掃描層 flush 後依真實 next 補 <ts>（緊鄰藏文標點，對齊命令 G-T1d）
+// 或空格（其他）。單線程掃描、每次 safeConvert 後即時消費。
+let safeConvertTailTsheg = false;
 
 function safeConvert(
   scheme: TransliterationScheme,
@@ -143,9 +147,21 @@ function safeConvert(
     // 無此問題：tsheg 後面是下個音節，映射空格）。修法：native 方向且詞尾為
     // tsheg 時先摘除、轉換後補空格——入向 1 空格→tsheg 往返閉合，行為與
     // 全文直轉一致。僅 native 且輸入含藏文時生效（其他文種無此語義）。
+    // v0.3.153（iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
+    // 語義＝詞間分隔——掃描層切詞把 tsheg 留在詞尾，送 scheme.nativeToRoman
+    // 時詞尾 tsheg 被當「輸入 EOF」觸發 G-T1e 行尾防損輸出 <ts>（全文直轉
+    // 無此問題：tsheg 後面是下個音節，映射空格）。修法：native 方向且詞尾為
+    // tsheg 時先摘除、轉換後補空格——入向 1 空格→tsheg 往返閉合，行為與
+    // 全文直轉一致。僅 native 且輸入含藏文時生效（其他文種無此語義）。
+    // v0.3.156：補的空格改由掃描層「pendingTsheg 機制」依真實 next 精準
+    // 補（緊鄰藏文標點→<ts> 對齊命令 G-T1d；其他→空格）——見主循環。
     if (!native && word.charCodeAt(word.length - 1) === 0x0f0b) {
       const conv = scheme.nativeToRoman(word.slice(0, -1), ACTIVE_CONV_OPTS);
-      return typeof conv === "string" ? conv + " " : null;
+      if (typeof conv === "string") {
+        safeConvertTailTsheg = true;
+        return conv + " ";
+      }
+      return null;
     }
     const out = native
       ? scheme.romanToNative(word, ACTIVE_CONV_OPTS)
@@ -399,6 +415,25 @@ export function transliterateLongText(
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
+    // v0.3.156（面板↔命令形態統一）：safeConvert 摘尾 tsheg 後補的空格
+    // 依真實 next 回溯修正——next（剝除 200B/FEFF 後）是藏文標點
+    // U+0F0D-0F14 時補 <ts>（對齊命令路徑 G-T1d 「tsheg 緊鄰標點」形態，
+    // 面板逐詞 200B 切詞丟失相鄰性的彌補）；其他 next 保持空格。
+    if (safeConvertTailTsheg) {
+      const cpv = ch.codePointAt(0) ?? 0;
+      if (cpv !== 0x200b && cpv !== 0xfeff) {
+        // next 是藏文標點或空白 → 補 <ts>（命令路徑 G-T1d/G-T1c 形態
+        // 「tsheg 緊鄰標點／空白」皆輸 <ts>＋顯式 token；空白由掃描層
+        // G-T1c 補 <sp>）；next 是音節等實義字符 → 保持空格（命令 D
+        // 「tsheg+音節」＝空格）。
+        const isTibPunct = cpv >= 0x0f0d && cpv <= 0x0f14;
+        const isBlank = cpv === 0x20 || cpv === 0x09 || cpv === 0x0a || cpv === 0x0d;
+        if ((isTibPunct || isBlank) && out.endsWith(" ")) {
+          out = out.slice(0, -1) + "<ts>";
+        }
+        safeConvertTailTsheg = false;
+      }
+    }
     // f2-A：esc 標註 token 掃描（native 方向、方案聲明 escAnnotationToken 時）——
     // 放在代理對分支**之前**：\ 是 TRIGGER_CHARS 詞界且 ESC_TOKEN_RE 以 \u 開頭，
     // 若不先行命中，\ 會被逐字符切碎（\ → trigger、u00090D 成詞被 gate 拒），
@@ -513,7 +548,21 @@ export function transliterateLongText(
     if (isTriggerChar(ch) && !(
       native && scheme.romanKeepChars && scheme.romanKeepChars.includes(ch)
     )) {
+      // v0.3.156（面板↔命令形態統一）：word 尾 tsheg 被摘除補空格
+      // （safeConvert）後，若觸發 flush 的是藏文區標點（shad 等
+      // U+0F0D-0F14），命令路徑（全文直轉 G-T1d）輸出 <ts>——面板
+      // 同步補 <ts>（把剛補的尾空格換成 <ts>），兩路徑形態一致。
+      const hadTailTsheg = !native &&
+        word.charCodeAt(word.length - 1) === 0x0f0b;
       flush();
+      if (
+        hadTailTsheg &&
+        out.endsWith(" ") &&
+        ch.codePointAt(0) !== undefined &&
+        (ch.codePointAt(0) ?? 0) >= 0x0f0d && (ch.codePointAt(0) ?? 0) <= 0x0f14
+      ) {
+        out = out.slice(0, -1) + "<ts>";
+      }
       // G-T1：空白連續段整體判定（方案 punctMap 帶空格鍵時 opt-in，現僅藏文）——
       // 規則：恰 1 個空格→tsheg；≥2 空格或含換行的空白段→原樣透傳
       // （換行前不插 tsheg）。單 \t 等其他空白不入段判定，維持透傳。
