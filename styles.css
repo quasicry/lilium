@@ -2508,14 +2508,32 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   border-top-color: var(--indentation-guide-color);
 }
 
-/* v0.3.165：0.3.162-164 深度類/inline 模式 translateX 規則全撤——
-   CM6 直排列表行起動態漂移（實證：同檔兩狀態分佈不同）使 CSS 基準
-   失準＝0.3.164 疊字回歸；正規化移交 src/editor-list-normalize.ts
-   （用戶裁定 A 解禁 JS），實時 rect 補償 24px 階梯。嵌套線 ::before
-   規則（上方）保留，隨行 transform 同步平移。 */
+/* v0.3.167（用戶令：回歸純 CSS）：0.3.165-166 JS 正規化退役（git 歷史
+   可恢復）——JS 實時 rect 補償實錘閃跳/疊印（捲動時 CM 虛擬化重算
+   行起、JS 追補可見＝debug260）；恢復 0.3.163 定讞方案（下方規則）：
+   深度 2+ translateX(4px)＝三列語料 155/179/203 間距 24/24 均等、
+   無疊字、CSS 靜態平移零捲動干預＝零閃跳。 */
 
-/* v0.3.165：0.3.163/164 的深度類 fallback ＋inline 模式規則全撤
-   （正規化移交 src/editor-list-normalize.ts）。 */
+/* v0.3.167（用戶令：回歸純 CSS）：恢復 0.3.162/163 定讞規則。
+   深度 2+：translateX(4px)＝列距均等化（像素級定讞）。
+     CDP debug248 像素實測：CM6 span rect 不可信（DOM rect≠實
+     際繪製，0.3.106 教訓直排版重演）——必須以截圖像素掃描定讞。
+     懸掛機制使一層正文像素 x155（CM 原生、CSS 不可動），深度
+     2+ 行原生正文 171/195（間距 16/24 不均＝用戶報）；+4px 後
+     179/203——三列 155/179/203 間距 24/24 完全均等、無疊字。
+     CSS transform 為靜態平移、不參與捲動/虛擬化佈局＝零閃跳
+     （0.3.165-166 JS 實時補償因追補 CM 捲動重算而閃跳/疊印，
+     已退役）。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
+  transform: translateX(4px) !important;
+}
 
 /* ============================================================
    直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；
