@@ -2524,29 +2524,28 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
      CSS transform 為靜態平移、不參與捲動/虛擬化佈局＝零閃跳
      （0.3.165-166 JS 實時補償因追補 CM 捲動重算而閃跳/疊印，
      已退役）。 */
+/* v0.3.170（用戶裁定）：分級懸掛**真實生效路＝transform 欄階+行內
+   分級合一**（0.3.168/169 text-indent 被 CM 懸掛機制覆蓋＝假分級
+   實錘 debug266：四層檔文字起始 y 一層150/二層248/三層242/四層202
+   全不隨層級；translateY 須與欄階 X 同條規則——分寫 transform 互
+   相覆蓋 exp24/25 實錘）。層級越深：欄位右移 4px＋起始越往下
+   8/16/24/32。嵌套線 ::before 隨 transform 同步平移。 */
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2 {
+  transform: translate(4px, 8px) !important;
+}
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3 {
+  transform: translate(4px, 16px) !important;
+}
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4 {
+  transform: translate(4px, 24px) !important;
+}
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
-  transform: translateX(4px) !important;
+  transform: translate(4px, 32px) !important;
 }
-
-/* ============================================================
-   v0.3.169（用戶再裁定）：方向再反轉——改**正值**級聯，層級 n+1
-   的文字起始比第 n 層更往下。
-   ============================================================ */
-body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2 { text-indent: 4px !important; }
-body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3 { text-indent: 8px !important; }
-body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4 { text-indent: 12px !important; }
-body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 { text-indent: 16px !important; }
 
 /* ============================================================
    直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；
