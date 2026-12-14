@@ -2533,6 +2533,36 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   transform: translateX(4px) !important;
 }
 
+/* v0.3.164（A 路精擬合）：嵌套語料列距全行等距＋收窄至 24px 階梯。
+   實證（debug250）：四層語料現況像素 155/203/251/287＝48/48/36 不
+   均；同深度行 raw 起點不同（二層主項 vs 二層第二項）使 per-depth
+   統一 translateX 無全等解——但 CM 逐行懸掛對 inline 值（-46/-27/
+   -3px）＋深度類組合可唯一區分各行（行6 l3[-3px] vs 行2 l2[-3px]
+   深度類不同；行3 l3[-27px] vs 行6 l3[-3px] inline 不同）——不需
+   相鄰選擇器。目標 24px 階梯（對齊閱讀態正規化、較 48 收窄）：
+   總 translateX＝現況基準 δ [0,-24,-48,-60]。深度類＋inline 未命
+   中的語料（tab/2/4/6 空格等）落上方 fallback +4＝0.3.163 現況，
+   不回歸。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2[style*="text-indent: -46px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2[style*="text-indent: -46px"],
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2[style*="text-indent: -27px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2[style*="text-indent: -27px"] {
+  transform: translateX(-20px) !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3[style*="text-indent: -27px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3[style*="text-indent: -27px"],
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3[style*="text-indent: -3px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3[style*="text-indent: -3px"] {
+  transform: translateX(-44px) !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4[style*="text-indent: -3px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4[style*="text-indent: -3px"],
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4[style*="text-indent: -27px"],
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4[style*="text-indent: -27px"] {
+  transform: translateX(-56px) !important;
+}
 
 /* ============================================================
    直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；
