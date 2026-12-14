@@ -2522,12 +2522,15 @@ body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="mar
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
-  /* 二層以下：列起 168/192→164/188 對齊閱讀態。
-     v0.3.162 出街初版誤掛 :has(.cm-hmd-list-indent) 且宿主限
-     -1 類——實證 HyperMD-list-line-N 的 N=嵌套深度（CDP
-     debug241：標準四層檔行類 -1/-2/-3/-4），:has 條件形同虛設、
-     深度 2+ 行完全未校正＝嵌套層位置不對。改深度類全覆蓋。 */
-  transform: translateX(-4px) !important;
+  /* 二層以下：translateX(+4px)＝列距均等化（像素級定讞）。
+     CDP debug248 像素實測：CM6 span rect 不可信（DOM rect≠實
+     際繪製，0.3.106 教訓直排版重演）——必須以截圖像素掃描定讞。
+     懸掛機制使一層正文像素 x155（CM 原生、CSS 不可動），深度
+     2+ 行原生正文 171/195（間距 16/24 不均＝用戶報）；+4px 後
+     179/203——三列 155/179/203 間距 24/24 完全均等、無疊字。
+     前兩版 -4px/-20px 方向皆誤（-20 致二層正文與一層疊印）——
+     教訓：UI 幾何判定一律像素掃描，禁賴 span rect。 */
+  transform: translateX(4px) !important;
 }
 
 
