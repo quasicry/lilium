@@ -1888,7 +1888,16 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     const lrCss = css.slice(css.indexOf("直排 lr 適配——折疊指示器"));
     assert.ok(lrCss.includes("rotate(-90deg)"), "lr 箭頭方向");
     assert.ok(!lrCss.split('*/')[1].includes("li-native-page"), "分頁形態規則未取");
-    assert.ok(!lrCss.includes("HyperMD-list-line"), "列表記號懸掛未取（等以後）");
+    // v0.3.162 裁定更新：HyperMD-list-line 依用戶令入樹——但僅限
+    // 層位置對齊（translateX）＋嵌套線，懸掛 padding 佈局干預仍禁
+    // （CM6 inline text-indent/padding-inline-start 不可 CSS 覆寫）。
+    // 斷言只查 v0.3.162 新規則塊（lr 區既有 math 等規則含
+    // text-indent:0 屬歷史用法，不在此限）。
+    const blk162 = css.match(/\/\* v0\.3\.162[\s\S]*?(?=\n\/\* ={5,})/);
+    assert.ok(blk162, "v0.3.162 規則塊在樹");
+    assert.ok(!blk162[0].includes("padding-inline-start"), "列表懸掛 padding 仍禁");
+    assert.ok(!blk162[0].includes("text-indent:"), "列表 text-indent 仍禁");
+    assert.ok(blk162[0].includes("translateX"), "層位置對齊在樹");
   });
   test("i18n：set.verticalFlow* 七語齊備", () => {
     const i18n = fs.readFileSync(path.join(ROOT, "src", "i18n.ts"), "utf8");

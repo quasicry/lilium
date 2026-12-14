@@ -2477,6 +2477,59 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   border-top-color: var(--indentation-guide-color-active);
 }
 
+/* v0.3.162：嵌套列表宿主遷移＋層位置對齊閱讀態。
+   根因（CDP debug239 實證）：Obsidian 1.15.1 縮進元素由 .cm-indent
+   改為 .cm-hmd-list-indent（.cm-indent count=0＝上述 v0.3.32 規則
+   全部落空＝嵌套線消失）；縮進盒幾何亦變（w24 h10、盒頂=行頂、
+   圓點中線距盒頂 18px≠舊 78px/4.9em）。
+   另實證編輯態列起 120/168/192 vs 閱讀態 124/164/188（各差 ±4px）
+   ＝層位置不對；CM6 佈局 pad/margin 不可控（實測無效），唯
+   transform translateX 可達（!important 實測後 x=124/164/188
+   與閱讀態逐列一致）。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-hmd-list-indent,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-hmd-list-indent {
+  position: relative;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-hmd-list-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-hmd-list-indent::before {
+  content: "";
+  position: absolute;
+  /* 層級橫線（v0.3.32 語義延續）：畫在圓點中線——新宿主盒頂=行頂，
+     圓點中線偏移實測 40px（2.5em；1.125em 版偏高 22px——紅線標定
+     實證圓點中線 y166、盒頂 y126） */
+  top: 2.5em;
+  bottom: auto;
+  height: 0;
+  left: 0;
+  right: 0;
+  border-top-width: var(--indentation-guide-width, 1px);
+  border-top-style: solid;
+  border-top-color: var(--indentation-guide-color);
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-1:not(:has(.cm-hmd-list-indent)),
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-1:not(:has(.cm-hmd-list-indent)) {
+  /* 一層（首行）：列起 120→124 對齊閱讀態 */
+  transform: translateX(4px) !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
+  /* 二層以下：列起 168/192→164/188 對齊閱讀態。
+     v0.3.162 出街初版誤掛 :has(.cm-hmd-list-indent) 且宿主限
+     -1 類——實證 HyperMD-list-line-N 的 N=嵌套深度（CDP
+     debug241：標準四層檔行類 -1/-2/-3/-4），:has 條件形同虛設、
+     深度 2+ 行完全未校正＝嵌套層位置不對。改深度類全覆蓋。 */
+  transform: translateX(-4px) !important;
+}
+
 
 /* ============================================================
    直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；

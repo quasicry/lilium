@@ -1,7 +1,7 @@
 {
   "name": "lilium",
-  "version": "0.3.161",
-  "description": "Lilium \u2014 universal dictionary & transliteration for Obsidian.",
+  "version": "0.3.162",
+  "description": "Lilium — universal dictionary & transliteration for Obsidian.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
