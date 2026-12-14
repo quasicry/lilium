@@ -25,6 +25,7 @@ import { EditorView, ViewPlugin, PluginValue } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 
 const STEP = 24; // 正規化列距（px）＝閱讀態正規化階梯
+const BASE_INSET = 56; // 一層行目標 x（相對 source-view 容器）。閱讀態 li 盒=+80、閱讀正文=盒+7=131；編輯正文=盒+31（懸掛標記佔左）——盒對齊 +80 會使正文右 24；取 +56 使編輯正文=131/155/179/203 與閱讀正文逐列一致（debug255 實測）。代價：編輯態圓點/標記比閱讀態圓點左 24（兩態圓點-正文結構距離不同，不可兼得，正文對齊優先）。
 const DEPTH_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 function depthOf(el: HTMLElement): number {
@@ -38,6 +39,7 @@ export function listNormalizeExtension(): Extension {
   return ViewPlugin.fromClass(
     class ListNormalize implements PluginValue {
       private rafId = 0;
+      private pollId = 0;
       private detachListeners: (() => void)[] = [];
       private bodyObs: MutationObserver | null = null;
 
@@ -53,6 +55,12 @@ export function listNormalizeExtension(): Extension {
         this.bodyObs = new MutationObserver(() => this.schedule());
         this.bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
         this.detachListeners.push(() => { this.bodyObs?.disconnect(); this.bodyObs = null; });
+        // 低頻輪詢（0.3.40 sweep 同範式）：toggle-flow 的 CM 重建/時序
+        // 競態與背景 tab timer 節流下，observer/補跑鏈可能全數失效
+        // （debug257/258 實錘：切換後 tr 不設、docChanged 才恢復）——
+        // apply 輕量且 tr 值不變時不重寫，500ms 輪詢開銷可忽略。
+        this.pollId = window.setInterval(() => this.schedule(), 500);
+        this.detachListeners.push(() => { if (this.pollId) { window.clearInterval(this.pollId); this.pollId = 0; } });
       }
 
       update(u: { docChanged: boolean; geometryChanged: boolean }): void {
@@ -67,12 +75,23 @@ export function listNormalizeExtension(): Extension {
       private schedule(): void {
         if (this.rafId) cancelAnimationFrame(this.rafId);
         this.rafId = requestAnimationFrame(() => { this.rafId = 0; this.apply(); });
+        // 啟動/開檔競態補跑（0.3.75 fastFix 同範式）：首次 apply 時
+        // 行類/容器可能未就緒（return 無效化），延遲二跑補收。
+        window.setTimeout(() => this.apply(), 300);
+        window.setTimeout(() => this.apply(), 1000);
+        window.setTimeout(() => this.apply(), 2600);
       }
 
       private apply(): void {
         try {
           if (!document.body.classList.contains("li-editor-vertical-active")) return;
           const content = this.view.contentDOM;
+          // 對齊閱讀態基準（v0.3.166）：閱讀態 li 逐列 x（相對容器）
+          // ＝80+(N-1)*24——目標錨＝source-view 容器左緣（兩態容器
+          // 同構同 padding），不再依 l1 行當前 rect（CM raw 漂移）。
+          const host = content.closest(".markdown-source-view") as HTMLElement | null;
+          if (!host) return;
+          const hostX = host.getBoundingClientRect().x;
           const lines: { depth: number; el: HTMLElement; x: number }[] = [];
           for (const el of content.querySelectorAll<HTMLElement>(".cm-line.HyperMD-list-line")) {
             const r = el.getBoundingClientRect();
@@ -81,12 +100,8 @@ export function listNormalizeExtension(): Extension {
             if (d) lines.push({ depth: d, el, x: r.x });
           }
           if (!lines.length) return;
-          // 基準＝首個深度 1 行當前 x（動態重讀，吸收 CM 漂移）
-          const base = lines.find((l) => l.depth === 1);
-          if (!base) return;
-          const baseX = base.x;
           for (const l of lines) {
-            const target = baseX + (l.depth - 1) * STEP;
+            const target = hostX + BASE_INSET + (l.depth - 1) * STEP;
             const delta = Math.round((target - l.x) * 100) / 100;
             const cur = l.el.style.transform;
             const want = delta === 0 ? "" : `translateX(${delta}px)`;
