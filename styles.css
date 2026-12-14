@@ -2536,18 +2536,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 }
 
 /* ============================================================
-   v0.3.168a（用戶糾錯）：分級懸掛內縮方向反了——直排 inline 軸
-   文字起始向下＝正 text-indent 實測反效，改**負值**（層級 n+1
-   的文字比第 n 層更往上）。
+   v0.3.169（用戶再裁定）：方向再反轉——改**正值**級聯，層級 n+1
+   的文字起始比第 n 層更往下。
    ============================================================ */
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2 { text-indent: -4px !important; }
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2 { text-indent: 4px !important; }
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3 { text-indent: -8px !important; }
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3 { text-indent: 8px !important; }
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4 { text-indent: -12px !important; }
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4 { text-indent: 12px !important; }
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 { text-indent: -16px !important; }
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 { text-indent: 16px !important; }
 
 /* ============================================================
    直排編輯基建（v0.3.20，提取自 lilith styles.css，方向無關 rl/lr 共用；
