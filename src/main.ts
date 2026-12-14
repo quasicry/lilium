@@ -52,6 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
+import { listNormalizeExtension } from "./editor-list-normalize";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
@@ -327,6 +328,15 @@ export default class VerticalWriterPlugin extends Plugin {
       // 引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
+      // v0.3.165（用戶裁定 A：解禁 JS 正規化）：直排編輯態嵌套列表列起
+      // 正規化——0.3.162-164 純 CSS（深度類/inline 模式 translateX）基準
+      // 隨 CM 動態行起漂移＝疊字回歸實錘；本擴充實時讀 rect 按 24px 階梯
+      // 補償（配套撤 styles.css 深度類 transform 規則）。隔離初始化。
+      try {
+        this.registerEditorExtension(listNormalizeExtension());
+      } catch (e) {
+        console.error("[lilium] 列起正規化初始化失敗（已隔離）:", e);
+      }
       // v0.3.109（用戶裁定 A）：JS 覆蓋層退役——邊線改回原生 CSS ::after/bg 畫法
       // （代價＝亞像素左右差 0.8~1.2px，用戶知情接受）。模組檔保留（git 歷史可恢復）。
       // 表格直排互動層——
