@@ -3943,3 +3943,31 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line
 /* v0.3.99b dim first/last 專屬主線規則：v0.3.102 主線移 ::after——起端/尾端
    內縮語義由恆亮 first/last ::after left/right 規則承載（dim 只降 opacity）、
    本段 bg 主線層移除（底色由 dim q1 主規則供）。 */
+
+/* ============================================================
+   v0.3.179 / B 版近似：編輯態引用階梯向閱讀態校準（部分對齊）。
+   病竈：直排編輯態引用欄階 24px（閱讀態 50）——語法佔位 span
+   cm-indent-spacing 原寬 19px 不足。實驗 exp45/46（debug289）：
+   width 45px 時引用階 58（最接近目標；30px 時 43 次之），L2 階
+   45（目標 40 亦最近）；Obsidian 內建使 cm-hmd-list-indent 與
+   indent-spacing 同源聯動（同值覆蓋，單把手）。**邊界披露**：
+   逐行精確對齊（「> -」與「> 」同把手反向值、L4/L5 同類名不可
+   分）＝唯 JS 可達——用戶裁定 B（CSS 近似），JS 逐行方案未解禁。
+   ============================================================ */
+body.li-editor-vertical-active .cm-indent-spacing {
+  display: inline-block;
+  width: 45px;
+}
+
+/* v0.3.179b：直排欄首貼線修復——無縮進引用行（「> 」「> - 」）正文
+   溢出行盒 padding 區、普通行列首距內容頂僅 3px，兩者文字緊貼引用
+   線/內容頂線（debug290 像素+span rect 實錘：無縮進引用正文 top 112
+   < 盒頂 126；普通行 pt 3px）。span margin 是唯一有效把手（行盒
+   margin/padding、cm-content padding 全被 CM 佈局吞）。exp53/54：
+   38px/24px 後全欄文字頂 136-150（原 112-140），無重疊、無破版。 */
+body.li-editor-vertical-active .cm-content .cm-line.HyperMD-quote:not(:has(.cm-indent-spacing, .cm-hmd-indent-in-quote)) .cm-quote-1 {
+  margin-top: 38px;
+}
+body.li-editor-vertical-active .cm-content .cm-line:not(.HyperMD-quote) > span:first-child {
+  margin-top: 24px;
+}
