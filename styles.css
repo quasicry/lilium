@@ -3956,7 +3956,7 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line
    ============================================================ */
 body.li-editor-vertical-active .cm-indent-spacing {
   display: inline-block;
-  width: 45px;
+  width: 38px;
 }
 
 /* v0.3.179b：直排欄首貼線修復——無縮進引用行（「> 」「> - 」）正文
