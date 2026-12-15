@@ -2505,7 +2505,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   bottom: auto;
   height: 0;
   left: 0;
-  right: 0;
+  /* 尾端內縮（0.3.173，用戶令）：嵌套線靠嵌套文字側收 6px——
+     線 24px→18px，與文字之間留縫隙（exp33 注入實證：線尾斷開、
+     視覺不壓文字）。 */
+  right: 6px;
   border-top-width: var(--indentation-guide-width, 1px);
   border-top-style: solid;
   border-top-color: var(--indentation-guide-color);
