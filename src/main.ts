@@ -53,6 +53,7 @@ import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mod
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
 import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
+import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
@@ -333,6 +334,23 @@ export default class VerticalWriterPlugin extends Plugin {
     }
     // 啟動閘：按設置打 body class（設置頁 onChange 同步，此處為載入初值）
     document.body.classList.toggle("li-pangu-on", this.settings.pangu !== false);
+
+    // 閱讀態盤古之白（v0.3.184 接線，餘項補完）：官方 MarkdownPostProcessor
+    // 在預覽每塊渲染後回調——pangu-dom.applyPanguToDom 冪等（data-li-pangu
+    // 標記＋PROCESSED_CLASSES），重複回調收斂；lilith r60-C 同款缺口防禦：
+    // 首輪跑在渲染中空窗時清標記重跑，避免 walker 全數 FILTER_REJECT。
+    try {
+      this.registerMarkdownPostProcessor((el) => {
+        if (!document.body.classList.contains("li-pangu-on")) return;
+        const root = el as HTMLElement;
+        if ((root.textContent ?? "").length > 0 && root.querySelectorAll(".li-pangu").length === 0) {
+          root.removeAttribute("data-li-pangu");
+        }
+        applyPanguToDom(root);
+      });
+    } catch (e) {
+      console.error("[lilium] 盤古之白閱讀態初始化失敗（已隔離）:", e);
+    }
 
     // —— 文種驅動 auto 直排（錨定蒙/滿/回鶻/錫伯/八思巴五文種；rl 明確排除）——
     // 基建兩件（方向無關）：viewport patch（CM6 直排虛擬化塌縮實錘的解）＋選區/點擊修正。
