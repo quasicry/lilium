@@ -2045,7 +2045,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   padding: 4px 12px;
   font-size: var(--font-ui-small, 13px);
   cursor: pointer;
-  transition: all 200ms ease-in-out;
+  transition: color 200ms ease-in-out, background-color 200ms ease-in-out, border-color 200ms ease-in-out;
 }
 .li-settings .li-settings-tab:hover { border-color: var(--interactive-accent); }
 .li-settings .li-settings-tab.is-active {
@@ -3693,12 +3693,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    定位慣例）被頂緣裁半（d02 實錘 y96 h10 半露），vert 島內改隨 flow 佈局。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed .metadata-add-button {
   display: none !important;
-}
-.workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator {
-  position: static !important;
-  inset: auto !important;
-  display: inline-block !important;
-  margin-inline-end: 4px !important;
 }
 /* v0.3.56：指示器須在「Properties」豎排字**上方**（用戶令）——vertical-rl 下
    static 慣例使 indicator 與 title 各佔一行（indicator 行=行首右側，g05 幾何

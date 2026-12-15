@@ -77,6 +77,8 @@ export default class VerticalWriterPlugin extends Plugin {
   /** 直排閱讀模式虛擬化器（leaf → 安裝實例） */
   private pvVirts = new Map<HTMLElement, PreviewVirtualizer>();
   private pvVirtTimer: number | null = null;
+  // 預熱輪詢錶：須記錄到實例欄位，onunload 才能清（否則卸載窗口內殘留）
+  private warmTimer: number | null = null;
   dataMutex!: DataMutex;
   /** 命令 id → 行動工具列序號圖示 id（registerNumberIcons 產物）。 */
   commandIconMap?: Record<string, string>;
@@ -440,6 +442,11 @@ export default class VerticalWriterPlugin extends Plugin {
       for (const [, virt] of this.pvVirts) virt.teardown();
       this.pvVirts.clear();
       if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
+      // 預熱輪詢錶同清——否則卸載後 900ms 間隔的 interval 殘留
+      if (this.warmTimer !== null) {
+        window.clearInterval(this.warmTimer);
+        this.warmTimer = null;
+      }
     });
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
@@ -919,17 +926,24 @@ export default class VerticalWriterPlugin extends Plugin {
               }, 1200);
               // v0.3.55 方案 C 預熱：掛載段數達標即存快照（渲染結果快取，二次開檔即時）
               if (warmPath && typeof mv2?.data === "function") {
-                const warmTimer = window.setInterval(() => {
+                this.warmTimer = window.setInterval(() => {
                   try {
                     if (sz.childElementCount >= 5) {
-                      window.clearInterval(warmTimer);
+                      window.clearInterval(this.warmTimer!);
+                      this.warmTimer = null;
                       void mv2.data!().then((raw: string) => {
                         try { previewCachePut(previewCacheKey(warmPath, raw), sz); } catch { /* 隔離 */ }
                       });
                     }
-                  } catch { window.clearInterval(warmTimer); }
+                  } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; }
                 }, 900);
-                window.setTimeout(() => window.clearInterval(warmTimer), 16000);
+                // 16s 兜底：超時停錶並同步置 null，與 onunload 清理一致
+                window.setTimeout(() => {
+                  if (this.warmTimer !== null) {
+                    window.clearInterval(this.warmTimer);
+                    this.warmTimer = null;
+                  }
+                }, 16000);
               }
             }
           } else {

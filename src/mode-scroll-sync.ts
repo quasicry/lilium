@@ -283,14 +283,26 @@ export function restoreEditorAnchor(
     // 文本級 indexOf 需在「同正規化」的空間做，再折算回行號：逐行累計正規化長度。
     // 更穩的做法：逐行找「該行正規化後含錨片段（或錨片段前綴跨越行界）」。
     const lines = value.split(/\r?\n/);
-    // 行界跨越：先把錨按正規化空格拆詞，逐行拼窗匹配
+    // 行界跨越：先把錨按正規化空格拆詞，逐行拼窗匹配（罕用，兜底）
     const words = anchorSig.split(" ");
+    // 效能：預先對每行正規化一次（O(L)），再用滑動窗口增量拼接 8 行窗口
+    // （每次滑動 O(窗口) 字元拷貝，不再對每個窗口整窗跑正規化 regex＝大檔 O(L×8×normalize)）。
+    // 語義不變：significant(a + " " + b) === significant(a) + " " + significant(b)
+    //（標點刪除不產生/吃掉拼接空格，正規化冪等），故窗口字串與原實作逐字元一致。
+    const sigs = lines.map((l) => significant(l));
     let hitLine = -1;
+    // 滑動窗口 [i, i+8) 的正規化拼接字串：窗口以 queue 維護，每步 shift/push；
+    // 拼接字串僅在窗口含空行（空 sig 會產生需折疊的連續空格）時重跑 normalizeWs，
+    // 常規情況為純字串拷貝——不再對每個窗口整窗跑 regex（原實作大檔 O(L×8×normalize)）。
+    const winArr = sigs.slice(0, Math.min(8, sigs.length));
+    let win = winArr.some((s) => !s) ? normalizeWs(winArr.join(" ")) : winArr.join(" ");
     for (let i = 0; i < lines.length; i++) {
-      if (containsAnchor(lines[i], anchorSig)) { hitLine = i; break; }
-      // 跨行：以行 i 起點向後串 8 行窗口比對（罕用，兜底）
-      const win = lines.slice(i, i + 8).join(" ");
-      if (words.length > 1 && containsAnchor(win, anchorSig)) { hitLine = i; break; }
+      if (sigs[i].indexOf(anchorSig) >= 0) { hitLine = i; break; }
+      if (words.length > 1 && win.indexOf(anchorSig) >= 0) { hitLine = i; break; }
+      // 滑動：丟掉行 i、納入行 i+8（O(8) 元素操作，非整窗重建）
+      winArr.shift();
+      if (i + 8 < sigs.length) winArr.push(sigs[i + 8]);
+      win = winArr.some((s) => !s) ? normalizeWs(winArr.join(" ")) : winArr.join(" ");
     }
     if (hitLine < 0) return false;
     // 修：CM6 在**直排**下 scrollIntoView 無效（與 captureEditorAnchor
@@ -387,22 +399,33 @@ export function restorePagedAnchor(
  */
 export function pollRestore(
   probe: () => boolean,
-  opts?: { timeoutMs?: number; intervalMs?: number },
-): void {
+  opts?: { timeoutMs?: number; intervalMs?: number; onDone?: () => void },
+): () => void {
   const timeoutMs = opts?.timeoutMs ?? RESTORE_TIMEOUT_MS;
   const intervalMs = opts?.intervalMs ?? RESTORE_POLL_MS;
   const start = Date.now();
+  // 取消旗標：呼叫端可提前終止自鏈輪詢（teardown／同 leaf 重入時），
+  // 避免沒有句柄的 setTimeout 鏈一直跑到 2s 超時。
+  let cancelled = false;
+  const done = (): void => {
+    if (!opts?.onDone) return;
+    try { opts.onDone(); } catch { /* swallow */ }
+  };
   const tick = (): void => {
+    if (cancelled) { done(); return; }
     try {
-      if (probe()) return;
+      if (probe()) { done(); return; }
     } catch {
+      done();
       return; // 任何拋錯：放棄（零回歸）
     }
-    if (Date.now() - start >= timeoutMs) return;
+    if (Date.now() - start >= timeoutMs) { done(); return; }
     const g = window as unknown as { setTimeout?: typeof setTimeout; requestAnimationFrame?: typeof requestAnimationFrame };
     if (typeof g.setTimeout === "function") window.setTimeout(tick, intervalMs);
+    else done();
   };
   tick();
+  return () => { cancelled = true; };
 }
 
 /* ---------------- 協調器 ---------------- */
@@ -435,11 +458,31 @@ interface PendingSwitch {
 export function createModeScrollSync(host: ModeScrollSyncHost) {
   /** per-leaf 待恢復的錨（鍵：leaf 物件引用） */
   const pending = new Map<unknown, PendingSwitch>();
+  /** per-leaf 進行中的 pollRestore 取消句柄（鍵：leaf 物件引用） */
+  const activePolls = new Map<unknown, () => void>();
+  /**
+   * 清除 leaf 的所有同步狀態（pending 錨＋進行中輪詢）。
+   * 在 afterSwitch finally、同 leaf 重入、pollRestore 結束時呼叫；
+   * 防止 afterSwitch 未被呼叫（如切換失敗／leaf 關閉）時 Map 條目永久殘留。
+   * pending 的鍵是強引用 leaf 物件——配合 cancelLeaf，main.ts 在 leaf unload/
+   * close 路徑上呼叫本函式即可讓條目不累積（最小侵入，未改鍵結構）。
+   */
+  function cancelLeaf(leaf: unknown): void {
+    pending.delete(leaf);
+    const cancel = activePolls.get(leaf);
+    if (cancel) {
+      try { cancel(); } catch { /* swallow */ }
+      activePolls.delete(leaf);
+    }
+  }
 
   /** 供 main.ts 攔截點呼叫：切換前提取當前錨（DOM 還在時） */
   function beforeSwitch(leaf: unknown): void {
     try {
       if (!host.isEnabled()) return;
+      // 同 leaf 重入：取消上一輪還在跑的輪詢，避免舊錨覆蓋新錨
+      const prev = activePolls.get(leaf);
+      if (prev) { try { prev(); } catch { /* swallow */ } activePolls.delete(leaf); }
       const w = host.getView(leaf);
       const view = w?.view;
       if (!view) return;
@@ -461,6 +504,9 @@ export function createModeScrollSync(host: ModeScrollSyncHost) {
 
   /** 供 main.ts 攔截點呼叫：切換後輪詢恢復 */
   function afterSwitch(leaf: unknown): void {
+    // 取走並清掉 pending 條目；無論後續成功／失敗／拋錯，輪詢結束（probe 真、
+    // 拋錯、超時）都會觸發 onDone → cancelLeaf 清掉 poll 句柄；同 leaf 下一輪
+    // beforeSwitch 也會先清。若 afterSwitch 本身拋錯，finally 仍清理。
     try {
       const job = pending.get(leaf);
       pending.delete(leaf);
@@ -470,7 +516,8 @@ export function createModeScrollSync(host: ModeScrollSyncHost) {
       // 連續 preview 上），接管完成後位置會被頁碼記憶蓋掉。因此 probe 只在
       // 「模式穩定」後恢復：連續兩輪偵測到同一目標模式才動作。
       let lastSeen: string | null = null;
-      pollRestore(() => {
+      let pollFinished = false;
+      const cancel = pollRestore(() => {
         try {
           if (!host.isEnabled()) return true; // 開關被關：放棄
           const w = host.getView(leaf);
@@ -497,11 +544,22 @@ export function createModeScrollSync(host: ModeScrollSyncHost) {
         } catch {
           return true; // 恢復拋錯：停止輪詢（零回歸）
         }
+      }, {
+        // 輪詢結束（恢復／拋錯／超時／取消）時清掉句柄，Map 不殘留
+        onDone: () => {
+          pollFinished = true;
+          activePolls.delete(leaf);
+        },
       });
-    } catch { /* swallow */ }
+      // pollRestore 同步首輪即結束時 onDone 先於 set 執行——不殘留失效句柄
+      if (!pollFinished) activePolls.set(leaf, cancel);
+    } catch { /* swallow */ } finally {
+      // afterSwitch 拋錯（如 host.getView 拋出）也不留 pending 條目
+      pending.delete(leaf);
+    }
   }
 
-  return { beforeSwitch, afterSwitch };
+  return { beforeSwitch, afterSwitch, cancelLeaf };
 }
 
 export type ModeScrollSync = ReturnType<typeof createModeScrollSync>;

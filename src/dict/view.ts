@@ -150,10 +150,11 @@ export class LiDictView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    if (this.focusRestoreTimer !== null) { clearTimeout(this.focusRestoreTimer); this.focusRestoreTimer = null; }
+    if (this.frameProbeTimer !== null) { clearTimeout(this.frameProbeTimer); this.frameProbeTimer = null; }
     this.ftHandle?.cancel();
     this.vvDetach?.();
     this.vvDetach = null;
-    if (this.themeEv) { this.plugin.app.workspace.offref(this.themeEv); this.themeEv = null; }
     // A5：onClose 必須斷開最後一個 ResizeObserver（fillFrame 只在「下一次 fill」時才
     // 斷舊例——關閉面板後 observer 連同其閉包（持 plugin/DOM 引用）會永久洩漏）；
     // 同處清 lastResults/pendingFrames，大辭典條目 HTML 不再跨面板生命週期常駐。
@@ -220,6 +221,8 @@ export class LiDictView extends ItemView {
   private vvDetach: (() => void) | null = null;
 
   private themeEv: EventRef | null = null;
+  private focusRestoreTimer: number | null = null;
+  private frameProbeTimer: number | null = null;
 
   /** A3：↓MD 匯出檔名淨化——keyText 來自辭典條目，含 / : .. 等會拆層或寫出預期
    * 目錄之外（對照分享 PNG 同款 replace(/[/:*?"<>|]/g,'_')慣例，另防 '..' 上跳）。 */
@@ -606,7 +609,7 @@ export class LiDictView extends ItemView {
       });
       // preventScroll：初掛載（面板切到「查詞」）才主動搶焦點；重繪（舊框已持焦點）
       // 只還原不搶——不讓瀏覽器為了顯示輸入框去捲動面板（那一下捲動＝位置「跑掉」體感）。
-      window.setTimeout(() => {
+      this.focusRestoreTimer = window.setTimeout(() => {
         if (hadFocus || !prevActive || (prevActive.instanceOf?.(HTMLElement) && !prevActive.isConnected)) {
           input.focus({ preventScroll: true });
         }
@@ -1968,7 +1971,7 @@ export class LiDictView extends ItemView {
     // 與 fitFrame 都不跑：圖片不內聯、高度恆 0＝「區塊內容顯示空白」。
     // 保險：短延遲後 body 已有子節點而 load 仍未發→手動補跑一次（各步驟重入安全：
     // inlineFrameAssets 逐節點改寫、fitFrame 幂等；RO/事件掛載用 wired 標記防重複）。
-    window.setTimeout(() => {
+    this.frameProbeTimer = window.setTimeout(() => {
       if (loadFired) return;
       try {
         const body = iframe.contentDocument?.body;

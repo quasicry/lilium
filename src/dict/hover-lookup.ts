@@ -301,7 +301,9 @@ export class HoverLookupController {
       // renderHits（動態文本全 esc()）/本檔字面模板（setError 已轉義），setBody
       // 回調唯一外部入口為 plugin.ts renderHits 管線——審計。
        
-      const parsed = new (this.doc || document).defaultView!.DOMParser().parseFromString(html, "text/html");
+      const win = (this.doc || document).defaultView;
+      if (!win) return;
+      const parsed = new win.DOMParser().parseFromString(html, "text/html");
       const tpl = parsed.body; // 離屏解析（DOMParser 文檔永不掛載），等價 template 離屏解析
       this.bodyEl.replaceChildren(...Array.from(tpl.childNodes));
     }

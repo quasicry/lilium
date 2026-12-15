@@ -60,8 +60,12 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	// 高度用段快照 h 還原。
 	let snap: Map<HTMLElement, { x: number; w: number; h: number }> | null = null;
 	let raf = 0;
+	// 拆除旗標：teardown 後 snapshot/poll 不得再對已 detach 的 sizer 查詢
+	let disposed = false;
 
 	const snapshot = (): void => {
+		// 拆除/失效早退：teardown 後（或 leaf 復用重開檔致 sizer 已 detach）不再查詢
+		if (disposed || !sz.isConnected) return;
 		// v0.3.43 關鍵修 2：snapshot 改合併式——不得全量重建。舊版每輪 poll 以樹上
 		// 非 ph 段重建 next，**已卸載段（不在樹上）條目被剔除**→sweep 遍歷 snapMap
 		// 時看不到它們→插回分支永不觸發（0.3.40-0.3.42 紅燈定讞：滾動後視口段
@@ -164,6 +168,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		sweep,
 		snapshot,
 		teardown: () => {
+			disposed = true;
 			window.clearInterval(pollTimer);
 			for (const [el, entry] of ph) {
 				if (entry.ph.parentNode) {

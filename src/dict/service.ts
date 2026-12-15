@@ -538,7 +538,7 @@ export class DictService {
     // 不在索引（舊導入/索引未刷新）→ 退回 app://local 相對路徑。
     try {
       const f = this.vault?.getAbstractFileByPath(vaultPath);
-      if (f instanceof TFile) return this.vault!.getResourcePath(f);
+      if (f instanceof TFile && this.vault) return this.vault.getResourcePath(f);
     } catch { /* fallthrough */ }
     return `app://local/${vaultPath.split('/').map(encodeURIComponent).join('/')}`;
   }

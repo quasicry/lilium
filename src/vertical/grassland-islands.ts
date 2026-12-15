@@ -146,7 +146,17 @@ function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
  */
 const islandObservers = new WeakMap<HTMLElement, MutationObserver>();
 
+/** 復活修：teardown 後已排程的 120ms debounce 回調仍會 applyGrasslandIslands
+ *  並因 !islandObservers.has(root) 重新掛 observer（卸載後復活）。per-root
+ *  拆除旗標——teardown 置位；apply 入口檢查已拆除即直接 return（不重掃
+ *  不重掛）。未拆除的正常 apply 路徑不受影響。 */
+const tornDownRoots = new WeakSet<HTMLElement>();
+
+/** WeakMap 無迭代器——另維護活躍 root 集合，供 cleanup 全覆蓋 teardown。 */
+const activeObserverRoots = new Set<HTMLElement>();
+
 export function applyGrasslandIslands(root: HTMLElement): void {
+	if (tornDownRoots.has(root)) return; // 已拆除：不重掃不重掛（防卸載後復活）
 	try {
 		// v0.3.145（用戶裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
 		// 外部 replaceChild 插島被立即回滾（cf228/229 實錘 1s 內島數歸 0），
@@ -202,43 +212,58 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 							// 不得靜默丟棄（大段蒙文粘貼漏拆實錘隱患）。
 							if (tx.length > 512 || GRASS_RE.test(tx)) { relevant = true; break; }
 						}
-						if (relevant) break;
-					}
-					if (!relevant) return;
-					// ③ debounce：突發擊鍵合併
-					if (timer !== null) return;
+					if (relevant) break;
+				}
+				if (!relevant) return;
+				if (tornDownRoots.has(root)) return; // 已拆除：不再排程
+				// ③ debounce：突發擊鍵合併
+				if (timer !== null) return;
 					timer = setTimeout(() => {
 						timer = null;
+						if (tornDownRoots.has(root)) return; // 已拆除：排程回調不得復活 observer
 						try {
 							// ② 斬自觸發：處理期不聽、畢後恢復
 							mo.disconnect();
 							applyGrasslandIslands(root);
-						} catch { /* 隔離 */ }
-						finally {
+						} catch (err) {
+							console.debug("[lilium] grassland-islands debounce apply failed:", err);
+						} finally {
 							if (islandObservers.get(root) === mo) {
 								mo.observe(root, { childList: true, subtree: true });
 							}
 						}
 					}, 120);
-				} catch { /* 隔離 */ }
+				} catch (err) {
+					console.debug("[lilium] grassland-islands mutation handling failed:", err);
+				}
 			});
 			// v0.3.144：補 characterData——CM6 contenteditable 拼寫修正/normalize()
 			// 就地改寫文本不產生 addedNodes，舊配置漏掉此類合法更新。
 			mo.observe(root, { childList: true, subtree: true, characterData: true, characterDataOldValue: false });
 			islandObservers.set(root, mo);
+			activeObserverRoots.add(root);
 		}
-	} catch {
-		/* 隔離 */
+	} catch (err) {
+		console.debug("[lilium] grassland-islands apply failed:", err);
 	}
+}
+
+/** cleanup 全覆蓋用：活躍 root 快照（WeakMap 無迭代器的替代遍歷面） */
+export function getActiveGrasslandRoots(): HTMLElement[] {
+	return Array.from(activeObserverRoots);
 }
 
 /** teardown：斷開 root 的島 observer（插件卸載/切橫排調用） */
 export function teardownGrasslandIslands(root: HTMLElement): void {
 	try {
+		// 復活修：先置拆除旗標，再斷開——已排程的 120ms debounce 回調入口檢查
+		// 旗標直接 return，不會因 !islandObservers.has(root) 重新掛 observer。
+		tornDownRoots.add(root);
 		islandObservers.get(root)?.disconnect();
 		islandObservers.delete(root);
-	} catch {
-		/* 隔離 */
+		activeObserverRoots.delete(root);
+	} catch (err) {
+		console.debug("[lilium] grassland-islands teardown failed:", err);
 	}
 }
 
@@ -249,7 +274,7 @@ export function cleanupGrasslandIslands(): void {
 			if (!span.parentNode) continue;
 			span.parentNode.replaceChild(span.ownerDocument!.createTextNode(span.textContent ?? ""), span);
 		}
-	} catch {
-		/* 隔離 */
+	} catch (err) {
+		console.debug("[lilium] grassland-islands cleanup failed:", err);
 	}
 }

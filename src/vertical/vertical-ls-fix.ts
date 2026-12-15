@@ -21,7 +21,7 @@ import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-v
 import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
 import { Platform } from "obsidian";
 import { fullBundledFamilyTail } from "../bundled-fonts";
-import { applyGrasslandIslands, cleanupGrasslandIslands, teardownGrasslandIslands } from "./grassland-islands";
+import { applyGrasslandIslands, cleanupGrasslandIslands, getActiveGrasslandRoots, teardownGrasslandIslands } from "./grassland-islands";
 
 /** 疊印快篩：字形矩形寬下限 */
 const RECT_MIN_W = 3;
@@ -555,11 +555,21 @@ export function cleanupVerticalFontFix(): void {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liTableFix;
 		}
-		// observer teardown：root 樹即將拆——斷開全部觀察
-		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
-			teardownGrasslandIslands(sz);
+		// observer teardown：root 樹即將拆——斷開全部觀察。
+		// 全覆蓋修：原僅對 querySelectorAll('.markdown-preview-sizer, .cm-content')
+		// teardown，漏掉選擇器不匹配但仍掛著 observer 的 root（如被插件自建容器、
+		// 類名變動後的舊 root）——卸載後 observer 仍在、debounce 回調仍可能復活。
+		// islandObservers 是 WeakMap 無迭代器，grassland-islands.ts 已另維護
+		// activeObserverRoots（Set<HTMLElement>），遍歷它對全部活躍 root teardown。
+		for (const root of Array.from(getActiveGrasslandRoots())) {
+			teardownGrasslandIslands(root);
 		}
-	} catch { /* 隔離 */ }
+		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
+			teardownGrasslandIslands(sz); // 保底（含選擇器命中但未入 Set 的極端情況）
+		}
+	} catch (err) {
+		console.debug("[lilium] vertical font fix cleanup failed:", err);
+	}
 }
 
 /* ------------------------------------------------------------------ */
