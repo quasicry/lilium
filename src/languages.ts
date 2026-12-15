@@ -460,11 +460,14 @@ export const SCRIPTS: Record<ScriptId, ScriptProfile> = {
     lineBreak: "auto",
     wordBreak: "normal",
     centerPunctuation: false,
-    fontStack: ["Noto Sans PhagsPa", "Lilium Sinological Dot", "serif"],
+    // 字體棧（v0.3.185，裁定 A）：BabelStone Phags-pa Book 首選（書籍印刷風＋全
+    // shaping，OFL 1.1 內嵌）；Noto 保底碼位；Dot 補 U+A78F 隔音號（兩款主字體皆缺）；
+    // Mongolian 補 U+1800 birga／U+1804 colon（八思巴文獻慣用蒙古標點）。
+    fontStack: ["BabelStone Phags-pa Book", "Noto Sans PhagsPa", "Lilium Sinological Dot", "Noto Sans Mongolian", "serif"],
     autoTcy: false,
     note: {
-      zh: "八思巴文（'Phags-pa，U+A840–U+A87F），元朝國字；直寫、列序自左向右（同蒙古文）。內嵌 Noto Sans PhagsPa。",
-      en: "'Phags-pa (U+A840–U+A87F), script of the Yuan dynasty; vertical, columns left to right. Bundled: Noto Sans PhagsPa.",
+      zh: "八思巴文（'Phags-pa，U+A840–U+A87F），元朝國字；直寫、列序自左向右（同蒙古文）。內嵌 BabelStone Phags-pa Book（首選）＋Noto Sans PhagsPa（保底）。",
+      en: "'Phags-pa (U+A840–U+A87F), script of the Yuan dynasty; vertical, columns left to right. Bundled: BabelStone Phags-pa Book (preferred) + Noto Sans PhagsPa (fallback).",
     },
   },
   marchen: {
