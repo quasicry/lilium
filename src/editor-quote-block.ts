@@ -41,6 +41,20 @@ function quoteLevel(text: string): number {
   return Math.max(1, n);
 }
 
+/**
+ * v0.3.183：引用塊延續行判定——Obsidian 寬鬆解析把「quote 行後跟
+ * 縮進 ≥2 空格的列表行」渲染為引用塊延續（CM 掛 HyperMD-quote），
+ * 但源碼無「>」前綴，quoteLevel 返 0 → run 提前斷、前一列被誤標
+ * li-quote-last → 塊尾收短規則（right:4.8）與延續列線（left:0）之間
+ * 留 4.8px 斷口（真機「引用邊線兩處斷口」debug296 像素實錘：
+ * x285-289、x406-410 純白）。本判定與 CM 渲染同步：延續行按 lvl 1
+ * 計入 run（塊尾正確移到真正的最後延續列）。
+ */
+function isQuoteContinuation(text: string): boolean {
+  const m = text.match(/^(  +)([-*+]|\d+[.)])\s/);
+  return !!m;
+}
+
 function buildLineDecorations(view: EditorView): DecorationSet {
   try {
     const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
@@ -62,7 +76,9 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     };
     for (let n = 1; n <= doc.lines; n++) {
       const line = doc.line(n);
-      const lvl = quoteLevel(line.text);
+      let lvl = quoteLevel(line.text);
+      // v0.3.183：寬鬆延續行（quote 行後的縮進列表行）按 lvl 1 計入 run
+      if (lvl === 0 && inRun && prevLvl >= 1 && isQuoteContinuation(line.text)) lvl = 1;
       if (lvl > 0) {
         if (!inRun) {
           inRun = true;
