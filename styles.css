@@ -2495,10 +2495,13 @@ body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="mar
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-hmd-list-indent::before {
   content: "";
   position: absolute;
-  /* 層級橫線（v0.3.32 語義延續）：畫在圓點中線——新宿主盒頂=行頂，
-     圓點中線偏移實測 40px（2.5em；1.125em 版偏高 22px——紅線標定
-     實證圓點中線 y166、盒頂 y126） */
-  top: 2.5em;
+  /* 層級橫線（v0.3.32 語義延續）：畫在圓點中線——宿主盒頂=行盒
+     頂，圓點中線偏移**實測恆定 9px**（debug276 像素掃描：indent
+     span 內 em 基數隨語料漂移——0.3.162 的 2.5em 渲染值在「對齊
+     測試」檔（懸掛-3px）實際≈9px 貼住嵌套文字頂＝橫穿實錘、在
+     四層檔渲染≈40px；em 不可用，px 化 9px 後兩檔皆對齊父項圓點
+     中線、線在文字上方分岔點＝exp32 雙檔像素+vision 驗證）。 */
+  top: 9px;
   bottom: auto;
   height: 0;
   left: 0;
