@@ -3953,6 +3953,11 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line
    indent-spacing 同源聯動（同值覆蓋，單把手）。**邊界披露**：
    逐行精確對齊（「> -」與「> 」同把手反向值、L4/L5 同類名不可
    分）＝唯 JS 可達——用戶裁定 B（CSS 近似），JS 逐行方案未解禁。
+   v0.3.180-181（用戶回報「引用1 與 无序2 距離太大」連令續收）：
+   45→38→30。**30＝CSS 可達下限**（debug295 實驗 27/24/22px 皆
+   語法字元「>」「.」露出＝破版回潮；30 及以上乾淨）。引用內列
+   表階 43px＝此把手終值；進引用階同步 30（兩階綁死，收引用內
+   階必連帶收進引用階）。再收＝唯 JS 逐行方案（未解禁）。
    ============================================================ */
 body.li-editor-vertical-active .cm-indent-spacing {
   display: inline-block;
