@@ -19,7 +19,6 @@
 
 import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-vmetrics";
 import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
-import { Platform } from "obsidian";
 import { fullBundledFamilyTail } from "../bundled-fonts";
 import { applyGrasslandIslands, cleanupGrasslandIslands, getActiveGrasslandRoots, teardownGrasslandIslands } from "./grassland-islands";
 
@@ -81,11 +80,13 @@ const LOCAL_FONT_CJK_HINTS = [
 ];
 
 async function enumerateLocalCJKFamilies(): Promise<string[]> {
-	// 途徑 1（實證打通）：Obsidian 桌面渲染進程 require('child_process') 可用
-	// → 跨平臺系統字體枚舉（Linux fc-list／macOS 字體目錄／Windows 註冊表）。
-	const viaNode = enumerateViaNode();
-	if (viaNode.length) return viaNode;
-	// 途徑 2：Web Local Font Access API（瀏覽器態備用；Obsidian Electron 未啟用，
+	// v0.3.187（裁定 B1）：Node 途徑 enumerateViaNode()（require('child_process')
+	// 跑 fc-list／掃字體目錄／reg query）整體移除——platform-gate E2
+	// 「Node 專用 API 零容忍」設計規則不可豁免；沙箱等價 API 不存在。
+	// 功能降級：僅餘 Web Local Font Access API 通路（Obsidian Electron 未啟用、
+	// 實證 navigator.queryLocalFonts undefined——未來啟用時自動接上）＋
+	// 靜態候選清單。行為探測（推進比 ≥0.9）把關邏輯不變，零誤傷。
+	// 途徑：Web Local Font Access API（瀏覽器態備用；Obsidian Electron 未啟用，
 	// 實證 navigator.queryLocalFonts undefined——保留為未來啟用時的通路）
 	try {
 		const nav = navigator as unknown as { queryLocalFonts?: () => Promise<{ family: string }[]> };
@@ -103,60 +104,6 @@ async function enumerateLocalCJKFamilies(): Promise<string[]> {
 		return Array.from(new Set(seen));
 	} catch {
 		return []; // 授權拒絕／不支援——靜默降級
-	}
-}
-
-/**
- * Node 途徑系統字體枚舉（Obsidian 桌面渲染進程 require('child_process') 可用，
- * 實證：Linux fc-list；macOS/Windows 掃字體目錄檔名。族名去 .otf/.ttf/.ttc
- * 副檔名後直接當 family 嘗試（fontconfig 名與 CSS family 名可能略有出入，
- * 行為探測把關：量不到推進的自然淘汰，零誤傷）。
- */
-function enumerateViaNode(): string[] {
-	try {
-		const req = (window as unknown as { require?: (m: string) => unknown }).require;
-		if (typeof req !== "function") return [];
-		const cp = req("child_process") as { execSync?: (c: string, o?: unknown) => Buffer } | undefined;
-		if (!cp?.execSync) return [];
-		const out: string[] = [];
-		// 平臺判斷用 obsidian Platform（門禁 [API-NODE] 禁 process.*）
-		if (Platform.isMacOS) {
-			// macOS：掃字體目錄檔名去副檔名與樣式尾近似族名
-			const osMod = window.require("os") as { homedir?: () => string };
-			const home = typeof osMod?.homedir === "function" ? osMod.homedir() : "~/Library/Fonts";
-			for (const dir of ["/System/Library/Fonts", "/Library/Fonts", `${home}/Library/Fonts`]) {
-				try {
-					const ls = cp.execSync(`ls "${dir}"`, { timeout: 5000 }).toString();
-					for (const f of ls.split("\n")) {
-						if (!/\.(otf|ttf|ttc)$/i.test(f)) continue;
-						const fam = f.replace(/\.(otf|ttf|ttc)$/i, "").replace(/[- ](Bold|Light|Regular|Medium|Heavy|Italic)$/i, "");
-						out.push(fam);
-					}
-				} catch { /* 目錄不存在 */ }
-			}
-		} else if (Platform.isWin) {
-			try {
-				const reg = cp.execSync('reg query "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"', { timeout: 5000 }).toString();
-				for (const line of reg.split("\n")) {
-					const m = line.match(/REG_SZ\s+(.+?)\s+\((TrueType|OpenType)\)/);
-					if (m?.[1]) out.push(m[1].trim());
-				}
-			} catch { /* 註冊表讀取失敗 */ }
-		} else {
-			try { out.push(...cp.execSync("fc-list :lang=zh family", { timeout: 5000 }).toString().split("\n")); } catch { /* fc-list 無則空 */ }
-		}
-		// 過濾：非空、非靜態清單已有、CJK 線索命中
-		const seen = new Set<string>();
-		for (const fam of out) {
-			const f = fam.trim();
-			if (!f) continue;
-			if (HEALTHY_FAMILY_CANDIDATES.some((c) => c.toLowerCase() === f.toLowerCase())) continue;
-			const lower = f.toLowerCase();
-			if (LOCAL_FONT_CJK_HINTS.some((h) => lower.includes(h))) seen.add(f);
-		}
-		return Array.from(seen);
-	} catch {
-		return [];
 	}
 }
 
