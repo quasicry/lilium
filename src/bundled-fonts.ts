@@ -20,6 +20,7 @@
  */
 
 import { App, Platform, normalizePath } from "obsidian";
+import { SCRIPTS, SCRIPT_IDS } from "./languages";
 import { BUNDLED_NOTO_FONT_FILES } from "./vendor/noto-fonts.generated";
 import { BUNDLED_SIDDHAM_LANTSA_FONT_FILES } from "./vendor/siddham-lantsa.generated";
 import { BUNDLED_DOULOS_FONT_FILES } from "./vendor/doulos-sil.generated";
@@ -68,9 +69,33 @@ function allBundledFonts() {
  * v0.3.67：全量內嵌族尾（供直排 sizer 棧拼接）。直排 sizer inline 棧斷掉
  * body !important 棧的繼承（w01/w04 CDP 實證：八思巴/回鶻 fallback 系統碎
  * 字體微縮）——sizer 棧尾須補全量內嵌族，文種字元 fallback 才有字形。
+ *
+ * v0.3.186：族序以 languages.ts 各文種 fontStack 為序鍵重排（debug302
+ * 取證實錘：八思巴文檔 sizer 棧尾 fallback 先命中條目序靠前的
+ * Noto Sans PhagsPa——0.3.185 新增 BabelStone Phags-pa Book 作為
+ * SCRIPTS.phagspa.fontStack 首選卻被 tail 尾段吃掉＝Book 永不命中）。
+ * 展開序＝逐文種（SCRIPT_IDS 序）逐其 fontStack 內嵌族，去重（首現為準）；
+ * 不屬任何文種棧的內嵌族按原條目序補尾。無文種資訊的純 fallback 場景
+ * 得到與文種棧一致的族序，Book 首選語義在全文件級生效。
  */
 export function fullBundledFamilyTail(): string {
-  return [...new Set(allBundledFonts().map((f) => `"${f.family}"`))].join(", ");
+  const all = allBundledFonts();
+  const byFamily = new Map(all.map((f) => [f.family, f] as const));
+  const ordered: Array<{ family: string }> = [];
+  const seen = new Set<string>();
+  for (const sid of SCRIPT_IDS) {
+    for (const fam of SCRIPTS[sid]?.fontStack ?? []) {
+      const bare = fam.replace(/^\"|\"$/g, "");
+      if (seen.has(bare)) continue;
+      if (!byFamily.has(bare)) continue;
+      seen.add(bare);
+      ordered.push({ family: bare });
+    }
+  }
+  for (const f of all) {
+    if (!seen.has(f.family)) ordered.push({ family: f.family });
+  }
+  return [...new Set(ordered.map((f) => `"${f.family}"`))].join(", ");
 }
 
 export async function ensureBundledFonts(app: App, stackOverride = true): Promise<void> {
