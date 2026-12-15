@@ -15,7 +15,8 @@
  *  - 僅 docChanged／selectionSet 時重建（O(行數)）；
  *  - 開關由設置頁控制（getEnabled 閉包讀 settings.editorParaHighlight），關閉即清空裝飾。
  */
-import { Decoration, DecorationSet, EditorView, PluginValue, ViewPlugin } from "@codemirror/view";
+import { Decoration, DecorationSet, EditorView, PluginValue, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { StateEffect } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 
 function buildDecorations(view: EditorView): DecorationSet {
@@ -140,6 +141,13 @@ function applyEmbedBlockClasses(view: EditorView): void {
 /** Obsidian 未導出 Extension 型別——從 registerEditorExtension 參數反取 */
 type EditorExt = Extension;
 
+/**
+ * v0.3.178：設置頁開關即時生效——CM6 ViewPlugin.update 只在
+ * docChanged/selectionSet 時重算，toggle 不觸發任何 update。派發本
+ * StateEffect 強制重算（0.3.177 病竈：關閉須等下次輸入才生效）。
+ */
+export const forceParaHighlightRefresh = StateEffect.define<null>();
+
 export function paraHighlightExtension(getEnabled: () => boolean): EditorExt {
   return ViewPlugin.fromClass(
     class ParaHighlight implements PluginValue {
@@ -153,8 +161,13 @@ export function paraHighlightExtension(getEnabled: () => boolean): EditorExt {
         }
       }
 
-      update(u: { docChanged: boolean; selectionSet: boolean; view: EditorView }): void {
+      update(u: ViewUpdate): void {
         try {
+          // v0.3.178：設置派發的強制刷新——無 doc/selection 變更也重算。
+          const forced = u.transactions.some((tr) =>
+            tr.effects.some((e) => e.is(forceParaHighlightRefresh)),
+          );
+          if (!u.docChanged && !u.selectionSet && !forced && this.decorations !== Decoration.none) return;
           if (!getEnabled()) {
             if (this.decorations !== Decoration.none) this.decorations = Decoration.none;
             u.view.dom.querySelectorAll(".cm-embed-block, .internal-embed.markdown-embed").forEach((b) => b.classList.remove("li-para-active", "li-para-dim"));

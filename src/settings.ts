@@ -279,6 +279,8 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           tg.setValue(this.plugin.settings.editorParaHighlight !== false).onChange(async (v) => {
             this.plugin.settings.editorParaHighlight = v;
             await this.plugin.saveSettings();
+            // v0.3.178：即時生效——getEnabled 閉包下次 update 讀新值，派發強制重算。
+            this.plugin.refreshEditorDecorations();
           });
         });
       const zoomPct = Math.round((this.plugin.settings.editorZoom || 1) * 100);
@@ -292,6 +294,8 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             this.plugin.settings.pangu = v;
             document.body.classList.toggle("li-pangu-on", v !== false);
             await this.plugin.saveSettings();
+            // v0.3.178：即時生效——閘已切，派發強制重算（重建/清空裝飾）。
+            this.plugin.refreshEditorDecorations();
           });
         });
       new Setting(containerEl)

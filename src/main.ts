@@ -46,13 +46,13 @@ import "./soyombo";
 import "./mongolian";
 import "./mongolian-ime-scheme";
 import { manchuToMollendorff, mollendorffToManchu, looksLikeManchuUnicode } from "./manchu"; // B34：Notice 判定用（pre-B2 原狀）
-import { paraHighlightExtension } from "./editor-para-highlight";
+import { paraHighlightExtension, forceParaHighlightRefresh } from "./editor-para-highlight";
 import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pinch-zoom";
 import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
-import { buildPanguExtension } from "./pangu-editor";
+import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
@@ -659,6 +659,33 @@ export default class VerticalWriterPlugin extends Plugin {
           // v0.3.78（審計低修 L1）：按所在 leaf 的書向繪製（多 leaf 混排下
           // 各鈕顯示自身書向，而非 body 全域態錯位）。
           this.paintDirectionButton(btn, leaf);
+        } catch {
+          /* 非 markdown 視圖：安靜跳過 */
+        }
+      });
+    } catch {
+      /* 無 iterateAllLeaves 的環境：安靜跳過 */
+    }
+  }
+
+  /**
+   * v0.3.178：設置頁開關即時生效——向所有 markdown leaf 的 CM6 實例
+   * 派發 StateEffect 強制重算裝飾（段落高亮／盤古之白共用工序）。
+   * 病竈：ViewPlugin.update 只響應 doc/selection/viewport 變更，
+   * 設置 toggle 不觸發任何 update，裝飾停留舊態至下次輸入。
+   */
+  /** 內部僅 settings 頁調用；public 供設置回呼。 */
+  refreshEditorDecorations(): void {
+    try {
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        try {
+          const view = leaf.view;
+          if (!(view instanceof MarkdownView)) return;
+          const cm = ((view.editor as unknown as { cm?: { dispatch?: (spec: unknown) => void } | null }).cm ?? null);
+          if (!cm || typeof cm.dispatch !== "function") return;
+          cm.dispatch({
+            effects: [forceParaHighlightRefresh.of(null), forcePanguRefresh.of(null)],
+          });
         } catch {
           /* 非 markdown 視圖：安靜跳過 */
         }

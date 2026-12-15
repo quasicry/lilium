@@ -24,8 +24,12 @@
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import { planPanguSpacing } from "./ts/pangu";
+import { StateEffect } from "@codemirror/state";
 
 const PANGU_ON_CLASS = "li-pangu-on";
+
+/** v0.3.178：設置頁開關即時生效——派發強制重算（toggle 不觸發 CM update）。 */
+export const forcePanguRefresh = StateEffect.define<null>();
 
 export function buildPanguExtension(): Extension[] {
   const plugin = ViewPlugin.fromClass(
@@ -35,7 +39,10 @@ export function buildPanguExtension(): Extension[] {
         this.decorations = this.build(view);
       }
       update(u: ViewUpdate) {
-        if (!u.docChanged && !u.viewportChanged) return;
+        const forced = u.transactions.some((tr) =>
+          tr.effects.some((e) => e.is(forcePanguRefresh)),
+        );
+        if (!u.docChanged && !u.viewportChanged && !forced) return;
         this.decorations = this.build(u.view);
       }
       build(view: EditorView): DecorationSet {
