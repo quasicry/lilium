@@ -52,6 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { quoteBlockExtension } from "./editor-quote-block";
+import { buildPanguExtension } from "./pangu-editor";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
@@ -321,6 +322,17 @@ export default class VerticalWriterPlugin extends Plugin {
     } catch (e) {
       console.error("[lilium] 段落高亮初始化失敗（已隔離）:", e);
     }
+
+    // 盤古之白（v0.3.177，自 lilith pangu 模組移植）：CM6 Decoration.mark
+    // 只掛 class（li-pangu*/li-tcy）不改 DOM——靜態裝飾不參與直排虛擬化
+    // 重算（0.3.167 教訓：動態追補＝閃跳）。開關＝body.li-pangu-on 閘。
+    try {
+      this.registerEditorExtension(buildPanguExtension());
+    } catch (e) {
+      console.error("[lilium] 盤古之白初始化失敗（已隔離）:", e);
+    }
+    // 啟動閘：按設置打 body class（設置頁 onChange 同步，此處為載入初值）
+    document.body.classList.toggle("li-pangu-on", this.settings.pangu !== false);
 
     // —— 文種驅動 auto 直排（錨定蒙/滿/回鶻/錫伯/八思巴五文種；rl 明確排除）——
     // 基建兩件（方向無關）：viewport patch（CM6 直排虛擬化塌縮實錘的解）＋選區/點擊修正。

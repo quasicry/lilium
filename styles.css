@@ -3892,6 +3892,37 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   color: var(--text-normal) !important;
 }
 
+/* v0.3.177 / LI-TS-302：盤古之白（中西混排自動間距；自 lilith pangu 模組移植）。
+   一律邏輯屬性 margin-inline-*：vertical-rl/lr 下 inline 軸為縱軸，自動轉上下，
+   一份規則兩個軸向都對。禁止 content:' '（Han.css 缺陷：直排會插入可斷行的
+   空白、占滿 1em 列長、且會被選取複製帶走）。間距由盒模型給，不進文字流、
+   不斷行、不變列長、不可選取。 */
+.li-pangu { display: inline; }
+.li-pangu-before { margin-inline-start: 0.25em; }
+.li-pangu-after { margin-inline-end: 0.25em; }
+/* 與 heti 同名規則等效：heti 的 -start/-end 是「ANS 在句首/句尾」，
+   與 margin 方向相反易誤讀；li 改以 margin 方向命名。 */
+.li-pangu-adjacent { display: inline; unicode-bidi: isolate; }
+.li-pangu-adjacent-half { margin-inline-end: -0.5em; }
+.li-pangu-adjacent-quarter { margin-inline-end: -0.25em; }
+.li-pangu + sup, .li-pangu + sub { margin-inline-start: 0; }
+/* v2.8.31 同步：盤古/TCY 裝飾在「代碼/行內代碼」中中性化（編輯器端無語法樹，
+   改以 HyperMD 行類與行內代碼類做 CSS 中和——裝飾照鋪、視覺歸零）。 */
+body.li-editor-vertical-active
+  .workspace-leaf-content[data-type="markdown"]
+  .cm-content :is(.HyperMD-codeblock, .cm-inline-code) .li-pangu {
+  margin-inline: 0 !important;
+}
+body.li-editor-vertical-active
+  .workspace-leaf-content[data-type="markdown"]
+  .cm-content :is(.HyperMD-codeblock, .cm-inline-code) .li-tcy {
+  text-combine-upright: none !important;
+  -webkit-text-combine: none !important;
+}
+/* TCY（2–3 位數字直排合成一格；LI-TS-202 中態）。
+   text-combine-upright 僅在直排生效，橫排零副作用。 */
+.li-tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
+
 /* v0.3.175：直排編輯模式外鏈/嵌入圖片溢出修復（用戶報：文字疊到
    圖片上）。根因＝vertical-lr 下 .image-wrapper（flex、shrink-to-fit）
    與 img 的 width/max-width 百分比基準塌陷（containing block 循環），

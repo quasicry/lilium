@@ -49,6 +49,8 @@ export interface VWSettings {
   editorZoom: number;
   /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
   verticalFlow: "auto" | "off" | "on";
+  /** 盤古之白：中西混排自動間距（CM6 Decoration＋閱讀態 DOM；提取自 lilith pangu 模組，預設開） */
+  pangu: boolean;
   showFlowToggle: boolean;
   fontStackOverride: boolean;
 }
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: VWSettings = {
   editorParaHighlight: true,
   editorZoom: 1,
   verticalFlow: "auto",
+  pangu: true,
   showFlowToggle: true,
   fontStackOverride: true,
 };
@@ -279,6 +282,18 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           });
         });
       const zoomPct = Math.round((this.plugin.settings.editorZoom || 1) * 100);
+      // 盤古之白開關（v0.3.177，自 lilith pangu 模組移植；預設開）——
+      // onChange 同步 body.li-pangu-on 閘（CM6 擴展與閱讀態 walker 共用）。
+      new Setting(containerEl)
+        .setName(this.T("set.pangu"))
+        .setDesc(this.T("set.pangu.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.pangu !== false).onChange(async (v) => {
+            this.plugin.settings.pangu = v;
+            document.body.classList.toggle("li-pangu-on", v !== false);
+            await this.plugin.saveSettings();
+          });
+        });
       new Setting(containerEl)
         .setName(this.T("set.editorZoom"))
         .setDesc(this.T("set.editorZoom.desc"))

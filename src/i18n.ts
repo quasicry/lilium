@@ -269,6 +269,25 @@ export const DICT: Record<string, Entry> = {
     "fr": "Surbrillance de paragraphe",
     "de": "Absatz-Hervorhebung",
     },
+  /* 盤古之白（v0.3.177 自 lilith pangu 模組移植） */
+  "set.pangu": {
+    "zh": "盘古之白（中西混排间距）",
+    "zh-TW": "盤古之白（中西混排間距）",
+    "ja": "盤古の白（中西混植スペーシング）",
+    "ko": "판고 스페이스(중·서 혼용 간격)",
+    "en": "Pangu spacing (CJK–Latin gaps)",
+    "fr": "Espacement Pangu (cinqo-latin)",
+    "de": "Pangu-Abstand (CJK–Latein)",
+    },
+  "set.pangu.desc": {
+    "zh": "在中文字符与英文/数字之间自动加入四分之一字宽的间距。",
+    "zh-TW": "在中文字元與英文／數字之間自動加入四分之一字寬的間距。",
+    "ja": "漢字・かなと英数字の間に四分アキを自動挿入します。",
+    "ko": "한자·한글과 영숫자 사이에 4분 공백을 자동 삽입합니다.",
+    "en": "Insert quarter-em spacing between CJK and Latin letters/digits.",
+    "fr": "Insère un quart d'em entre CJK et lettres/chiffres latins.",
+    "de": "Fügt Viertel-Geviert-Abstand zwischen CJK und Latein/Ziffern ein.",
+    },
   "set.paraHighlight.desc": {
     "zh": "编辑时高亮当前段落，其余段落变暗。",
     "zh-TW": "編輯時高亮當前段落，其餘段落變暗。",
