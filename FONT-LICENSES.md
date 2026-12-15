@@ -60,7 +60,23 @@ OFL Reserved Font Name（"Noto"），**合規**。
   - 依 OFL-1.1 §1 於本檔如實標註真實出處。
 - 子集工具：fontTools subset（pyftsubset）。
 
-## 2. Nithya Ranjana（蘭札體）
+## 2. BabelStone Phags-pa Book（八思巴文首選字型）
+
+| 字型 | 是否內嵌 | 覆蓋文種 | 版本 | 版權所有者 | 授權 |
+|---|---|---|---|---|---|
+| BabelStone Phags-pa **Book** v2 | ✅ 內嵌（`BabelStonePhagspaBook-v2.ttf`，`src/vendor/noto-fonts.generated.ts`） | 八思巴文（U+A840–U+A877 全 56 字母碼位；不含 U+A78F 隔音號與 U+1800 birga——由 §1 Noto 系列 / Lilium Sinological Dot 補位） | 2.00（2013-11-10） | Andrew West（BabelStone） | SIL Open Font License 1.1 |
+
+- 著作權聲明（字體 name 表實錘）：`BabelStone Phags-pa Book © BabelStone, 2006-2013.`
+- 授權聲明（nameID 13）：Copyright (c) 2006-2013, Andrew West (www.babelstone.co.uk), with
+  Reserved Font Name BabelStone；SIL Open Font License, Version 1.1。
+- 授權全文：https://scripts.sil.org/OFL
+- 取得來源：https://www.babelstone.co.uk/Fonts/Phags-pa.html
+- 本插件內嵌**未修改原檔**（落盤位元組數與官方下載一致），未使用 Reserved Font Name
+  命名任何派生作品，**合規**；依 OFL-1.1 §1 於本檔如實標註真實出處。
+- 棧位：八思巴文字體棧首選（`BabelStone Phags-pa Book → Noto Sans PhagsPa →
+  Lilium Sinological Dot → Noto Sans Mongolian → serif`，languages.ts）。
+
+## 3. Nithya Ranjana（蘭札體）
 
 | 字型 | 是否內嵌 | 編碼 / 覆蓋文種 | 版權所有者 | 授權 |
 |---|---|---|---|---|
@@ -77,7 +93,7 @@ OFL Reserved Font Name（"Noto"），**合規**。
 > **族名更正**：字體 `name` 表自報為 `Nithya Ranjana DU`（非 "Nithya Ranjana"），
 > `@font-face` 依其自報族名註冊；未使用 OFL Reserved Font Name，合規。
 
-## 3. Doulos SIL
+## 4. Doulos SIL
 
 | 字型 | 是否內嵌 | 覆蓋文種 | 版本 | 版權所有者 | 授權 |
 |---|---|---|---|---|---|
@@ -90,7 +106,7 @@ OFL Reserved Font Name（"Noto"），**合規**。
 - 依 OFL-1.1 §1 如實標註真實出處；本插件未修改字體檔、未使用其 Reserved Font Names
   （"Doulos"、"SIL"）命名任何派生作品，**合規**。
 
-## 4. 其他第三方代碼
+## 5. 其他第三方代碼
 
 - 本插件所有執行時邏輯均為自研（`dependencies` 為空）；構建期工具鏈（esbuild / TypeScript 等）
   僅為 `devDependencies`，不隨插件分發，其授權見各自 `package.json`。
