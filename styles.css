@@ -2505,10 +2505,10 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   bottom: auto;
   height: 0;
   left: 0;
-  /* 尾端內縮（0.3.173，用戶令）：嵌套線靠嵌套文字側收 6px——
-     線 24px→18px，與文字之間留縫隙（exp33 注入實證：線尾斷開、
-     視覺不壓文字）。 */
-  right: 6px;
+  /* 0.3.174 回退 0.3.173 尾端內縮（right:6px→0，用戶令：嵌套線
+     之間不應該留縫隙——線為連續導軌，任何一端內縮都會在層與層
+     的銜接處斷開）。 */
+  right: 0;
   border-top-width: var(--indentation-guide-width, 1px);
   border-top-style: solid;
   border-top-color: var(--indentation-guide-color);
