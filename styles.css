@@ -3897,6 +3897,24 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 .cm-editor .cm-embed-block.li-para-active table td {
   color: var(--text-normal) !important;
 }
+
+/* v0.3.175：直排編輯模式外鏈/嵌入圖片溢出修復（用戶報：文字疊到
+   圖片上）。根因＝vertical-lr 下 .image-wrapper（flex、shrink-to-fit）
+   與 img 的 width/max-width 百分比基準塌陷（containing block 循環），
+   圖以原生寬（如 1000px）渲染、超出 CM 行盒寬（≈700px），CM 只按
+   行盒前進後續文字欄（x+700）→ 文字欄被圖覆蓋＝交疊實錘（debug281：
+   wrapper w1000、行盒 w700、下一行 x964、圖畫到 x1264）。
+   修復＝container 查詢動態限寬：cm-editor 設 container-type:size，
+   img width 48cqw（實測 editor 1396×0.48≈670 < 行盒 700，比例隨
+   視窗縮放穩定；exp34 wrapper 限寬/exp35 固定 600/exp36-38 百分比
+   全塌陷，唯 img 直接 cqw 生效——exp39 像素+vision 定讞無交疊）。 */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor {
+  container-type: size;
+}
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line .image-wrapper img {
+  width: 48cqw !important;
+  height: auto !important;
+}
 /* v0.3.99b dim first/last 專屬主線規則：v0.3.102 主線移 ::after——起端/尾端
    內縮語義由恆亮 first/last ::after left/right 規則承載（dim 只降 opacity）、
    本段 bg 主線層移除（底色由 dim q1 主規則供）。 */
