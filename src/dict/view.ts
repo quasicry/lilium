@@ -87,7 +87,7 @@ export function captureFocus(root: HTMLElement): FocusSnapshot | null {
 export function restoreFocus(root: HTMLElement, snap: FocusSnapshot | null): void {
   if (!snap || !snap.key) return;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const el = root.querySelector('.' + snap.key) as HTMLInputElement | null;
     if (!el) return;
     // preventScroll：先別讓瀏覽器自己捲，下面統一還原成原本的 scrollTop。
@@ -150,8 +150,8 @@ export class LiDictView extends ItemView {
   }
 
   async onClose(): Promise<void> {
-    if (this.focusRestoreTimer !== null) { clearTimeout(this.focusRestoreTimer); this.focusRestoreTimer = null; }
-    if (this.frameProbeTimer !== null) { clearTimeout(this.frameProbeTimer); this.frameProbeTimer = null; }
+    if (this.focusRestoreTimer !== null) { window.clearTimeout(this.focusRestoreTimer); this.focusRestoreTimer = null; }
+    if (this.frameProbeTimer !== null) { window.clearTimeout(this.frameProbeTimer); this.frameProbeTimer = null; }
     this.ftHandle?.cancel();
     this.vvDetach?.();
     this.vvDetach = null;
@@ -556,7 +556,7 @@ export class LiDictView extends ItemView {
       // 復用分支永不成立，故移除（行為不變：每次都重建）。
       const searchRow = h.createDiv({ cls: 'li-search-row' });
       const searchWrap = searchRow.createDiv({ cls: 'li-search-wrap' });
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+       
       const input = searchWrap.createEl('input', {
         cls: 'li-search',
         attr: { type: 'text', placeholder: this.plugin.T('dict.search.placeholder'), spellcheck: 'false' },
@@ -617,7 +617,7 @@ export class LiDictView extends ItemView {
     } else if (leaf === 'manage') {
       const ftRow = h.createDiv({ cls: 'li-ft-row' });
       const ftWrap = ftRow.createDiv({ cls: 'li-search-wrap' });
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+       
       const ftInput = ftWrap.createEl('input', {
         cls: 'li-search',
         attr: { type: 'text', placeholder: this.plugin.T('dict.ft.placeholder'), spellcheck: 'false' },
@@ -816,7 +816,7 @@ export class LiDictView extends ItemView {
     this.panel = 'lookup';
     this.subTab = 'lookup';
     if (needsShell) this.renderShell();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const articles = this.contentEl.querySelector('.li-articles') as HTMLElement | null;
     if (!articles) {
       this.renderShell();
@@ -2110,7 +2110,7 @@ export class LiDictView extends ItemView {
     this.panel = 'manage';
     this.subTab = 'manage';
     this.renderShell();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const input = this.contentEl.querySelector('.li-ft-row input') as HTMLInputElement | null;
     input?.focus();
   }
@@ -2121,7 +2121,7 @@ export class LiDictView extends ItemView {
   // ------------------------------------------------------------ dict info editor
 
   private showDictInfo(d: LiDict): void {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const modalBody = this.contentEl.querySelector('.li-articles') as HTMLElement | null;
     if (!modalBody) return;
     // inline editor panel replacing the manage list
@@ -2136,12 +2136,12 @@ export class LiDictView extends ItemView {
       const field = form.createDiv({ cls: 'li-field' });
       field.createEl('label', { text: label });
       if (isTextarea) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+         
         const ta = field.createEl('textarea', { cls: 'li-input', attr: { rows: '4' } }) as HTMLTextAreaElement;
         ta.value = value;
         ta.addEventListener('change', () => onChange(ta.value));
       } else {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+         
         const inp = field.createEl('input', { cls: 'li-input', attr: { type: 'text' } }) as HTMLInputElement;
         inp.value = value;
         inp.addEventListener('change', () => onChange(inp.value));
@@ -2156,7 +2156,7 @@ export class LiDictView extends ItemView {
     // group with datalist
     const groupField = form.createDiv({ cls: 'li-field' });
     groupField.createEl('label', { text: this.plugin.T('dict.manage.group') });
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const groupInput = groupField.createEl('input', {
       cls: 'li-input',
       attr: { type: 'text', list: 'li-groups-list', value: override.group, placeholder: this.plugin.T('dict.manage.groupPlaceholder') },
@@ -2214,7 +2214,7 @@ export class LiDictView extends ItemView {
   // ------------------------------------------------------------- full-text
 
   private async doFullText(query: string, opts?: { matchCase?: boolean; wholeWords?: boolean; useRegex?: boolean }): Promise<void> {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const el = this.contentEl.querySelector('.li-articles') as HTMLElement | null;
     if (!el) return;
     /* 盤點補缺 D：無效正則即時報錯（原為靜默 0 結果）。 */

@@ -347,7 +347,7 @@ export default class VerticalWriterPlugin extends Plugin {
     try {
       this.registerMarkdownPostProcessor((el) => {
         if (!document.body.classList.contains("li-pangu-on")) return;
-        const root = el as HTMLElement;
+        const root = el;
         if ((root.textContent ?? "").length > 0 && root.querySelectorAll(".li-pangu").length === 0) {
           root.removeAttribute("data-li-pangu");
         }
@@ -479,7 +479,7 @@ export default class VerticalWriterPlugin extends Plugin {
       id: "jump-prev-heading",
       name: Tc("cmd.jumpPrevHeading"),
       checkCallback: (checking) => {
-        const view = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         if (checking) return !!view?.file;
         if (!view?.file) return;
         if (this.visiblePreviewEl(view)) {
@@ -506,7 +506,7 @@ export default class VerticalWriterPlugin extends Plugin {
       id: "jump-next-heading",
       name: Tc("cmd.jumpNextHeading"),
       checkCallback: (checking) => {
-        const view = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         if (checking) return !!view?.file;
         if (!view?.file) return;
         if (this.visiblePreviewEl(view)) {
@@ -535,7 +535,7 @@ export default class VerticalWriterPlugin extends Plugin {
       id: "export-vertical-html",
       name: Tc("cmd.exportVerticalHtml"),
       checkCallback: (checking) => {
-        const leaf = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const leaf = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = leaf?.file;
         if (checking) return !!file;
         if (!file) return;
@@ -549,7 +549,7 @@ export default class VerticalWriterPlugin extends Plugin {
       id: "export-vertical-lr-html",
       name: Tc("cmd.exportVerticalLrHtml"),
       checkCallback: (checking) => {
-        const leaf = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const leaf = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = leaf?.file;
         if (checking) return !!file;
         if (!file) return;
@@ -659,8 +659,8 @@ export default class VerticalWriterPlugin extends Plugin {
    *  以實際可見容器寬度為準（leaf 隱藏 .cm-editor 寬 0 不可作依據的反向同理）。 */
   private visiblePreviewEl(view: import("obsidian").MarkdownView): HTMLElement | null {
     try {
-      const pv = view.containerEl.querySelector?.(".markdown-preview-view") as HTMLElement | null
-        ?? (view.contentEl as HTMLElement | undefined)?.querySelector?.(".markdown-preview-view") as HTMLElement | null;
+      const pv = (view.containerEl.querySelector?.(".markdown-preview-view")
+        ?? (view.contentEl as HTMLElement | undefined)?.querySelector?.(".markdown-preview-view")) as HTMLElement | null;
       return pv && pv.getBoundingClientRect().width > 0 ? pv : null;
     } catch { return null; }
   }
@@ -784,7 +784,7 @@ export default class VerticalWriterPlugin extends Plugin {
         // fade-in 窗口（80~240ms）內仍被掩蓋。CSS 過渡同步 80ms。
         // v0.3.93（既定裁定）：動畫時序還原原版 180/240——性能收益保留在
         // 切換本體（本來就僅 ~15ms），節奏以用戶體感為準。
-        await new Promise((r) => setTimeout(r, 180));
+        await new Promise((r) => window.setTimeout(r, 180));
       } catch { /* 隔離 */ }
       this.refreshVerticalFlow();
       try {
@@ -985,7 +985,7 @@ export default class VerticalWriterPlugin extends Plugin {
             });
           } catch { /* 隔離 */ }
         };
-        requestAnimationFrame(() => requestAnimationFrame(fastFix));
+        window.requestAnimationFrame(() => window.requestAnimationFrame(fastFix));
         window.setTimeout(() => {
           try {
             this.app.workspace.iterateAllLeaves((leaf) => {

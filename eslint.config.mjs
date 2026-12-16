@@ -62,6 +62,10 @@ export default [
       "obsidianmd/settings-tab/prefer-setting-definitions": "off",
       "obsidianmd/prefer-create-el": "off",
       "obsidianmd/no-forbidden-elements": "off",
+      // no-unnecessary-type-assertion 誤報：type-aware 判 closest/querySelector 的
+      // HTMLElement 窄化多餘，但 tsc（同 d.ts）實報 Element→HTMLElement 缺失
+      // （TS2740/2345）——規則與 tsc 類型解析不一致，以 tsc 為真值門檻，規則關閉。
+      "@typescript-eslint/no-unnecessary-type-assertion": "off",
     },
   },
 
@@ -106,7 +110,9 @@ export default [
     // 把關，數字隨清償下調）；安全類存量 17 條見 docs/SECURITY-BASELINE.md，另行立項。
     files: ["src/**/*.ts"],
     rules: {
-      "@typescript-eslint/no-unnecessary-type-assertion": "warn",
+      // 誤報關閉（前段同註）：type-aware 判 closest/querySelector 窄化多餘，
+      // tsc 實報 TS2740/2345——以 tsc 為真值門檻。
+      "@typescript-eslint/no-unnecessary-type-assertion": "off",
       "@typescript-eslint/no-floating-promises": "warn",
       "@typescript-eslint/no-misused-promises": "warn",
       "eslint-comments/require-description": "warn",

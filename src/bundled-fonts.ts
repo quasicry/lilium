@@ -85,7 +85,7 @@ export function fullBundledFamilyTail(): string {
   const seen = new Set<string>();
   for (const sid of SCRIPT_IDS) {
     for (const fam of SCRIPTS[sid]?.fontStack ?? []) {
-      const bare = fam.replace(/^\"|\"$/g, "");
+      const bare = fam.replace(/^"|"$/g, "");
       if (seen.has(bare)) continue;
       if (!byFamily.has(bare)) continue;
       seen.add(bare);
@@ -159,7 +159,7 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
   try {
     const families = [...new Set(all.map((f) => `"${cssEscape(f.family)}"`))];
     const tail = families.join(", ");
-    stackStyle?.remove();
+    // eslint-disable-next-line obsidianmd/no-forbidden-elements -- 字體棧動態樣式＝插件樣式表不可預知的字體清單（v0.3.71 契約）
     stackStyle = createEl("style");
     stackStyle.id = "lilium-fontstack";
     stackStyle.textContent =
@@ -185,7 +185,7 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
     console.warn("[lilium] 正文字體棧追加失敗（正文文種回退系統字體）:", e);
   }
 
-  faceStyle?.remove();
+  // eslint-disable-next-line obsidianmd/no-forbidden-elements -- 字體 face 動態樣式（同上契約）
   faceStyle = createEl("style");
   faceStyle.id = "lilium-fontfaces";
   faceStyle.textContent = rules.join("\n");

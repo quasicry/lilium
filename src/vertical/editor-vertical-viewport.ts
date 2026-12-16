@@ -70,7 +70,7 @@ const FULL_VIEWPORT_MAX_LINES = 600;
 function isNativeVertical(view: EditorView): boolean {
   const body = view.dom?.ownerDocument?.body;
   if (!body || !body.classList.contains("li-editor-vertical-active")) return false;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+   
   const scroller = view.dom.querySelector(".cm-scroller") as HTMLElement | null;
   if (!scroller) return false;
   const wm = getComputedStyle(scroller).writingMode || "";
@@ -361,7 +361,7 @@ export function unpatchAllEditorViews(
   try {
     pluginApp.workspace.iterateAllLeaves((leaf) => {
       try {
-        const cm = (leaf.view as unknown as { editor?: { cm?: EditorView } })?.editor?.cm;
+        const cm = (leaf.view as { editor?: { cm?: EditorView } })?.editor?.cm;
         if (cm) unpatchViewState(cm);
       } catch { /* 非 markdown leaf：跳過 */ }
     });

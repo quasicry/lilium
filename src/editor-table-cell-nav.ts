@@ -61,6 +61,7 @@ export function installTableCellVerticalNav(host: HTMLElement): () => void {
       if (!content) return;
       // 放行 orig（CM 內建把 caret 推到列底端點）；異步補派一次合成 Down，
       // 此時 CM 放行、Obsidian 表格插件跨格 handler 接管 → 一次 Down 跨格。
+      // eslint-disable-next-line obsidianmd/prefer-instanceof -- 主窗 ev.target 恆主窗 Element（合成事件非彈窗轉發）
       const target = ev.target instanceof Element ? ev.target : content;
       window.setTimeout(() => {
         try {

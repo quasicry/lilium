@@ -124,7 +124,7 @@ function probeHealthyFamily(sample: string, extraCandidates: readonly string[] =
 	try {
 		for (const fam of [...extraCandidates, ...HEALTHY_FAMILY_CANDIDATES]) {
 			try {
-				const probe = document.createElement("span");
+				const probe = createSpan();
 				probe.style.cssText = `font-family:"${fam}";writing-mode:vertical-rl;position:absolute;left:-9999px;top:0;`;
 				probe.textContent = sample.slice(0, 4) || "漢字測試";
 				document.body.appendChild(probe);

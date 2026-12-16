@@ -212,11 +212,12 @@ function injectStyle(): void {
 .li-root .li-col-sandhi-demo-box > summary::before { content: "▸"; display: inline-block; margin-inline-end: 6px; color: var(--text-muted); }
 .li-root .li-col-sandhi-demo-box[open] > summary::before { content: "▾"; }
 `;
+  // eslint-disable-next-line obsidianmd/no-forbidden-elements -- 面板 CSS 走 JS 內聯 style 注入（模組頭註釋既定設計）
   const el = createEl('style');
   el.id = 'li-translit-panel-style';
   // 去重：面板可能逐次掛載，同名 id 的 style 累積多份——先移除舊份再掛，
   // 保證頁面永遠恰一份。
-  document.getElementById('li-translit-panel-style')?.remove();
+  document.head.querySelector('#li-translit-panel-style')?.remove();
   el.textContent = css;
   document.head.appendChild(el);
 }
@@ -251,7 +252,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
   // 選定方案後，輸入框書寫規範跟隨：**羅馬字輸入恆為橫排 LTR**
   // （拉丁字母沒有直排書寫傳統），原生文種輸入則跟隨該文種規範
   // （悉曇 ltr、蒙古系 vertical-lr、維吾爾 rtl…，查 SCRIPTS 權威表）。
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+   
   const srcArea = work.createEl('textarea', {
     cls: 'li-col-area li-input',
     attr: { rows: '12', placeholder: plugin.T('dict.collation.translit'), spellcheck: 'false' }, // B34：高度加大
@@ -459,7 +460,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
   const mkSelect = (label: string) => {
     const l = ctl.createEl('label', { cls: 'li-col-translit-field' });
     l.createSpan({ cls: 'li-col-translit-label', text: label });
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     return l.createEl('select', { cls: 'li-input' }) as HTMLSelectElement;
   };
 
@@ -492,7 +493,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
     byGroup.set(s.group, arr);
   }
   for (const [group, arr] of byGroup) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const og = schemeSel.createEl('optgroup') as HTMLOptGroupElement;
     og.setAttribute('label', translitGroupLabel((k) => plugin.T(k), group));
     for (const s of arr) og.createEl('option', { value: s.id, text: schemeName(s, s.id, panelLang(plugin)) });
@@ -526,7 +527,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
     if (isTib && !st.toNative && !ambigSel) {
       ambigField = ctl.createEl('label', { cls: 'li-col-translit-field' });
       ambigField.createSpan({ cls: 'li-col-translit-label', text: plugin.T('dict.translit.tibAmbigLabel') });
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- CM6 動態型別窄化防護（批次一實錘），審計批次四
+       
       ambigSel = ambigField.createEl('select', { cls: 'li-input' }) as HTMLSelectElement;
       const opts: Array<[string, string]> = [
         ['auto', plugin.T('dict.translit.tibAmbigAuto')],
@@ -551,7 +552,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
     if (grp === 'aligali' && st.toNative && !agBackSel) {
       agBackField = ctl.createEl('label', { cls: 'li-col-translit-field' });
       agBackField.createSpan({ cls: 'li-col-translit-label', text: plugin.T('dict.translit.agBackFormLabel') });
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- CM6 動態型別窄化防護
+       
       agBackSel = agBackField.createEl('select', { cls: 'li-input' }) as HTMLSelectElement;
       const abo: Array<[string, string]> = [
         ['auto', plugin.T('dict.translit.agBackFormAuto')],
@@ -572,7 +573,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
     if (sid && grp && X_APPROX_GROUPS.has(grp) && !st.toNative && !xApproxSel) {
       xApproxField = ctl.createEl('label', { cls: 'li-col-translit-field' });
       xApproxField.createSpan({ cls: 'li-col-translit-label', text: plugin.T('dict.translit.xApproxLabel') });
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- CM6 動態型別窄化防護
+       
       xApproxSel = xApproxField.createEl('select', { cls: 'li-input' }) as HTMLSelectElement;
       const xo: Array<[string, string]> = [
         ['auto', plugin.T('dict.translit.xApproxAuto')],
@@ -603,7 +604,7 @@ export function renderTranslitPanel(body: HTMLElement, _view: LiDictView, plugin
   expPanel.addClass('li-u-hidden');
   const mkCheck = (labelText: string): HTMLInputElement => {
     const l = expPanel.createEl('label', { cls: 'li-translit-export-item' });
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const inp = l.createEl('input', { attr: { type: 'checkbox' } }) as HTMLInputElement;
     inp.checked = true;
     l.createSpan({ text: labelText });
@@ -1014,7 +1015,7 @@ function renderCharTableBox(
 
   const ctl = box.createDiv({ cls: 'li-col-ctable-ctl' });
   ctl.createSpan({ cls: 'li-col-translit-label', text: plugin.T('set.translitTableScheme') });
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+   
   const sel = ctl.createEl('select', { cls: 'li-input' }) as HTMLSelectElement;
   const host = box.createDiv('li-col-ctable-host');
 
@@ -1025,7 +1026,7 @@ function renderCharTableBox(
     byGroup.set(s.group, arr);
   }
   for (const [group, arr] of byGroup) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const og = sel.createEl('optgroup') as HTMLOptGroupElement;
     og.setAttribute('label', translitGroupLabel((k) => plugin.T(k), group));
     for (const s of arr) og.createEl('option', { value: s.id, text: schemeName(s, s.id, panelLang(plugin)) });
@@ -1094,7 +1095,7 @@ function renderSandhiLab(root: HTMLElement, plugin: DictFeature, st: TranslitPan
   // 舊版五行垂直堆疊（輸入×2、結果、動作×2、合成孤行）鬆散。
   const inputRow = inner.createDiv({ cls: 'li-col-sandhi-inputrow' });
   const mkInput = (labelKey: string, value: string, ph: string): HTMLInputElement => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const inp = inputRow.createEl('input', {
       cls: 'li-search li-col-sandhi-input',
       attr: {

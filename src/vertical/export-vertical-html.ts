@@ -15,8 +15,22 @@
  * 內嵌字體屬未來可選增強）。
  */
 import type { App as ObsidianApp } from "obsidian";
-import { MarkdownRenderer, Notice, TFile, TFolder } from "obsidian";
+import { MarkdownRenderer, Notice, TFile } from "obsidian";
 import { liNotice } from "../ui-hig";
+import { langFromObsidian, t, type LangCode } from "../i18n";
+
+/** 介面語言守衛取值（與 main.ts uiLang fallback 同源：官方 i18n → localStorage → zh-TW） */
+function uiLangOf(app: App): LangCode {
+  try {
+    const i18n = (app as unknown as { i18n?: { getLanguage?: () => string } }).i18n;
+    const lang = typeof i18n?.getLanguage === "function" ? i18n.getLanguage() : null;
+    if (lang) return langFromObsidian(lang);
+    const ls = (window as unknown as { localStorage?: { getItem: (k: string) => string | null } }).localStorage;
+    const lsLang = ls?.getItem("language");
+    if (lsLang) return langFromObsidian(lsLang);
+  } catch { /* 隔離：取不到按 zh-TW */ }
+  return "zh-TW";
+}
 
 type App = ObsidianApp;
 
@@ -77,11 +91,11 @@ export async function exportVerticalHtml(
   markdown: string,
   mode: VerticalExportMode = "vertical-rl",
 ): Promise<string> {
-  const el = document.createElement("div");
+  const el = createDiv();
   el.style.display = "none";
   document.body.appendChild(el);
   try {
-    await MarkdownRenderer.render(app as never, markdown, el, sourcePath, null as never);
+    await MarkdownRenderer.render(app, markdown, el, sourcePath, null as never);
     // 內部渲染容器 strip 掉 Obsidian 專屬類與事件掛點，保留純 HTML 結構
     const bodyHtml = el.innerHTML;
     const title = sourcePath.replace(/\.md$/, "");
@@ -90,7 +104,7 @@ export async function exportVerticalHtml(
     const outPath = `${title}.${mode}.html`;
     const existing = app.vault.getAbstractFileByPath(outPath);
     if (existing instanceof TFile) {
-      await app.vault.modify(existing as never, html);
+      await app.vault.modify(existing, html);
     } else if (existing) {
       // 同名路徑存在但不是 TFile（如同名資料夾）：不走 vault.create 撞底層異常，
       // 提前拋帶明確信息的 Error，由 runExportVerticalHtml 的 Notice 接住呈現給用戶。
@@ -117,7 +131,6 @@ export async function runExportVerticalHtml(
     notice(out);
   } catch (e) {
     console.error("[lilium] export-vertical-html:", e);
-    // 失敗需用戶可見：i18n.ts 禁動、無現成 key，暫 hardcode 繁中字串（待 i18n 補 key）
-    liNotice("導出失敗", 8000);
+    liNotice(t(uiLangOf(app), "common.exportFailed"), 8000);
   }
 }

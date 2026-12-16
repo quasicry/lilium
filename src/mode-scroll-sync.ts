@@ -142,7 +142,7 @@ export function captureEditorAnchor(editor: SyncEditorLike | null | undefined): 
       const wm = sc ? (sc.ownerDocument.defaultView ?? window).getComputedStyle(sc).writingMode : "";
       if (wm.startsWith("vertical") && sc) {
         const content = sc.querySelector(".cm-content") ?? sc;
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+         
         const lineEls = Array.from(content.querySelectorAll(".cm-line")) as HTMLElement[];
         const sr = sc.getBoundingClientRect();
         for (const el of lineEls) {
@@ -238,12 +238,12 @@ export function capturePreviewAnchor(preview: HTMLElement | null | undefined): M
 export function capturePagedAnchor(readingEl: HTMLElement | null | undefined): ModeScrollAnchor | null {
   try {
     if (!readingEl || !readingEl.isConnected) return null;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const active = readingEl.querySelector(".li-native-page.active") as HTMLElement | null
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+       
       ?? (readingEl.querySelectorAll(".li-native-page") as NodeListOf<HTMLElement>)[0]
       ?? null;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const body = (active?.querySelector(".li-native-page-body") as HTMLElement | null) ?? active;
     if (!body) return null;
     const walker = (body.ownerDocument ?? document).createTreeWalker(body, NodeFilter.SHOW_TEXT);
@@ -374,10 +374,10 @@ export function restorePagedAnchor(
     if (!readingEl || !readingEl.isConnected) return false;
     const anchorSig = significant(anchor.text);
     if (!anchorSig) return false;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+     
     const pages = readingEl.querySelectorAll(".li-native-page") as NodeListOf<HTMLElement>;
     for (let i = 0; i < pages.length; i++) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+       
       const body = (pages[i].querySelector(".li-native-page-body") as HTMLElement | null) ?? pages[i];
       if (containsAnchor(body.textContent ?? "", anchorSig)) {
         goto(i + 1);

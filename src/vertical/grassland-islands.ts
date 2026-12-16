@@ -163,7 +163,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 		// 掛了也是白掛還白付 TreeWalker 成本；編輯態字形由 cm-content 字體修復
 		// 內嵌族 fallback 供給。閱讀態（preview sizer）不受影響。
 		if (root.classList.contains("cm-content")) return;
-		const walker = root.ownerDocument!.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+		const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 			acceptNode(n: Text): number {
 				const el = n.parentElement;
 				if (!el) return NodeFilter.FILTER_REJECT;
@@ -186,7 +186,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 		// ② 處理期 disconnect＋處理畢 re-observe：徹底斬斷自觸發遞歸；
 		// ③ debounce 120ms：擊鍵突發合併為一次全掃。 */
 		if (!islandObservers.has(root)) {
-			let timer: ReturnType<typeof setTimeout> | null = null;
+			let timer: number | null = null;
 			const mo = new MutationObserver((recs) => {
 				try {
 					// ① 範圍過濾：只認「加入節點含草地文本」的 childList 記錄
@@ -218,7 +218,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 				if (tornDownRoots.has(root)) return; // 已拆除：不再排程
 				// ③ debounce：突發擊鍵合併
 				if (timer !== null) return;
-					timer = setTimeout(() => {
+					timer = window.setTimeout(() => {
 						timer = null;
 						if (tornDownRoots.has(root)) return; // 已拆除：排程回調不得復活 observer
 						try {
@@ -272,7 +272,7 @@ export function cleanupGrasslandIslands(): void {
 	try {
 		for (const span of Array.from(document.querySelectorAll<HTMLElement>(".li-grassland-island"))) {
 			if (!span.parentNode) continue;
-			span.parentNode.replaceChild(span.ownerDocument!.createTextNode(span.textContent ?? ""), span);
+			span.parentNode.replaceChild(span.ownerDocument.createTextNode(span.textContent ?? ""), span);
 		}
 	} catch {
 		// 取證 debug 已移除（cleanup failed）

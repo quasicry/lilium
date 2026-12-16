@@ -123,6 +123,7 @@ export function installTableDragVertical(host: HTMLElement): () => void {
     try {
       if (!ev.isPrimary || ev.button !== 0) return;
       if (!document.body.classList.contains("li-editor-vertical-active")) return;
+      // eslint-disable-next-line obsidianmd/prefer-instanceof -- 主窗 ev.target 恆主窗 Element（指針事件非彈窗轉發）
       const target = ev.target instanceof Element ? ev.target : null;
       const handle = target?.closest(
         ".table-row-drag-handle, .table-col-drag-handle",
@@ -131,7 +132,7 @@ export function installTableDragVertical(host: HTMLElement): () => void {
       const kind: "row" | "col" = handle.classList.contains("table-row-drag-handle")
         ? "row"
         : "col";
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+       
       const widget = handle.closest(".cm-table-widget") as HTMLElement | null;
       if (!widget || !isVertical(widget)) return;
       const ctrl = probeTableController(widget);

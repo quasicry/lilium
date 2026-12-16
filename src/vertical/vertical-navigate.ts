@@ -35,8 +35,15 @@ function scanHeadings(lines: string[]): Array<{ line: number; text: string; leve
 			continue;
 		}
 		if (inFence) continue;
+		// eslint-disable-next-line no-control-regex -- tab 為標題判定合法分隔（CommonMark）
 		const m = /^( {0,3}#{1,6})([ 	])/.exec(text);
-		if (m) out.push({ line: i, text: text.replace(/^ {0,3}#{1,6}[ 	]*/, ""), level: m[1].length });
+		if (m) {
+			// v0.3.215：level 只取 # 數——m[1] 含前導空格（( {0,3}#{1,6}) 單 group），
+			// 直接 length 會把縮進計入級別（3 空格+##＝5 級＝錯）。
+			const level = m[1].replace(/ /g, "").length;
+			// eslint-disable-next-line no-control-regex -- tab 為標題判定合法分隔（CommonMark）
+			out.push({ line: i, text: text.replace(/^ {0,3}#{1,6}[ 	]*/, ""), level });
+		}
 	}
 	return out;
 }

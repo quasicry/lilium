@@ -78,6 +78,16 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	// rl＝從右緣起算的正推進距離（第一列在最右＝x≈0，越靠後越大）。
 	const dirSign = (): 1 | -1 => verticalDirSign(document.body, pv);
 
+	// v0.3.215 推進量幾何修正：v0.3.209 的 sign*(el.left - szRect.left) 在 rl 下
+	// 給出負值（CDP 實錘 diff 恆正 0~4058：vertical-rl 首列在最右，sizer rect.left
+	// ＝最左邊界，任何段 left − szRect.left 皆 ≥0），與 docLeft（−scrollLeft ≥0）
+	// 永不相交→遠端視窗判定恆 off＝萬段佔位鏈衰減紅燈真根因。rl 正推進量
+	// ＝從右前緣起算＝szRect.right − elRect.right；lr 數學等價不變。
+	const advanceX = (el: Element, szRect: DOMRect, sign: 1 | -1): number =>
+		sign === 1
+			? el.getBoundingClientRect().left - szRect.left
+			: szRect.right - el.getBoundingClientRect().right;
+
 	const snapshot = (): void => {
 		// 拆除/失效早退：teardown 後（或 leaf 復用重開檔致 sizer 已 detach）不再查詢
 		if (disposed || !sz.isConnected) return;
@@ -96,13 +106,13 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		const sign = dirSign();
 		const szRect = sz.getBoundingClientRect();
 		const kids = Array.from(sz.children).filter(
-			(e) => !(e instanceof HTMLElement && (e.classList.contains("markdown-preview-pusher") || e.dataset.liVirtPh === "1")),
+			(e) => !(e.instanceOf(HTMLElement) && (e.classList.contains("markdown-preview-pusher") || e.dataset.liVirtPh === "1")),
 		) as HTMLElement[];
 		kids.forEach((el, i) => {
-			const x = sign * (el.getBoundingClientRect().left - szRect.left);
+			const x = advanceX(el, szRect, sign);
 			// 步進寬 = 到下一段的推進量差（含段間距）；末段用自身寬＋段距常量 16px（--p-spacing 1rem）
 			const step = i < kids.length - 1
-				? Math.abs(sign * (kids[i + 1].getBoundingClientRect().left - szRect.left) - x)
+				? Math.abs(advanceX(kids[i + 1], szRect, sign) - x)
 				: el.getBoundingClientRect().width + 16;
 			merged.set(el, { x, w: step, h: el.getBoundingClientRect().height || 648 });
 		});
@@ -118,11 +128,11 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		const sign = dirSign();
 		const szRect = sz.getBoundingClientRect();
 		for (const kid of Array.from(sz.children)) {
-			if (!(kid instanceof HTMLElement)) continue;
+			if (!(kid.instanceOf(HTMLElement))) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
 			if (!snapMap.has(kid)) {
 				snapMap.set(kid, {
-					x: sign * (kid.getBoundingClientRect().left - szRect.left),
+					x: advanceX(kid, szRect, sign),
 					w: kid.getBoundingClientRect().width + 16,
 					h: kid.getBoundingClientRect().height || 648,
 				});
@@ -136,13 +146,23 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		const vl = docLeft - BUFFER_MULT * pv.clientWidth;
 		const vr = docLeft + pv.clientWidth * (BUFFER_MULT + 1);
 		for (const [el, s] of snapMap) {
-			const off = s.x + s.w < vl || s.x > vr;
+			const cur0 = ph.get(el);
+			// v0.3.215 快照座標錯位修：已卸載段的凍結 x 可能記於官方掛載早期
+			// （段寬未穩定），之後永不更新→遠端視口的佔位段被判 off 恆不插回
+			// （30 標題長文檔 sl=-2600 實錘：佔位鏈 rect 位置正確鋪滿 4114px、
+			// heads=0 恆不插回）。佔位符本身在樹上、位置即真實推進量——卸載段
+			// 的有效 x 以其佔位符 rect 為準（在樹節點，dirSign 化公式同 snapshot）。
+			let x = s.x;
+			if (cur0 && cur0.ph.parentNode === sz) {
+				x = advanceX(cur0.ph, szRect, sign);
+			}
+			const off = x + s.w < vl || x > vr;
 			const cur = ph.get(el);
 			if (off && !cur && el.parentNode === sz) {
-				const placeholder = document.createElement("div");
+				const placeholder = createDiv();
 				placeholder.dataset.liVirtPh = "1";
 				placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
-				el.parentNode!.insertBefore(placeholder, el);
+				el.parentNode.insertBefore(placeholder, el);
 				el.remove();
 				ph.set(el, { ph: placeholder });
 			} else if (!off && cur) {
@@ -169,7 +189,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 
 	const onScroll = (): void => {
 		if (raf) return;
-		raf = requestAnimationFrame(() => {
+		raf = window.requestAnimationFrame(() => {
 			raf = 0;
 			sweep();
 		});
@@ -218,7 +238,7 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			}
 			ph.clear();
 			pv.removeEventListener("scroll", onScroll);
-			if (raf) cancelAnimationFrame(raf);
+			if (raf) window.cancelAnimationFrame(raf);
 		},
 		detached: () => ph.size,
 		/** 實例是否失效：安裝時捕獲的 preview/sizer 已脫離 DOM（leaf 復用重開檔場景） */

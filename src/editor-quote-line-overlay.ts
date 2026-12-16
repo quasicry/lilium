@@ -23,16 +23,6 @@ const INSET = 9.6;
 const NEST_Y = [22, 45]; // 二層/三層嵌套線 y 偏移（px）
 const LINE_H = 2;
 
-function quoteLevel(text: string): number {
-  const t = text.trimStart();
-  if (!t.startsWith(">")) return 0;
-  let n = 0;
-  for (const m of t.matchAll(/^\s*(?:>\s?)+/g)) {
-    n = (m[0].match(/>/g) || []).length;
-  }
-  return Math.max(1, n);
-}
-
 interface LineInfo { lvl: number; el: HTMLElement; first2: boolean; last2: boolean; first3: boolean; last3: boolean; }
 
 export function quoteLineOverlayExtension(): Extension {
@@ -68,14 +58,14 @@ export function quoteLineOverlayExtension(): Extension {
 
       destroy(): void {
         this.detachListeners.forEach((f) => f());
-        if (this.rafId) cancelAnimationFrame(this.rafId);
+        if (this.rafId) window.cancelAnimationFrame(this.rafId);
         this.overlay?.remove();
         this.overlay = null;
       }
 
       private schedule(): void {
-        if (this.rafId) cancelAnimationFrame(this.rafId);
-        this.rafId = requestAnimationFrame(() => { this.rafId = 0; this.draw(); });
+        if (this.rafId) window.cancelAnimationFrame(this.rafId);
+        this.rafId = window.requestAnimationFrame(() => { this.rafId = 0; this.draw(); });
       }
 
       private draw(): void {
@@ -108,7 +98,7 @@ export function quoteLineOverlayExtension(): Extension {
           // 時不會再 appendChild＝切回直排後線永遠不回。修：掛載前補 isConnected 檢查。
           if (this.overlay && !this.overlay.isConnected) { this.overlay = null; }
           if (!this.overlay) {
-            this.overlay = document.createElement("div");
+            this.overlay = createDiv();
             this.overlay.className = "li-quote-line-overlay";
             this.overlay.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible;";
             editor.appendChild(this.overlay);
@@ -126,8 +116,6 @@ export function quoteLineOverlayExtension(): Extension {
           const edY = (v: number) => snap(v - eR.top);
           // v0.3.105a：按塊分段（first..last 標記收束）——空行隔斷的多塊各自畫線。
           const hasLast = (l: LineInfo) => l.el.classList.contains("li-quote-last");
-          const hasFirst2 = (l: LineInfo) => l.first2 || l.first3;
-          const hasLast2or3 = (l: LineInfo) => l.last2 || l.last3;
           let blockIdx = 0;
           while (blockIdx < lines.length) {
             let end = blockIdx;
@@ -138,7 +126,7 @@ export function quoteLineOverlayExtension(): Extension {
             const lR = block[block.length - 1].el.getBoundingClientRect();
             const baseY = fR.top + 0.48 * 16;
             const makeLine = (x1: number, x2: number, y: number, o: number) => {
-              const d = document.createElement("div");
+              const d = createDiv();
               // 整數對稱核心：兩端各自 snap 到裝置網格、座標即 viewport 裝置座標
               // （fixed 基準）＝兩端到列盒距離僅差列盒自身亞像素、線本身對稱居中。
               d.style.cssText = `position:absolute;left:${edX(x1)}px;top:${edY(y)}px;height:${LINE_H}px;width:${snap(x2) - snap(x1)}px;background:var(--blockquote-border-color, var(--background-modifier-border));border-radius:1px;opacity:${o};`;

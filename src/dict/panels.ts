@@ -143,7 +143,7 @@ export class HistoryPanel {
     const items = ctx.plugin.store.data.history;
     el.createEl('h3', { cls: 'li-panel-title', text: `${ctx.plugin.T('dict.history.title')} (${items.length})` });
     const searchRow = el.createDiv({ cls: 'li-hist-search' });
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留。
+     
     const filter = searchRow.createEl('input', {
       cls: 'li-search',
       attr: { type: 'text', placeholder: ctx.plugin.T('dict.history.filterPlaceholder'), spellcheck: 'false' },

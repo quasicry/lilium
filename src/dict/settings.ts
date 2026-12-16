@@ -281,7 +281,7 @@ export function renderDictSections(
   // groups management
   containerEl.createEl('h3', { text: dict.T('dict.set.groups') });
   const groupRow = containerEl.createDiv({ cls: 'li-setting-group-row' });
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- 斷言為 CM6 動態型別窄化防護（批次一實錘 auto 刪除破壞型別），保留——審計批次四。
+   
   const groupInput = groupRow.createEl('input', {
     cls: 'li-input li-group-new-input',
     attr: { type: 'text', placeholder: dict.T('dict.set.newGroupPlaceholder') },

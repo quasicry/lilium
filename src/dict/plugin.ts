@@ -367,6 +367,7 @@ export class DictFeature {
         try {
           // C3：舊版寫死 .obsidian/；若 configDir 非 .obsidian，優先讀新新路徑，退回舊路徑（既有用戶備份不丟）
           const newPath = backupPath(self.plugin);
+          // eslint-disable-next-line obsidianmd/hardcoded-config-path -- 舊版備份路徑兼容（既有用戶備份不丟，註釋見上）
           const legacyPath = `.obsidian/lilium-store.backup.json`;
           const p = (await a.exists(newPath)) || !(await a.exists(legacyPath)) ? newPath : legacyPath;
           if (!(await a.exists(p))) return null;

@@ -46,6 +46,15 @@ export const DICT: Record<string, Entry> = {
     "fr": "Échec de l'opération — voir la console",
     "de": "Vorgang fehlgeschlagen – Details in der Konsole",
     },
+  "common.exportFailed": {
+    "zh": "导出失败，详情见控制台（Ctrl+Shift+I）",
+    "zh-TW": "導出失敗，詳情請見控制檯（Ctrl+Shift+I）",
+    "ja": "エクスポートに失敗しました。詳細はコンソールを確認してください（Ctrl+Shift+I）",
+    "ko": "내보내기 실패. 콘솔(Ctrl+Shift+I)을 확인하세요",
+    "en": "Export failed — see console for details (Ctrl+Shift+I)",
+    "fr": "Échec de l'export — voir la console",
+    "de": "Export fehlgeschlagen – Details in der Konsole",
+    },
   "common.cancel": {
     "zh": "取消",
     "ja": "キャンセル",

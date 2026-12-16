@@ -69,7 +69,7 @@ function take(key: string): CacheEntry | null {
 export function previewCachePut(key: string, sizer: HTMLElement): void {
 	try {
 		const kids = Array.from(sizer.children).filter(
-			(e) => e instanceof HTMLElement && !e.classList.contains("markdown-preview-pusher"),
+			(e) => e.instanceOf(HTMLElement) && !e.classList.contains("markdown-preview-pusher"),
 		) as HTMLElement[];
 		if (kids.length < 3) return; // 過小文檔不值得緩存（渲染本來就快）
 		const segments = kids.map((el) => ({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) }));
@@ -110,11 +110,12 @@ export function previewCacheInject(key: string, sizer: HTMLElement): boolean {
 	try {
 		// 清官方已掛段（保留 pusher）
 		for (const kid of Array.from(sizer.children)) {
-			if (kid instanceof HTMLElement && !kid.classList.contains("markdown-preview-pusher")) kid.remove();
+			if (kid.instanceOf(HTMLElement) && !kid.classList.contains("markdown-preview-pusher")) kid.remove();
 		}
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		for (const seg of e.segments) {
 			const el = htmlToEl(seg.html);
+			// eslint-disable-next-line obsidianmd/prefer-instanceof -- htmlToEl 產物恆主窗 Element（內存快照非彈窗節點）
 			if (el instanceof HTMLElement) {
 				if (seg.dynamic) el.dataset.liSnapDynamic = "1";
 				frag.appendChild(el);

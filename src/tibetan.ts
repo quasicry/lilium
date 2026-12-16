@@ -227,12 +227,6 @@ const TSHEG = 0x0f0b;
 /** v0.3.150：零寬/空白系字符判定（Ext 層 tsheg lookahead 用）——
  *  這些碼位在藏文域無語義，混入時觸發 buf flush 致 buf 尾 tsheg 被內層
  *  G-T1e 誤判 EOF 輸出 <ts>（iPad 真機迴歸）。 */
-function isZeroWidthOrBlank(c: number): boolean {
-  return c === 0x200b || c === 0x200c || c === 0x200d || c === 0x200e ||
-    c === 0x200f || c === 0x2060 || c === 0xfeff || c === 0x180e ||
-    c === 0x00ad || c === 0x00a0 || (c >= 0x2000 && c <= 0x200a) ||
-    c === 0x0020 || c === 0x0009;
-}
 const isVowelCp = (c: number): boolean =>
   (c >= 0x0f71 && c <= 0x0f7f) || (c >= 0x0f80 && c <= 0x0f87);
 
@@ -829,7 +823,6 @@ function buildTibetan(p: Parsed): string {
     // 用於堆疊最末位（badzra 末位 r＝0FB2）。中段用 subjoined 會使 N2R
     // 走非規範讀法（krma/srba 型拼式），破壞兩 a 出向恆等。其餘輔音
     // （hammA 語料 m＝sub 形）維持 subjoined——語料字形原樣恆等。
-    const isLastSub = p.subs[p.subs.length - 1] === sub && p.subs.filter(x => x === sub).length === 1;
     // 中段（非最末位）字形依語料主流定讞（tibetan-sanskrit-pairs 49,834 條
     // 同音節三層堆疊統計）：la/ra/ba/da/kha/pha/a/sa 中段用**主碼位**（majority），
     // dza/ka/pa/ma/dha/wa 中段用 subjoined（sub majority）——與真實佛經
@@ -843,7 +836,6 @@ function buildTibetan(p: Parsed): string {
     // 0FA1+0FB2、bazla 0F5F（za main）+0FB3、manta 0F53+0F9F、maNDa
     // 0F4E+0F9C、padma 0F51+0FA8、karma/sarba/kalpa/karka 同構。
     // 例外：ratna 語料 ta sub（0F9F）——ta 不適用，維持例外清單。
-    const isFirstSub = p.subs[0] === sub && !isLastSub;
     const isSub0 = p.subs[0] === sub && !p.subForced;
     const midSuper = (isSub0 && (p.mainYa === true || !SUB0_SUBSET.has(sub)));
     const subCp =
@@ -1020,6 +1012,7 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
   // 藏文區（0F00-0FFF）＋ASCII 可見＋常用空白＋拉丁擴展（出向輸出無關但
   // 防誤傷混排段），其餘全剝（Cf 零寬/格式/變體選擇符/私有區等在藏文轉寫
   // 域皆無語義）。白名單以「非保留→剝」表達，永不漏網。
+  // eslint-disable-next-line no-control-regex -- 控制字元（tab/LF/CR）為白名單有意保留
   input = input.replace(/[^\u0f00-\u0fff\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u0009\u000a\u000d\u2018\u2019\u201c\u201d]/gu, "");
   // NFKC——輸入可能含藏文兼容碼位（U+0F73/0F75/0F81，某些字體/PDF 產生），
   // 分解為組合序（U+0F71+0F72 等）才命中轉寫表的組合序鍵；規範碼位不受影響。
@@ -1873,6 +1866,7 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
   // 列表被 iOS 剪貼板鏈產出的未知碼位漏過（U+2061/FE00/E0001 等 230 個
   // 殘留實錘）；白名單「非保留→剝」永不漏網。0.3.151b 首輪 patch 誤命中
   // 內層（同字串第一匹配），Ext 入口漏網＝iPad 三度迴歸真因。
+  // eslint-disable-next-line no-control-regex -- 控制字元（tab/LF/CR）為白名單有意保留
   input = input.replace(/[^\u0f00-\u0fff\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u0009\u000a\u000d\u2018\u2019\u201c\u201d]/gu, "");
   let out = "";
   let buf = "";
