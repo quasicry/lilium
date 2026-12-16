@@ -322,6 +322,11 @@ export function transliterateLongText(
   let prevWord = "";
   let prevLetterTail = false;
   let prevOutLen = 0; // prevWord 轉換前的 out 長度（黏合回退用）
+  // v0.3.189：連聲黏合限縮梵語系——黏合設計針對梵語連聲（rāmo'sti → रामोऽस्ति，
+  // avagraha ऽ）；藏文 wylie 的詞首 ' 是 a-chung 前綴（'das/'di 小品詞孤詞），
+  // 黏合會拼出「pa'di→པའདི」無 tsheg 的錯誤正字形（真機實錘）。僅梵語系
+  // 方案（sanskrit/pali/siddham 組）啟用黏合，其餘方案孤詞直轉。
+  const sandhiEligible = scheme.group === "sanskrit" || scheme.group === "pali" || scheme.group === "siddham";
 
   const flush = (): void => {
     if (!word) return;
@@ -329,6 +334,7 @@ export function transliterateLongText(
     let done = false;
     if (
       native &&
+      sandhiEligible &&
       word.startsWith("'") &&
       prevWord &&
       prevLetterTail &&
@@ -338,6 +344,7 @@ export function transliterateLongText(
       passGate(prevWord + word, scheme, native, gate, capitalSentinel)
     ) {
       // 回退上一詞的整段轉換＋其後空格，重送合併段
+      const outSnap = out; // v0.3.189：合併失敗降級快照（保留 prevWord 轉換＋詞界 <ts>/空格原樣）
       out = out.slice(0, prevOutLen);
       words--;
       const c = safeConvert(scheme, prevWord + word, native);
@@ -347,8 +354,24 @@ export function transliterateLongText(
         done = true;
       }
       if (!done) {
-        out += prevWord + word;
-        skipped++;
+        // v0.3.189：合併段轉換失敗≠整段透傳——連聲黏合（rāmo'sti 梵語設計）
+        // 對藏文「par 'das」型誤觸發（'das 是 a-chung 前綴非 avagraha 連聲），
+        // 合併段 "par'das" 引擎拒轉，舊邏輯把已成功轉換的 prevWord 與詞界
+        // tsheg 一併拖殘留（真機實錘 par'das 拉丁透傳）。降級：撤銷回退、
+        // prevWord 轉換與詞界原樣保留，僅本詞孤詞重試（與彎引號版
+        // 「不觸發黏合」路徑同構——詞界形態一致）；孤詞也失敗才整段透傳。
+        out = outSnap;
+        const cW = passGate(word, scheme, native, gate, capitalSentinel)
+          ? safeConvert(scheme, word, native)
+          : null;
+        if (cW !== null && cW !== word) {
+          out += cW;
+          converted++;
+          done = true;
+        } else {
+          out += word;
+          skipped++;
+        }
       }
       word = "";
       prevWord = "";

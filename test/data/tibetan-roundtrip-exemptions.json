@@ -1,0 +1,696 @@
+{
+ "_meta": {
+  "desc": "藏文往返二次出向不收斂案逐案固化豁免（v0.3.189 裁定：C 類無唯一解案不走門檻放寬、改逐案實錄白名單）",
+  "natures": [
+   "梵咒 NO_TSHEG 連寫無規範切分（sgrub↔sga<->ra<-><v-u><->ba 段界兩可）",
+   "ratna tra↔rtna tar、pra↔par、satwa↔stwa 段界兩可型",
+   "KKA 預組合無 EWTS 鍵（back2Passthrough 既有豁免）",
+   "deprecated 元音 0F76/0F6A 分解設計自洽",
+   "全部為語料拼式與二次出向讀法皆合法的無唯一解個案（語義恆等）"
+  ],
+  "固化語義": "白名單 keyed by 原詞；測試逐案比對 rom2 全等——白名單外新案＝紅燈（防回歸）；案內容漂移也紅"
+ },
+ "mantra": [
+  {
+   "w": "མཆོག་གླིང་ཐུགས་སྒྲུབ་ལོངས་སྐུ་ངན་སོང་དོང་སྤྲུག་གཙོ་འཁོར་ཡོངས་རྫོགས་སྔགས་བྱང་ནི།",
+   "rom": "mchog gling thugs sgrub longs sku ngan song dong sprug gtso 'khor yongs rdzogs sngags byang ni<.>",
+   "rom2": "mchog gling thugs sga<->ra<-><v-u><->ba longs sku ngan song dong spa<->ra<-><v-u><->ga gtso 'khor yongs rdzogs sngags byang ni<.>"
+  },
+  {
+   "w": "ལས་སྒྲིབ་སྦྱོང་བའི་གཟུངས་གཙོ་བོའི་སྔགས་ནི།",
+   "rom": "las sgrib sbyong ba'i gzungs gtso bo'i sngags ni<.>",
+   "rom2": "las sga<->ra<-><v-i><->ba sbyong ba'i gzungs gtso bo'i sngags ni<.>"
+  },
+  {
+   "w": "ན་མོ་རཏྣ་ཏྲ་ཡཱ་ཡ།",
+   "rom": "na mo ratna tra yA ya<.>",
+   "rom2": "na mo rtna tar yA ya<.>"
+  },
+  {
+   "w": "པྲ་ཏི་ཧ་ན་པྲ་ཏི་ཧ་ན།",
+   "rom": "pra ti ha na pra ti ha na<.>",
+   "rom2": "par ti ha na par ti ha na<.>"
+  },
+  {
+   "w": "ཨོཾ་བཛྲ་སཏྭ་ས་མ་ཡ༔",
+   "rom": "oM bdzra satwa sa ma ya<|>",
+   "rom2": "oM bdzar stwa sa ma ya<|>"
+  },
+  {
+   "w": "བཛྲ་སཏྭ་ཏྭེ་ནོ་པ༔",
+   "rom": "bdzra satwa twe no pa<|>",
+   "rom2": "bdzar stwa twe no pa<|>"
+  },
+  {
+   "w": "སརྦ་སིདྡྷི་མྨེ་པྲ་ཡཙྪ༔",
+   "rom": "sarba sa<-><v-i><->ddha<-><v-i> mme pra yatstsha<|>",
+   "rom2": "sarba sa<-><v-i><->ddha<-><v-i> mme par yatstsha<|>"
+  },
+  {
+   "w": "བྷ་ག་ཝཱན྄་སརྦ་ཏ་ཐཱ་ག་ཏཱ་བཛྲ་མཱ་མེ་མུཉྩ༔",
+   "rom": "bha ga wAn? sarba ta thA ga tA bdzra mA me ma<-><v-u><->nytsa<|>",
+   "rom2": "bha ga wAn? sarba ta thA ga tA bdzar mA me ma<-><v-u><->nya<->tsa<|>"
+  },
+  {
+   "w": "བཛྲཱི་བྷ་བ་མ་ཧཱ་ས་མ་ཡ་སཏྭ་ཨཱ༔",
+   "rom": "bdzrAi bha ba ma hA sa ma ya satwa A<|>",
+   "rom2": "bdzrAi bha ba ma hA sa ma ya stwa A<|>"
+  },
+  {
+   "w": "སྡིག་སྒྲིབ་ཀུན་འཇོམས་ཀྱི་གཟུངས།",
+   "rom": "sdig sgrib kun 'joms kyi gzungs<.>",
+   "rom2": "sdig sga<->ra<-><v-i><->ba kun 'joms kyi gzungs<.>"
+  },
+  {
+   "w": "མ་ཎི་པྲ་བྷེ༔",
+   "rom": "ma Ni pra bhe<|>",
+   "rom2": "ma Ni par bhe<|>"
+  },
+  {
+   "w": "ནིརྡེ་ཤ་ནི༔",
+   "rom": "nairde sha ni<|>",
+   "rom2": "nirde sha ni<|>"
+  },
+  {
+   "w": "སུ་པྲ་བྷེ་བི་མ་ལེ་སཱ་ག་ར༔",
+   "rom": "su pra bhe bi ma le sA ga ra<|>",
+   "rom2": "su par bhe bi ma le sA ga ra<|>"
+  },
+  {
+   "w": "གམྦྷི་རེ་ཧཱུྃ་ཧཱུྃ་ཛྭ་ལ་ཛྭ་ལ་བུདྡྷ་བི་ལོ་ཀི་ཏེ་གུ་ཧྱ་ཨ་དྷིཥྛི་ཏེ་གརྦྷེ་སྭཱ་ཧཱ༔",
+   "rom": "ga<->mbha<-><v-i> re hAuM hAuM dzwa la dzwa la ba<-><v-u><->ddha bi lo ki te gu hya a dha<-><v-i><->STha<-><v-i> te grbhe swA hA<|>",
+   "rom2": "ga<->mbha<-><v-i> re hAuM hAuM dzwa la dzwa la ba<-><v-u><->ddha bi lo ki te gu hya a dha<-><v-i><->Sa<->Tha<-><v-i> te grbhe swA hA<|>"
+  },
+  {
+   "w": "ཨརྷ་ཏེ་སམྱཀྶཾ་བུདྡྷཱ་ཡ།",
+   "rom": "arh te sa<->mya<->ksa<-><v-M> ba<-><v-u><->ddha<-><v-A> ya<.>",
+   "rom2": "arh te sa<->mya<->ka<->sa<-><v-M> ba<-><v-u><->ddha<-><v-A> ya<.>"
+  },
+  {
+   "w": "ཨ་མི་ཏོྞབྷབེ།",
+   "rom": "a mi toN<->bha<->ba<-><v-e><.>",
+   "rom2": "a mi ta<-><v-o><->Na<->bha<->ba<-><v-e><.>"
+  },
+  {
+   "w": "ཨ་མི་ཏ་བི་ཀྲཱནྟ་གཱ་མི་ནི།",
+   "rom": "a mi ta bi kra<-><v-A><->nta gA mi ni<.>",
+   "rom2": "a mi ta bi ka<->ra<-><v-A><->nta gA mi ni<.>"
+  },
+  {
+   "w": "སྨན་གྱི་བླ་མར།",
+   "rom": "sman gyi bla mar<.>",
+   "rom2": "sman gyi bal mar<.>"
+  },
+  {
+   "w": "ཨོཾ་བྷཻ་ཥ་ཛྱཻ་བྷཻ་ཥ་ཛྱཻ་མ་ཧཱ་བྷཻ་ཥ་ཛྱཻ་རཱ་ཛཱ་ས་མུངྒ་ཏེ་སྭཱ་ཧཱ།",
+   "rom": "oM bhE Sa dzyE bhE Sa dzyE ma hA bhE Sa dzyE rA dzA sa ma<-><v-u><->ngga te swA hA<.>",
+   "rom2": "oM bhE Sa dzyE bhE Sa dzyE ma hA bhE Sa dzyE rA dzA sa ma<-><v-u><->nga<->ga te swA hA<.>"
+  },
+  {
+   "w": "ཨོཾ་ཨཱཿཧྲཱིཿཧཱུྃ༔",
+   "rom": "oM a<-><v-A><-><v-H><->hra<-><v-A><-><v-i><-><v-H><->ha<-><v-A><-><v-u><-><v-Ms><|>",
+   "rom2": "oM a<-><v-A><-><v-H><->ha<->ra<-><v-A><-><v-i><-><v-H><->ha<-><v-A><-><v-u><-><v-Ms><|>"
+  },
+  {
+   "w": "ཨོཾ་ཧྲཱིཿཏྲཻ་ལོཀྱ་བི་ཛ་ཡ་ཨ་མོ་གྷ་པཱ་ཤ་ཨ་པྲ་ཏི་ཧ་ཏ་ཧྲཱིཿཧ་ཧཱུྃ་ཕཊ་སྭཱ་ཧཱ༔",
+   "rom": "oM hra<-><v-A><-><v-i><-><v-H><->tra<-><v-E> lokya bi dza ya a mo gha pA sha a pra ti ha ta hra<-><v-A><-><v-i><-><v-H><->ha hAuM pha<->Ta swA hA<|>",
+   "rom2": "oM ha<->ra<-><v-A><-><v-i><-><v-H><->ta<->ra<-><v-E> lokya bi dza ya a mo gha pA sha a par ti ha ta ha<->ra<-><v-A><-><v-i><-><v-H><->ha hAuM pha<->Ta swA hA<|>"
+  },
+  {
+   "w": "ཨོཾ་ཨཱཿཧྲཱིཿཧཱུྃ་བཛྲ་སཱ་ར་པྲ་མརྡྷ་ན་སརྦ་ཀརྨ་ཨཱ་བ་ར་ཎ་བི་ཤུདྡྷེ་སྭཱ་ཧཱ༔",
+   "rom": "oM a<-><v-A><-><v-H><->hra<-><v-A><-><v-i><-><v-H><->ha<-><v-A><-><v-u><-><v-Ms> bdzra sA ra pra mrdha na sarba karma A ba ra Na bi sha<-><v-u><->ddha<-><v-e> swA hA<|>",
+   "rom2": "oM a<-><v-A><-><v-H><->ha<->ra<-><v-A><-><v-i><-><v-H><->ha<-><v-A><-><v-u><-><v-Ms> bdzar sA ra par mrdha na sarba karma A ba ra Na bi sha<-><v-u><->ddha<-><v-e> swA hA<|>"
+  },
+  {
+   "w": "ཨོཾ་བཛྲ་པཱ་ཎི་ཧཱུྃ༔",
+   "rom": "oM bdzra pA Ni hAuM<|>",
+   "rom2": "oM bdzar pA Ni hAuM<|>"
+  },
+  {
+   "w": "ཨོཾ་བྷུརྐུཾ་མ་ཧཱ་པྲ་ཎཱ་ཡ༔",
+   "rom": "oM bha<-><v-u><->rka<-><v-u><-><v-M> ma hA pra NA ya<|>",
+   "rom2": "oM bha<-><v-u><->rka<-><v-u><-><v-M> ma hA par NA ya<|>"
+  },
+  {
+   "w": "ན་མཤྩཎྜ་བཛྲ་ཀྲོ་དྷ་ཡ་ཧུ་ལུ་ཧུ་ལུ་ཏིཥྛ་ཏིཥྛ་བྷནྡྷ་བྷནྡྷ་ཧ་ན་ཧ་ན་ཨ་མྲྀཏེ་ཧཱུྃ་ཕཊ༔",
+   "rom": "na ma<->shtsa<->NDa bdzra kro dha ya hu lu hu lu tiSTha tiSTha bha<->ndha bha<->ndha ha na ha na a mra<-><v--i><->ta<-><v-e> hAuM pha<->Ta<|>",
+   "rom2": "na ma<->sha<->tsa<->Na<->Da bdzar kro dha ya hu lu hu lu tiSTha tiSTha bha<->ndha bha<->ndha ha na ha na a ma<->ra<-><v--i><->ta<-><v-e> hAuM pha<->Ta<|>"
+  },
+  {
+   "w": "ཨོཾ་བཛྲ་ཨ་མྲྀཏ་ཀུཎྜ་ལཱི་ཧ་ན་ཧ་ན་ཧཱུྃ་ཕཊ༔",
+   "rom": "oM bdzra a mra<-><v--i><->ta kuNDa lAi ha na ha na hAuM pha<->Ta<|>",
+   "rom2": "oM bdzar a ma<->ra<-><v--i><->ta kuNDa lAi ha na ha na hAuM pha<->Ta<|>"
+  },
+  {
+   "w": "ཨནིརོདྷམ་ཨནུཏྤཱདམ་ཨནུཙྪེདམ་ཨཤཱཤྭཏམ་།",
+   "rom": "a<->na<-><v-i><->ra<-><v-o><->dha<->ma a<->na<-><v-u><->tpa<-><v-A><->da<->ma a<->na<-><v-u><->tstsha<-><v-e><->da<->ma a<->sha<-><v-A><->shwa<->ta<->ma<ts><.>",
+   "rom2": "a<->na<-><v-i><->ra<-><v-o><->dha<->ma a<->na<-><v-u><->ta<->pa<-><v-A><->da<->ma a<->na<-><v-u><->tsa<->tsha<-><v-e><->da<->ma a<->sha<-><v-A><->shwa<->ta<->ma<ts><.>"
+  },
+  {
+   "w": "ཡེ་དྷམྨཱ་ཧེཏུཔྤབྷབཱ་ཏེསཾ་ཧེཏུཾ་ཏཐཱགཏོ་ཨཱཧ་།",
+   "rom": "ye dhammA ha<-><v-e><->ta<-><v-u><->ppa<->bha<->ba<-><v-A> tesM ha<-><v-e><->ta<-><v-u><-><v-M> ta<->tha<-><v-A><->ga<->ta<-><v-o> a<-><v-A><->ha<ts><.>",
+   "rom2": "ye dha<->ma<->ma<-><v-A> ha<-><v-e><->ta<-><v-u><->pa<->pa<->bha<->ba<-><v-A> tesM ha<-><v-e><->ta<-><v-u><-><v-M> ta<->tha<-><v-A><->ga<->ta<-><v-o> a<-><v-A><->ha<ts><.>"
+  },
+  {
+   "w": "ཏེསཉྩ་ཡོ་ནིརོདྷོ་ཨེབཾ་བཱདཱི་མཧཱསམཎོ་༎",
+   "rom": "ta<-><v-e><->sa<->nytsa yo na<-><v-i><->ra<-><v-o><->dha<-><v-o> ebM ba<-><v-A><->da<-><v-A><-><v-i> ma<->ha<-><v-A><->sa<->ma<->Na<-><v-o><ts><..>",
+   "rom2": "ta<-><v-e><->sa<->nya<->tsa yo na<-><v-i><->ra<-><v-o><->dha<-><v-o> ebM ba<-><v-A><->da<-><v-A><-><v-i> ma<->ha<-><v-A><->sa<->ma<->Na<-><v-o><ts><..>"
+  },
+  {
+   "w": "ཡཿ་པྲཏཱིཏྱསམུཏྤཱདཾ་པྲཔཉྩོཔཤམཾ་ཤིབམ་།",
+   "rom": "yH pra<->ta<-><v-A><-><v-i><->tya<->sa<->ma<-><v-u><->tpa<-><v-A><->da<-><v-M> pra<->pa<->nytsa<-><v-o><->pa<->sha<->ma<-><v-M> sha<-><v-i><->ba<->ma<ts><.>",
+   "rom2": "yH pa<->ra<->ta<-><v-A><-><v-i><->tya<->sa<->ma<-><v-u><->ta<->pa<-><v-A><->da<-><v-M> pa<->ra<->pa<->nya<->tsa<-><v-o><->pa<->sha<->ma<-><v-M> sha<-><v-i><->ba<->ma<ts><.>"
+  }
+ ],
+ "epub": {
+  "tibetan-epub-corpus10.json": [
+   {
+    "w": "ཨིནྡྲའི",
+    "rom": "a<-><v-i><->ndra<->'a<-><v-i>",
+    "rom2": "a<-><v-i><->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "ཙནྡྲའི",
+    "rom": "tsa<->ndra<->'a<-><v-i>",
+    "rom2": "tsa<->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "ཏྲད",
+    "rom": "trad",
+    "rom2": "tard"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "པཉྩནྡྲི",
+    "rom": "pa<->nytsa<->ndra<-><v-i>",
+    "rom2": "pa<->nya<->tsa<->na<->dra<-><v-i>"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "རེནྡྲ",
+    "rom": "ra<-><v-e><->ndra",
+    "rom2": "ra<-><v-e><->na<->dra"
+   },
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "གྷྣཾ",
+    "rom": "gahnM",
+    "rom2": "ghnM"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "རཉྫ",
+    "rom": "ranydza",
+    "rom2": "rnydza"
+   }
+  ],
+  "tibetan-epub-corpus11.json": [
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "ལེནྡྲར",
+    "rom": "la<-><v-e><->ndra<->ra",
+    "rom2": "la<-><v-e><->na<->dra<->ra"
+   },
+   {
+    "w": "ལེནྡྲ",
+    "rom": "la<-><v-e><->ndra",
+    "rom2": "la<-><v-e><->na<->dra"
+   },
+   {
+    "w": "ཙནྡྲས",
+    "rom": "tsa<->ndra<->sa",
+    "rom2": "tsa<->na<->dra<->sa"
+   },
+   {
+    "w": "ཙནྡྲའི",
+    "rom": "tsa<->ndra<->'a<-><v-i>",
+    "rom2": "tsa<->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "ཨིནྡྲས",
+    "rom": "a<-><v-i><->ndra<->sa",
+    "rom2": "a<-><v-i><->na<->dra<->sa"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "སྐྲད",
+    "rom": "skrad",
+    "rom2": "skard"
+   },
+   {
+    "w": "ཨཀྵར",
+    "rom": "akSr",
+    "rom2": "a<->kSra"
+   },
+   {
+    "w": "ཙཱནྡྲ",
+    "rom": "tsa<-><v-A><->ndra",
+    "rom2": "tsa<-><v-A><->na<->dra"
+   },
+   {
+    "w": "དྭནྡྲཿ",
+    "rom": "dwa<->ndra<-><v-H>",
+    "rom2": "dwa<->na<->dra<-><v-H>"
+   },
+   {
+    "w": "ལཉྩ",
+    "rom": "lanytsa",
+    "rom2": "lnytsa"
+   },
+   {
+    "w": "ཁནྡྲ",
+    "rom": "kha<->ndra",
+    "rom2": "kha<->na<->dra"
+   },
+   {
+    "w": "རེནྡྲ",
+    "rom": "ra<-><v-e><->ndra",
+    "rom2": "ra<-><v-e><->na<->dra"
+   },
+   {
+    "w": "རེནྡྲའི",
+    "rom": "ra<-><v-e><->ndra<->'a<-><v-i>",
+    "rom2": "ra<-><v-e><->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "ལེནྡྲའི",
+    "rom": "la<-><v-e><->ndra<->'a<-><v-i>",
+    "rom2": "la<-><v-e><->na<->dra<->'a<-><v-i>"
+   }
+  ],
+  "tibetan-epub-corpus12.json": [
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "ཧྲད",
+    "rom": "hrad",
+    "rom2": "hard"
+   },
+   {
+    "w": "ཙནྡྲས",
+    "rom": "tsa<->ndra<->sa",
+    "rom2": "tsa<->na<->dra<->sa"
+   },
+   {
+    "w": "ལེནྡྲར",
+    "rom": "la<-><v-e><->ndra<->ra",
+    "rom2": "la<-><v-e><->na<->dra<->ra"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "ཨིནྡྲས",
+    "rom": "a<-><v-i><->ndra<->sa",
+    "rom2": "a<-><v-i><->na<->dra<->sa"
+   },
+   {
+    "w": "ཏྲད",
+    "rom": "trad",
+    "rom2": "tard"
+   },
+   {
+    "w": "པྲད",
+    "rom": "prad",
+    "rom2": "pard"
+   }
+  ],
+  "tibetan-epub-corpus13.json": [
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "སྐྲད",
+    "rom": "skrad",
+    "rom2": "skard"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "ལེནྡྲ",
+    "rom": "la<-><v-e><->ndra",
+    "rom2": "la<-><v-e><->na<->dra"
+   },
+   {
+    "w": "ནལེནྡྲ",
+    "rom": "na<->la<-><v-e><->ndra",
+    "rom2": "na<->la<-><v-e><->na<->dra"
+   },
+   {
+    "w": "དྲབྱ",
+    "rom": "dra<->bya",
+    "rom2": "drbya"
+   }
+  ],
+  "tibetan-epub-corpus14.json": [
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "༼སྤྲད༽པ",
+    "rom": "{{sprad}}pa",
+    "rom2": "{{spard}}pa"
+   },
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "ལེནྡྲའི",
+    "rom": "la<-><v-e><->ndra<->'a<-><v-i>",
+    "rom2": "la<-><v-e><->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "འཔྲད",
+    "rom": "'prad",
+    "rom2": "'pard"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "ཨིནྡྲས",
+    "rom": "a<-><v-i><->ndra<->sa",
+    "rom2": "a<-><v-i><->na<->dra<->sa"
+   }
+  ],
+  "tibetan-epub-corpus6.json": [
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "རེནྡྲ",
+    "rom": "ra<-><v-e><->ndra",
+    "rom2": "ra<-><v-e><->na<->dra"
+   },
+   {
+    "w": "བསྐྲད།",
+    "rom": "bskrad<.>",
+    "rom2": "bskard<.>"
+   },
+   {
+    "w": "ཨིནྡྲའི",
+    "rom": "a<-><v-i><->ndra<->'a<-><v-i>",
+    "rom2": "a<-><v-i><->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "ཙནྡྲའི",
+    "rom": "tsa<->ndra<->'a<-><v-i>",
+    "rom2": "tsa<->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "སྤྲད།",
+    "rom": "sprad<.>",
+    "rom2": "spard<.>"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "པཉྩནྡྲི",
+    "rom": "pa<->nytsa<->ndra<-><v-i>",
+    "rom2": "pa<->nya<->tsa<->na<->dra<-><v-i>"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "ཕྲད",
+    "rom": "phrad",
+    "rom2": "phard"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "རཉྫ",
+    "rom": "ranydza",
+    "rom2": "rnydza"
+   },
+   {
+    "w": "ཏྲད",
+    "rom": "trad",
+    "rom2": "tard"
+   },
+   {
+    "w": "ཀྲད",
+    "rom": "krad",
+    "rom2": "kard"
+   },
+   {
+    "w": "བྲཧྨཱ",
+    "rom": "bra<->hma<-><v-A>",
+    "rom2": "brhmA"
+   },
+   {
+    "w": "གནྡྷརྦྦཿ",
+    "rom": "ga<->ndha<->rbba<-><v-H>",
+    "rom2": "gndh+r+bbH"
+   },
+   {
+    "w": "ལེནྡྲ།",
+    "rom": "la<-><v-e><->ndra<.>",
+    "rom2": "la<-><v-e><->na<->dra<.>"
+   },
+   {
+    "w": "སྐྲད",
+    "rom": "skrad",
+    "rom2": "skard"
+   },
+   {
+    "w": "འཕྲད།",
+    "rom": "'phrad<.>",
+    "rom2": "'phard<.>"
+   }
+  ],
+  "tibetan-epub-corpus9.json": [
+   {
+    "w": "ཙནྡྲ",
+    "rom": "tsa<->ndra",
+    "rom2": "tsa<->na<->dra"
+   },
+   {
+    "w": "བསྐྲད",
+    "rom": "bskrad",
+    "rom2": "bskard"
+   },
+   {
+    "w": "སྤྲད",
+    "rom": "sprad",
+    "rom2": "spard"
+   },
+   {
+    "w": "འཕྲད",
+    "rom": "'phrad",
+    "rom2": "'phard"
+   },
+   {
+    "w": "ཨིནྡྲ",
+    "rom": "a<-><v-i><->ndra",
+    "rom2": "a<-><v-i><->na<->dra"
+   },
+   {
+    "w": "རཏྣ",
+    "rom": "ratna",
+    "rom2": "rtna"
+   },
+   {
+    "w": "ཀླད",
+    "rom": "klad",
+    "rom2": "kald"
+   },
+   {
+    "w": "ཀརྨསུ",
+    "rom": "krmsu",
+    "rom2": "ka<->rmsa<-><v-u>"
+   }
+  ]
+ }
+}
