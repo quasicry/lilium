@@ -250,6 +250,54 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
       // v0.3.206「書寫」分區（用戶令）：書向／書寫主題聚攏——
       // showFlowToggle（直排切換入口顯隱）＋fontStackOverride（字體棧覆蓋）＋
       // verticalFlow（文檔書向四態下拉）。自 dict 分區遷入，邏輯逐字不變。
+      // 介面語言（自 dict 分區遷入）
+      new Setting(containerEl)
+        .setName(this.T("set.lang"))
+        .setDesc(this.T("set.lang.desc"))
+        .addDropdown((dd) => {
+          dd.addOption("auto", this.T("set.lang.auto"));
+          for (const l of LANGS) dd.addOption(l.code, l.label);
+          dd.setValue(String(this.plugin.settings.uiLang)).onChange(async (v) => {
+            // B8：消除 self2 別名——onChange 回呼以箭頭函數綁定 this，直接引用。
+            this.plugin.settings.uiLang = v as LangCode | "auto";
+            await this.plugin.saveSettings();
+            (this as unknown as { display(): void }).display();
+          });
+        });
+      // 段落高亮開關（預設開）
+      new Setting(containerEl)
+        .setName(this.T("set.paraHighlight"))
+        .setDesc(this.T("set.paraHighlight.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.editorParaHighlight !== false).onChange(async (v) => {
+            this.plugin.settings.editorParaHighlight = v;
+            await this.plugin.saveSettings();
+            // v0.3.178：即時生效——getEnabled 閉包下次 update 讀新值，派發強制重算。
+            this.plugin.refreshEditorDecorations();
+          });
+        });
+      // 盤古之白開關（v0.3.177，自 lilith pangu 模組移植；預設開）——
+      // onChange 同步 body.li-pangu-on 閘（CM6 擴展與閱讀態 walker 共用）。
+      new Setting(containerEl)
+        .setName(this.T("set.pangu"))
+        .setDesc(this.T("set.pangu.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.pangu !== false).onChange(async (v) => {
+            this.plugin.settings.pangu = v;
+            document.body.classList.toggle("li-pangu-on", v !== false);
+            await this.plugin.saveSettings();
+            // v0.3.178：即時生效——閘已切，派發強制重算（重建/清空裝飾）。
+            this.plugin.refreshEditorDecorations();
+          });
+        });
+      // 縮放倍率說明（入口在命令/捏合手勢）
+      const zoomPct = Math.round((this.plugin.settings.editorZoom || 1) * 100);
+      new Setting(containerEl)
+        .setName(this.T("set.editorZoom"))
+        .setDesc(this.T("set.editorZoom.desc"))
+        .addText((tx) => {
+          tx.setValue(`${zoomPct}%`).setDisabled(true);
+        });
       // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
       // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
       new Setting(containerEl)
@@ -295,71 +343,12 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         });
       return;
     }
-    if (section === "dict") {
-    // B27：分拆後 lilium 設置頁缺「介面語言」——uiLang 屬主設置
-    // （VWSettings，沿 lilith set.lang 同款下拉），dict 分區頂部補渲染。
-    {
-      new Setting(containerEl)
-        .setName(this.T("set.lang"))
-        .setDesc(this.T("set.lang.desc"))
-        .addDropdown((dd) => {
-          dd.addOption("auto", this.T("set.lang.auto"));
-          for (const l of LANGS) dd.addOption(l.code, l.label);
-          dd.setValue(String(this.plugin.settings.uiLang)).onChange(async (v) => {
-            // B8：消除 self2 別名——onChange 回呼以箭頭函數綁定 this，直接引用。
-            this.plugin.settings.uiLang = v as LangCode | "auto";
-            await this.plugin.saveSettings();
-            (this as unknown as { display(): void }).display();
-          });
-        });
-    }
-    // 段落高亮開關（預設開）＋縮放倍率說明（入口在命令/捏合手勢）
-    {
-      new Setting(containerEl)
-        .setName(this.T("set.paraHighlight"))
-        .setDesc(this.T("set.paraHighlight.desc"))
-        .addToggle((tg) => {
-          tg.setValue(this.plugin.settings.editorParaHighlight !== false).onChange(async (v) => {
-            this.plugin.settings.editorParaHighlight = v;
-            await this.plugin.saveSettings();
-            // v0.3.178：即時生效——getEnabled 閉包下次 update 讀新值，派發強制重算。
-            this.plugin.refreshEditorDecorations();
-          });
-        });
-      const zoomPct = Math.round((this.plugin.settings.editorZoom || 1) * 100);
-      // 盤古之白開關（v0.3.177，自 lilith pangu 模組移植；預設開）——
-      // onChange 同步 body.li-pangu-on 閘（CM6 擴展與閱讀態 walker 共用）。
-      new Setting(containerEl)
-        .setName(this.T("set.pangu"))
-        .setDesc(this.T("set.pangu.desc"))
-        .addToggle((tg) => {
-          tg.setValue(this.plugin.settings.pangu !== false).onChange(async (v) => {
-            this.plugin.settings.pangu = v;
-            document.body.classList.toggle("li-pangu-on", v !== false);
-            await this.plugin.saveSettings();
-            // v0.3.178：即時生效——閘已切，派發強制重算（重建/清空裝飾）。
-            this.plugin.refreshEditorDecorations();
-          });
-        });
-      new Setting(containerEl)
-        .setName(this.T("set.editorZoom"))
-        .setDesc(this.T("set.editorZoom.desc"))
-        .addText((tx) => {
-          tx.setValue(`${zoomPct}%`).setDisabled(true);
-        });
-    }
-    // 本分區已拆為 li-dict 原生 tab。
+    // 本分區已拆為 li-dict 原生 tab（介面語言／段落高亮／盤古之白／縮放已遷「書寫」分區）。
     if (this.plugin.dict) {
       renderDictSections(containerEl, this.plugin.dict, () => (this as unknown as { display(): void }).display());
     } else {
       containerEl.createEl("p", { text: this.T("set.dictNotLoaded"), cls: "li-settings-dict-missing" });
     }
-
-    /* ---------------- 反饋與贊助（合規：僅在設定頁自有介面內，由用戶主動操作觸發，非彈窗/通知） ---------------- */
-    }
-
-    // 反饋／贊助按鈕上移至膠囊分頁條
-
   }
 
   /**
