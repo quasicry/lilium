@@ -378,15 +378,6 @@ export const DICT: Record<string, Entry> = {
     "fr": "Aller au titre suivant",
     "de": "Zur nächsten Überschrift springen",
     },
-  "cmd.jumpNextHeadingPreview": {
-    "zh": "跳到下一个标题（阅读模式）",
-    "zh-TW": "跳到下一個標題（閱讀模式）",
-    "ja": "次の見出しへ移動（閲読モード）",
-    "ko": "다음 제목으로 이동(읽기 모드)",
-    "en": "Jump to next heading (reading mode)",
-    "fr": "Aller au titre suivant (mode lecture)",
-    "de": "Zur nächsten Überschrift springen (Lesemodus)",
-    },
   "cmd.exportVerticalHtml": {
     "zh": "导出为直排 HTML（从右往左）",
     "zh-TW": "導出為直排 HTML（從右往左）",

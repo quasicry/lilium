@@ -473,77 +473,59 @@ export default class VerticalWriterPlugin extends Plugin {
     // 編輯態：游標跳到上一個／下一個標題（CM dispatch 自帶直排視覺座標滾動）；
     // 閱讀態：虛擬化器 reveal 強制插回目標段再滾動；非直排時行為退化為普通跳轉，
     // 不額外設閘（同一命令橫排下語義不變、仍然正確）。
+    // 共享命令（閱讀/編輯兩態一條）：checkCallback 判當前 leaf——編輯態走 CM
+    // 游標跳轉；閱讀態走虛擬化器 reveal。id 沿舊名（已綁快捷鍵不失）。
     this.addCommand({
       id: "jump-prev-heading",
       name: Tc("cmd.jumpPrevHeading"),
-      editorCallback: (editor) => {
-        try {
-          // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
-          const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
-          if (!headings.length) return;
-          const curLine = editor.getCursor().line;
-          const target = neighborHeading(headings, curLine, -1);
-          if (!target) return;
-          editor.setCursor({ line: target.line, ch: 0 });
-          editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
-        } catch (e) {
-          console.error("[lilium] jump-prev-heading:", e);
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        if (checking) return !!view?.file;
+        if (!view?.file) return;
+        if (this.visiblePreviewEl(view)) {
+          this.jumpPreviewHeading(-1, view);
+        } else {
+          const editor = view.editor;
+          try {
+            // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
+            const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
+            if (!headings.length) return;
+            const curLine = editor.getCursor().line;
+            const target = neighborHeading(headings, curLine, -1);
+            if (!target) return;
+            editor.setCursor({ line: target.line, ch: 0 });
+            editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
+          } catch (e) {
+            console.error("[lilium] jump-prev-heading:", e);
+          }
         }
       },
     });
+    // 共享命令（閱讀/編輯兩態一條）——分流同 jump-prev-heading。
     this.addCommand({
       id: "jump-next-heading",
       name: Tc("cmd.jumpNextHeading"),
-      editorCallback: (editor) => {
-        try {
-          // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
-          const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
-          if (!headings.length) return;
-          const curLine = editor.getCursor().line;
-          const target = neighborHeading(headings, curLine, 1);
-          if (!target) return;
-          editor.setCursor({ line: target.line, ch: 0 });
-          editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
-        } catch (e) {
-          console.error("[lilium] jump-next-heading:", e);
-        }
-      },
-    });
-    // 閱讀態：跳到下一個標題（preview 段落級）——走虛擬化器 reveal 定位
-    this.addCommand({
-      id: "jump-next-heading-preview",
-      name: Tc("cmd.jumpNextHeadingPreview"),
       checkCallback: (checking) => {
-        const mdv = activeWindow?.activeDocument?.body
-          ?.querySelector(".workspace-leaf.mod-active .markdown-preview-view") as HTMLElement | null;
-        if (checking) return !!mdv;
-        if (!mdv) return;
-        const headings = Array.from(
-          mdv.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"),
-        );
-        if (!headings.length) return;
-        // 當前最接近視口前緣（直排塊軸＝x）的標題之後的第一個。
-        // v0.3.209（提案 §4.2）：rl 下列從右往左推進——標題按 rect.left 降序
-        // （第一列在最右），前緣判定改「x >= pvRect.right - 1」。統一用 dirSign
-        // 把 x 轉成「從前緣起算的正推進量」（rl：dx = pvRect.right - rect.left；
-        // lr：dx = rect.left - pvRect.left）——排序升序＋前緣判定單一公式對 lr/rl
-        // 同構，lr 恆現值（數學等價→零回歸）。
-        const pvRect = mdv.getBoundingClientRect();
-        const sign = verticalDirSign((typeof activeDocument !== "undefined" ? activeDocument : document)?.body ?? null, mdv);
-        const frontEdge = sign === -1 ? pvRect.right : pvRect.left;
-        const front = headings
-          .map((h) => ({ h, dx: sign === -1 ? frontEdge - h.getBoundingClientRect().left : h.getBoundingClientRect().left - frontEdge }))
-          .sort((a, b) => a.dx - b.dx);
-        // 邊界修：視口前緣之前無標題（idx=-1）時 target＝front[0]（原誤取
-        // front[1] 跳過首標題）；idx 已是最後一個標題時直接無操作返回
-        //（原鉗制 min(idx+1, last) 導致重跳最後一個標題）。
-        let idx = -1;
-        for (let i = front.length - 1; i >= 0; i--) {
-          if (front[i].dx <= 1) { idx = i; break; }
+        const view = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        if (checking) return !!view?.file;
+        if (!view?.file) return;
+        if (this.visiblePreviewEl(view)) {
+          this.jumpPreviewHeading(1, view);
+        } else {
+          const editor = view.editor;
+          try {
+            // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
+            const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
+            if (!headings.length) return;
+            const curLine = editor.getCursor().line;
+            const target = neighborHeading(headings, curLine, 1);
+            if (!target) return;
+            editor.setCursor({ line: target.line, ch: 0 });
+            editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
+          } catch (e) {
+            console.error("[lilium] jump-next-heading:", e);
+          }
         }
-        if (idx === front.length - 1) return;
-        const target = (idx < 0 ? front[0] : front[idx + 1]).h;
-        this.revealPreviewHeading(mdv, target);
       },
     });
     // v0.3.203 直排導出鏈：當前文檔導出為直排獨立 HTML（writing-mode 可移植，
@@ -673,6 +655,55 @@ export default class VerticalWriterPlugin extends Plugin {
   }
 
   /** v0.3.202 閱讀態直排跳轉定位：經虛擬化器 reveal 強制插回＋scrollIntoView */
+  /** 閱讀態判定（沿 L1095 isPreview 慣例）：getMode() 在部分版本 source 態誤回 preview——
+   *  以實際可見容器寬度為準（leaf 隱藏 .cm-editor 寬 0 不可作依據的反向同理）。 */
+  private visiblePreviewEl(view: import("obsidian").MarkdownView): HTMLElement | null {
+    try {
+      const pv = view.containerEl.querySelector?.(".markdown-preview-view") as HTMLElement | null
+        ?? (view.contentEl as HTMLElement | undefined)?.querySelector?.(".markdown-preview-view") as HTMLElement | null;
+      return pv && pv.getBoundingClientRect().width > 0 ? pv : null;
+    } catch { return null; }
+  }
+
+  /** 共享跳轉（閱讀態核心）：dir=1 下一個 / -1 上一個——dirSign 統一公式 lr/rl 同構。 */
+  private jumpPreviewHeading(dir: -1 | 1, view?: import("obsidian").MarkdownView): void {
+    try {
+      const mdv = (view && this.visiblePreviewEl(view)) || null;
+      if (!mdv) return;
+      let headings = Array.from(mdv.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"));
+      if (!headings.length) {
+        // 虛擬化器已把視口外段落全部卸載（長文檔常态）——sweep 全插回再取，
+        // 取完由既有滾動監聽自然重 sweep，不殘留。
+        const leafEl = mdv.closest(".workspace-leaf") as HTMLElement | null;
+        const virt = leafEl ? this.pvVirts.get(leafEl) : undefined;
+        try { virt && !virt.isStale() && virt.sweep(); } catch { /* 隔離 */ }
+        headings = Array.from(mdv.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"));
+        if (!headings.length) return;
+      }
+      // dirSign 把 x 轉成「從前緣起算的正推進量」（rl：dx = frontEdge - left；
+      // lr：dx = left - frontEdge）——排序升序＋前緣判定單一公式對 lr/rl 同構。
+      const pvRect = mdv.getBoundingClientRect();
+      const sign = verticalDirSign((typeof activeDocument !== "undefined" ? activeDocument : document)?.body ?? null, mdv);
+      const frontEdge = sign === -1 ? pvRect.right : pvRect.left;
+      const front = headings
+        .map((h) => ({ h, dx: sign === -1 ? frontEdge - h.getBoundingClientRect().left : h.getBoundingClientRect().left - frontEdge }))
+        .sort((a, b) => a.dx - b.dx);
+      // 當前＝前緣已越過（dx <= 1）的最後一個標題；無（idx=-1）時視「虛擬當前」在前緣外——
+      // dir=1 取 front[0]、dir=-1 無操作；已到端點時無操作返回。
+      let idx = -1;
+      for (let i = front.length - 1; i >= 0; i--) {
+        if (front[i].dx <= 1) { idx = i; break; }
+      }
+      const target = dir === 1
+        ? (idx === front.length - 1 ? null : (idx < 0 ? front[0] : front[idx + 1]).h)
+        : (idx <= 0 ? null : front[idx - 1].h);
+      if (!target) return;
+      this.revealPreviewHeading(mdv, target);
+    } catch (e) {
+      console.error("[lilium] jumpPreviewHeading:", e);
+    }
+  }
+
   private revealPreviewHeading(mdv: HTMLElement, target: HTMLElement): void {
     try {
       const leafEl = mdv.closest(".workspace-leaf") as HTMLElement | null;
