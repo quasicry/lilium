@@ -151,6 +151,15 @@ export const DICT: Record<string, Entry> = {
   /* 註：字距 / 首行縮排 / 每列字數 / 標點居中 沿用既有 set.letterGap、set.indent、
      set.charsPerColumn、set.centerPunctuation 鍵 —— 側欄與設定頁共用同一份文案，
      避免兩處各寫一份而後漂移。 */
+  "set.nav.writing": {
+    "zh": "书写",
+    "ja": "書字",
+    "ko": "쓰기",
+    "en": "Writing",
+    "fr": "Écriture",
+    "de": "Schreiben",
+    "zh-TW": "書寫",
+    },
   "set.nav.dict": {
     "zh": "辞典",
     "ja": "辞書",

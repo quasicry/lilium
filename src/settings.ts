@@ -149,6 +149,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
   /** 本 tab 可切換的分區清單（頁內膠囊條）。 */
   protected get sections(): { id: LiSectionId; label: string }[] {
     return [
+      { id: "writing", label: this.T("set.nav.writing") },
       { id: "dict", label: this.T("set.nav.dict") },
     ];
   }
@@ -245,6 +246,55 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
     // 此處僅消費/清空可能殘留的 one-shot 請求（保持 request/consume 契約存在）。
     consumeRequestedSettingsSection();
 
+    if (section === "writing") {
+      // v0.3.206「書寫」分區（用戶令）：書向／書寫主題聚攏——
+      // showFlowToggle（直排切換入口顯隱）＋fontStackOverride（字體棧覆蓋）＋
+      // verticalFlow（文檔書向四態下拉）。自 dict 分區遷入，邏輯逐字不變。
+      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
+      // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
+      new Setting(containerEl)
+        .setName(this.T("set.showFlowToggle"))
+        .setDesc(this.T("set.showFlowToggle.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.showFlowToggle !== false).onChange(async (v) => {
+            this.plugin.settings.showFlowToggle = v;
+            await this.plugin.saveSettings();
+            this.plugin.refreshDirectionToggle();
+          });
+        });
+      // v0.3.79（審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
+      // 強制覆蓋正文字體族（與 Custom Font/Style Settings 類插件共存）；
+      // @font-face 注入保留，直排文種 fallback 仍由 applyVerticalLsFix 承接。
+      new Setting(containerEl)
+        .setName(this.T("set.fontStackOverride"))
+        .setDesc(this.T("set.fontStackOverride.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.fontStackOverride !== false).onChange(async (v) => {
+            this.plugin.settings.fontStackOverride = v;
+            await this.plugin.saveSettings();
+            // 即時生效：關閉＝摘 stack 樣式；開啟＝重跑 ensureBundledFonts 重建
+            if (!v) disableFontStackOverride();
+            else void ensureBundledFonts(this.plugin.app, true);
+            this.plugin.refreshVerticalFlow();
+          });
+        });
+      // 文檔書向（v0.3.206 四態：auto 跟隨文字屬性；橫排／左起直排／右起直排強制）
+      new Setting(containerEl)
+        .setName(this.T("set.verticalFlow"))
+        .setDesc(this.T("set.verticalFlow.desc"))
+        .addDropdown((dd) => {
+          dd.addOption("auto", this.T("set.verticalFlow.auto"));
+          dd.addOption("off", this.T("set.verticalFlow.off"));
+          dd.addOption("on", this.T("set.verticalFlow.on"));
+          dd.addOption("onR", this.T("set.verticalFlow.onR"));
+          dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
+            this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
+            await this.plugin.saveSettings();
+            this.plugin.refreshVerticalFlow();
+          });
+        });
+      return;
+    }
     if (section === "dict") {
     // B27：分拆後 lilium 設置頁缺「介面語言」——uiLang 屬主設置
     // （VWSettings，沿 lilith set.lang 同款下拉），dict 分區頂部補渲染。
@@ -297,49 +347,6 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         .addText((tx) => {
           tx.setValue(`${zoomPct}%`).setDisabled(true);
         });
-      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
-      // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
-      new Setting(containerEl)
-        .setName(this.T("set.showFlowToggle"))
-        .setDesc(this.T("set.showFlowToggle.desc"))
-        .addToggle((tg) => {
-          tg.setValue(this.plugin.settings.showFlowToggle !== false).onChange(async (v) => {
-            this.plugin.settings.showFlowToggle = v;
-            await this.plugin.saveSettings();
-            this.plugin.refreshDirectionToggle();
-          });
-        });
-      // v0.3.79（審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
-      // 強制覆蓋正文字體族（與 Custom Font/Style Settings 類插件共存）；
-      // @font-face 注入保留，直排文種 fallback 仍由 applyVerticalLsFix 承接。
-      new Setting(containerEl)
-        .setName(this.T("set.fontStackOverride"))
-        .setDesc(this.T("set.fontStackOverride.desc"))
-        .addToggle((tg) => {
-          tg.setValue(this.plugin.settings.fontStackOverride !== false).onChange(async (v) => {
-            this.plugin.settings.fontStackOverride = v;
-            await this.plugin.saveSettings();
-            // 即時生效：關閉＝摘 stack 樣式；開啟＝重跑 ensureBundledFonts 重建
-            if (!v) disableFontStackOverride();
-            else void ensureBundledFonts(this.plugin.app, true);
-            this.plugin.refreshVerticalFlow();
-          });
-        });
-      // 文檔書向三態（B' 案：文種驅動 auto 直排，錨定五草原文種）
-      new Setting(containerEl)
-        .setName(this.T("set.verticalFlow"))
-        .setDesc(this.T("set.verticalFlow.desc"))
-        .addDropdown((dd) => {
-          dd.addOption("auto", this.T("set.verticalFlow.auto"));
-          dd.addOption("off", this.T("set.verticalFlow.off"));
-          dd.addOption("on", this.T("set.verticalFlow.on"));
-          dd.addOption("onR", this.T("set.verticalFlow.onR"));
-          dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
-            this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
-            await this.plugin.saveSettings();
-            this.plugin.refreshVerticalFlow();
-          });
-        });
     }
     // 本分區已拆為 li-dict 原生 tab。
     if (this.plugin.dict) {
@@ -382,7 +389,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
   }
 
 }
-export type LiSectionId = "dict"; // about 分頁已退役，反饋/贊助上移膠囊條
+export type LiSectionId = "writing" | "dict"; // about 分頁已退役，反饋/贊助上移膠囊條
 
 /**
  * 設定頁原生化 —— 原生 PluginSettingTab（Obsidian 原生頁籤，
