@@ -379,6 +379,14 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.ensureDirectionHeaderButtons();
         this.updateDirectionIndicator();
+        // 空殼 leaf 清理：view.file 無者＝歷次 openFile/分屏累積殘留，
+        // 疊多了拖慢直排切換（CM6 對每 leaf 重排）。layout-change 收口自動 detach。
+        try {
+          for (const l of this.app.workspace.getLeavesOfType("markdown")) {
+            const vw = l.view as unknown as { file?: unknown } | null;
+            if (!vw || !vw.file) l.detach();
+          }
+        } catch { /* 隔離 */ }
         // 直排態 layout-change 重跑疊印校正——sweep 卸載/重掛會丟
         // data 標，週期性重跑補覆蓋（data 標防同元素重入，成本可控）
         try {
