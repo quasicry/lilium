@@ -3530,6 +3530,8 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
   height: max-content;
   height: fit-content;
+  width: max-content;
+  width: fit-content;
 }
 /* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
    widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
@@ -3538,6 +3540,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
   height: max-content !important;
   height: fit-content !important;
+  /* v0.3.192：移動端真機「表格左邊一條縫見字、右側全空白」——寬軸同構
+     修復：移動 WebView 對 vertical 上下文的 fit-content 寬解析失敗
+     （官方 .table-wrapper width: fit-content 在直排下被丟棄＝wrapper
+     塌成窄縫、widget 剩全寬空盒），寬軸同 0.3.191 高軸 fallback 鏈。 */
+  width: max-content !important;
+  width: fit-content !important;
 }
 /* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
 body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
