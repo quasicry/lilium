@@ -375,33 +375,9 @@ export default class VerticalWriterPlugin extends Plugin {
       // 移動端 swipe 手勢阻斷（官方 data-ignore-swipe 開關）：右起直排正文列
       // 自右向左推進——觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢同向
       // 衝突（真機症狀回報）。直排閘＋移動端下掛 workspace.containerEl。
-      // v0.3.216 邊界感知：滾動未到盡頭＝阻斷（保滾動）；已到盡頭＝放行
-      // （手勢喚面板——向左起直排「滑到盡頭自然滑出面板」對齊）。邊界幾何
-      // lr/rl 各算各的（rl scrollLeft 為負推進：起點盡頭 ≈−(scrollWidth−
-      // clientWidth)、終點盡頭 ≈0；lr 起點 ≈0、終點 ≈scrollWidth−clientWidth）。
       try {
         this.register(installSwipeBlocker({
-          enabled: () => {
-            if (!(Platform.isMobile && this.isDocVertical())) return false;
-            // 活躍文檔橫向滾動容器（編輯態 cm-scroller／閱讀態 preview-view）
-            const view = this.app.workspace.getActiveViewOfType(MarkdownView) as unknown as {
-              containerEl?: HTMLElement; contentEl?: HTMLElement;
-            } | null;
-            const root = view?.containerEl ?? null;
-            if (!root) return true; // 無法判定＝保守阻斷（維持 0.3.213 行為）
-            const sc = (root.querySelector(".cm-scroller")
-              ?? root.querySelector(".markdown-preview-view")) as HTMLElement | null;
-            if (!sc) return true;
-            const max = sc.scrollWidth - sc.clientWidth;
-            if (max <= 0) return false; // 不可橫滾＝已在盡頭（放行零誤傷）
-            const sl = sc.scrollLeft;
-            const atStart = Math.abs(sl) < 2;
-            const atEnd = Math.abs(max - Math.abs(sl)) < 2;
-            const rl = (typeof activeDocument !== "undefined" ? activeDocument : document).body?.classList?.contains("li-vert-rl") ?? false;
-            // rl：滑動推進朝 scrollLeft 負向——起點在 0（左滑即出發，未到盡頭＝阻斷）、
-            //     終點在 −max（滑到頭＝放行）；lr：起點 0／終點 +max 對稱。
-            return rl ? !(atEnd) : !(atStart || atEnd);
-          },
+          enabled: () => Platform.isMobile && this.isDocVertical(),
           workspaceContainer: () => (this.app.workspace as unknown as { containerEl?: HTMLElement }).containerEl ?? null,
         }));
       } catch (e) {
