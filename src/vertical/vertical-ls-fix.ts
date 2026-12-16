@@ -250,7 +250,7 @@ function getOfficialFontStack(): string {
  * 健康等寬族＋健康族兜底。同 data-li-font-fix 標（cleanup 統一清）、切橫排
  * 零殘留。冪等：逐元素已有標即跳過。
  */
-const MONO_HOST_SELECTOR = "pre, pre code, code";
+const MONO_HOST_SELECTOR = "pre, pre code, code, .cm-inline-code";
 
 function getOfficialMonoStack(): string {
 	try {

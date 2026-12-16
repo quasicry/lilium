@@ -908,7 +908,8 @@ export default class VerticalWriterPlugin extends Plugin {
       this.schedulePreviewVirtualizer();
       // 切回直排時 pvVirts 已存在（舊 leaf 復用）→ main.ts:776 接線跳過，
       // sweep 只覆蓋掛載段——此處補延遲校正兜底（官方漸進掛載完成後全掃一次）。
-      if (mode === "vertical-lr") {
+      // rl 接入：字體淨化（mono/標題/表格/草地島）方向無關——直排兩態都跑
+      if (mode === "vertical-lr" || mode === "vertical-rl") {
         // （疊字過渡可見期過長）：toggle 後 1370ms 全在等
         // 1500ms setTimeout（zc1 實證 wmAt 220ms/fixAt 1592ms＝書向已直排
         // 而字體修復未掛＝疊字裸奔期）。修：rAF×2（DOM 書向類落定後下一幀）
@@ -960,7 +961,7 @@ export default class VerticalWriterPlugin extends Plugin {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
         if (!leafEl) return;
-        leafEl.dataset.liFlow = mode === "vertical-lr" ? "vert" : "horz";
+        leafEl.dataset.liFlow = mode !== "horizontal-tb" ? "vert" : "horz";
         // 直排下屬性面板改「點擊彈窗」——走官方
         // is-collapsed 路徑（heading 點擊 toggle 官方內建，a02/a03 實錘雙向）。
         // 僅首次摺疊（data 標防重入，用戶手動展開後不強制收回）；切回橫排即還原。
