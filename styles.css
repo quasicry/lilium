@@ -3505,7 +3505,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-height: min(100vh, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
-  max-width: 40vw;
+  /* v0.3.193：移動端真機「格內左縫見字、右側空白＋上下滾動軸」實錘拆解
+     （用戶截圖 DeepSeek 格）：格內 wrapper 寬（塊向＝列厚）在移動 WebView
+     直排下解析塌縮（0.3.30 只修行內 height 軸）→文字剩一條縫、td 佔位
+     不變＝右側空白；overflow-y:auto＋內容超限＝格內滾動軸。寬軸同構
+     fallback（CDP 塌縮模擬重現：限寬→左窄條＋右側 td 空白）。 */
+  width: max-content;
+  width: fit-content;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content {
