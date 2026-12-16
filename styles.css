@@ -3568,16 +3568,35 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   min-width: 2em;
   overflow: auto;
 }
-/* 編輯焦點時 overlay 擴展為舒適編輯區（水平多行輸入），覆蓋相鄰格不撐表格 */
+/* 編輯焦點時 overlay 展開為固定舒適編輯框（水平多行輸入），覆蓋相鄰格
+   不撐表格。v0.3.199：inset:0＋min-* 在窄格＝框仍被格框夾小（春眠長文本
+   實錘 content 291 高在 110 容器＝右側/下方裁切＋框頂留白）；改 inset:auto
+   錨定格頂角＋固定 24em×12em，框內自身滾動。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
-  min-width: 16em;
-  max-width: 24em;
-  min-height: 6em;
+  inset: auto !important;
+  top: 0;
+  left: 0;
+  width: 24em !important;
+  max-width: 24em !important;
+  min-width: 24em !important;
+  height: 12em !important;
+  min-height: 12em !important;
   z-index: 10;
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
   box-shadow: var(--shadow-s);
   padding: 4px 8px;
+  overflow: auto;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  max-height: none !important;
+  overflow: visible !important;
+}
+/* 框頂留白修：cm-content 預設 padding-top（line 起始偏移）在框內放大留白 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   max-height: 6em;
