@@ -3593,16 +3593,31 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-height: none !important;
   overflow: visible !important;
 }
-/* v0.3.200：右側裁切真根因＝wrapper overflow-x hidden（9294 實錘：框 384
-   寬被 32 寬 wrapper 的 hidden 裁掉右側）——focused 時 wrapper 釋放裁切；
-   框自身 overflow 四向 auto＝上下左右滾動軸。 */
+/* v0.3.201：框內右側裁字終案——cm-content 行寬可超 content 盒（CM 水平
+   測量寬 vs 盒寬差），行末字被盒緣切半。修＝content 白空間改 pre（長行
+   不折、出水平滾動軸永不裁字）＋content/scroller overflow-x auto。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper:has(.cm-editor.cm-focused) {
   overflow: visible !important;
+}
+/* v0.3.201：右裁真凶＝widget 本體 overflow auto hidden＋contain:paint（寬
+   257＝表格列厚，框 384 超出被 paint 裁）——focused 時同樣釋放 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget:has(.table-cell-wrapper .cm-editor.cm-focused) {
+  overflow: visible !important;
+  contain: none !important;
 }
 /* 框頂留白真根因＝cm-scroller 官方 padding-top 48px（9294 實錘）——歸零 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  white-space: pre !important;
+  overflow-x: auto !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   max-height: 6em;
