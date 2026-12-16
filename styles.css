@@ -3522,8 +3522,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-editor {
   height: auto !important;
 }
-/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高） */
+/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高）
+   v0.3.191：移動端真機回報依然遮蔽——移動端 WebView 對 vertical
+   writing-mode 上下文的 fit-content 支援不完整（宣告被丟棄＝0.3.190
+   修復失效空白回潮），加 max-content fallback 墊底（舊引擎支援更早、
+   庫內 .cm-scroller 同慣例），fit-content 後置蓋板供新引擎取精確值。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
+  height: max-content;
   height: fit-content;
 }
 /* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
@@ -3531,6 +3536,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
    實測「編輯表格內文本被空白遮住」根因）；fit-content 收縮至內容實體長
    （CDP 實證 688.78→251＝207+padding32）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
+  height: max-content !important;
   height: fit-content !important;
 }
 /* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
