@@ -488,22 +488,34 @@ export const DICT: Record<string, Entry> = {
     "de": "Automatisch (nach Schrift)",
     },
   "set.verticalFlow.off": {
-    "zh": "全部横排",
-    "zh-TW": "全部橫排",
-    "ja": "すべて横書き",
-    "ko": "모두 가로쓰기",
-    "en": "All horizontal",
-    "fr": "Tout horizontal",
-    "de": "Alle horizontal",
+    "zh": "横排",
+    "zh-TW": "橫排",
+    "ja": "横書き",
+    "ko": "가로쓰기",
+    "en": "Horizontal",
+    "fr": "Horizontal",
+    "de": "Horizontal",
     },
   "set.verticalFlow.on": {
-    "zh": "全部左起直排",
-    "zh-TW": "全部左起直排",
-    "ja": "すべて左から右の縦書き",
-    "ko": "모두 왼쪽에서 오른쪽 세로쓰기",
-    "en": "All vertical (left-to-right)",
-    "fr": "Tout vertical (de gauche à droite)",
-    "de": "Alle vertikal (links nach rechts)",
+    "zh": "左起直排",
+    "zh-TW": "左起直排",
+    "ja": "左から右の縦書き",
+    "ko": "왼쪽에서 오른쪽 세로쓰기",
+    "en": "Vertical (left-to-right)",
+    "fr": "Vertical (de gauche à droite)",
+    "de": "Vertikal (links nach rechts)",
+    },
+  /* v0.3.206：右起直排預留態——flowFor 會解析為 vertical-rl（書寫方向 rl），
+     但直排 rl 渲染深水區（表格/callout/語義對照皆只驗證過 lr）尚未動工，
+     選此項目前等效於選「左起直排」的視覺占位——正式功能待提案執行。 */
+  "set.verticalFlow.onR": {
+    "zh": "右起直排",
+    "zh-TW": "右起直排",
+    "ja": "右から左の縦書き",
+    "ko": "오른쪽에서 왼쪽 세로쓰기",
+    "en": "Vertical (right-to-left)",
+    "fr": "Vertical (de droite à gauche)",
+    "de": "Vertikal (rechts nach links)",
     },
   /* 直排字體健全性審計提醒文案 */
   /* 直排字體自動防護——剔除通知＋開關文案 */

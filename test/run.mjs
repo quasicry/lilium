@@ -1911,9 +1911,9 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     for (const s of ["mongolian", "manchu", "olduyghur", "xibe", "phagspa"]) {
       assert.ok(sf.includes(`"${s}"`), `錨定文種: ${s}`);
     }
-    assert.ok(sf.includes('"auto" | "off" | "on"'), "三態設置型別");
-    assert.ok(sf.includes('flow === "on"') && sf.includes('flow === "off"'), "on/off 分支");
-    assert.ok(!sf.includes("vertical-rl"), "rl 明確排除");
+    assert.ok(sf.includes('"auto" | "off" | "on" | "onR"'), "四態設置型別（v0.3.206 onR 預留）");
+    assert.ok(sf.includes('flow === "on"') && sf.includes('flow === "off"') && sf.includes('flow === "onR"'), "on/off/onR 分支");
+    assert.ok(sf.includes('"vertical-rl"') && sf.includes('flow === "onR"') ? sf.includes('return "vertical-rl"') : false, "onR 解析 vertical-rl（rl 預留態）");
   });
   test("apply-editor-mode：lilith class 契約＋容器寫入＋teardown", () => {
     assert.ok(aem.includes('li-editor-vertical-active') && aem.includes('li-vert-lr'), "body class 契約");
@@ -1953,7 +1953,7 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
   });
   test("i18n：set.verticalFlow* 七語齊備", () => {
     const i18n = fs.readFileSync(path.join(ROOT, "src", "i18n.ts"), "utf8");
-    for (const key of ["set.verticalFlow", "set.verticalFlow.desc", "set.verticalFlow.auto", "set.verticalFlow.off", "set.verticalFlow.on"]) {
+    for (const key of ["set.verticalFlow", "set.verticalFlow.desc", "set.verticalFlow.auto", "set.verticalFlow.off", "set.verticalFlow.on", "set.verticalFlow.onR"]) {
       const m = i18n.match(new RegExp(`"${key}":\\s*\\{([\\s\\S]*?)\\n    \\}`));
       assert.ok(m, `鍵存在: ${key}`);
       for (const lang of ["zh", "zh-TW", "ja", "ko", "en", "fr", "de"]) {

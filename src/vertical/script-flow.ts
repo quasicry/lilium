@@ -13,8 +13,8 @@
  * 設置三態（verticalFlow）：auto＝跟隨本表；off＝強制全橫排；on＝強制全 vertical-lr。
  */
 
-export type VerticalFlowSetting = "auto" | "off" | "on";
-export type FlowMode = "vertical-lr" | "horizontal-tb";
+export type VerticalFlowSetting = "auto" | "off" | "on" | "onR";
+export type FlowMode = "vertical-lr" | "vertical-rl" | "horizontal-tb";
 
 /** 五草原文種 id（languages.ts SCRIPTS 權威表的鍵；語義與該表 writingMode: vertical-lr 一致） */
 const GRASSLAND_SCRIPTS: ReadonlySet<string> = new Set([
@@ -38,6 +38,10 @@ export function isGrasslandScript(scriptId: string): boolean {
 export function flowFor(scriptId: string, flow: VerticalFlowSetting): FlowMode {
   if (flow === "off") return "horizontal-tb";
   if (flow === "on") return "vertical-lr";
+  // onR＝右起直排預留：解析為 vertical-rl。rl 渲染深水區未動工，
+  // applyEditorFlow 現階段把非 lr 的直一律當 lr 處理（見 apply-editor-mode.ts）——
+  // 接入 rl 時在此分流出即可，設置層已備妥。
+  if (flow === "onR") return "vertical-rl";
   // auto：跟隨文種本質屬性
   return isGrasslandScript(scriptId) ? "vertical-lr" : "horizontal-tb";
 }

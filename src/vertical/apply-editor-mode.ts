@@ -21,7 +21,9 @@ export function applyEditorFlow(mode: FlowMode): void {
   try {
     const body = (typeof activeDocument !== "undefined" ? activeDocument : document).body;
     if (!body || typeof body.classList !== "object" || !body.classList) return;
-    const vertical = mode === "vertical-lr";
+    // rl 預留：onR 解析出 vertical-rl 也走直排閘（class 名 li-vert-lr 係既有
+    // CSS 消費契約，rl 專屬分支動工前 lr/rl 共用此閘；rl 接入時在此分流）
+    const vertical = mode !== "horizontal-tb";
     body.classList.toggle("li-editor-vertical-active", vertical);
     // li-editor-horizontal-active：vertical-anchor 第 3 層的橫排優先閘（寫入端契約）
     body.classList.toggle("li-editor-horizontal-active", !vertical);

@@ -48,7 +48,7 @@ export interface VWSettings {
   /** 捏合縮放字級倍率（0.5–3；縮的是字級非畫面——提取自 lilith editor-pinch-zoom） */
   editorZoom: number;
   /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
-  verticalFlow: "auto" | "off" | "on";
+  verticalFlow: "auto" | "off" | "on" | "onR";
   /** 盤古之白：中西混排自動間距（CM6 Decoration＋閱讀態 DOM；提取自 lilith pangu 模組，預設開） */
   pangu: boolean;
   showFlowToggle: boolean;
@@ -340,6 +340,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           dd.addOption("auto", this.T("set.verticalFlow.auto"));
           dd.addOption("off", this.T("set.verticalFlow.off"));
           dd.addOption("on", this.T("set.verticalFlow.on"));
+          dd.addOption("onR", this.T("set.verticalFlow.onR"));
           dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
             this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
             await this.plugin.saveSettings();
