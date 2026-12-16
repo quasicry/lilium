@@ -1958,8 +1958,15 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
       // v0.3.154：藏文域原生真空格（U+0020）輸出 <sp> 顯式 token——裸空格
       // 入向被 G-T1「恰 1 空格→tsheg」誤轉（shad 後排版空格往返實錘：
       // ། + 空格 + ག → 回向 ། + tsheg）。與內層 tibetanToWylie 0x20 分支
-      // 同語義（內層分支被 Ext buf 切段截斷、空格恒走此透傳路徑）。
-      out += c === 0x20 ? NATIVE_SPACE : ch;
+      // v0.3.188：彎引號（2018/2019）出向改 \\u{...} 顯式標註——透傳後
+      // 入向 normalizeWylieApostrophe 把 2018/2019 正規化為 a-chung 鍵 '
+      // ＝script-texts-gate khuddakapatha:36 語料（‘‘…’’?་）二循環不收斂
+      // 實錘；顯式標註走 parseEscCp 原樣還原（10 行語料模擬全收斂）。
+      // 半形問號（3F）**不**標註（保留透傳）：它是 EWTS halanta 0F84 的
+      // 出向鍵，二輪出向的字面 '?' 透傳才能維持 corpus13 八書
+      // back2Passthrough 豁免路徑（3F 標註實證 nonSem 19→20 惡化）。
+      // EWTS 鍵入路徑（wylieExtToTibetan 直解）不變，零影響。
+      out += c === 0x20 ? NATIVE_SPACE : (c === 0x2018 || c === 0x2019 ? "\\u{" + c.toString(16) + "}" : ch);
     }
   }
   flush();
