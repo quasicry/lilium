@@ -42,6 +42,12 @@ export interface PreviewVirtualizer {
 	detached(): number;
 	/** 實例是否失效（安裝時的 preview/sizer 已脫離 DOM） */
 	isStale(): boolean;
+	/**
+	 * 直排跳轉定位（v0.3.202）：確保目標段在樹上並滾動到視覺視口。
+	 * 目標段被卸載時先按快照強制插回，再 scrollIntoView（直排 writing-mode
+	 * 下走視覺座標）。目標不在快照（官方漸進尚未掛載）→ false。
+	 */
+	reveal(target: HTMLElement): boolean;
 }
 
 /**
@@ -183,5 +189,24 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		detached: () => ph.size,
 		/** 實例是否失效：安裝時捕獲的 preview/sizer 已脫離 DOM（leaf 復用重開檔場景） */
 		isStale: () => !pv.isConnected || !sz.isConnected || pv.getBoundingClientRect().width <= 0,
+		/** v0.3.202 直排跳轉定位：目標段強制插回＋滾動到視覺視口 */
+		reveal: (target: HTMLElement): boolean => {
+			if (disposed || !pv.isConnected || !sz.isConnected) return false;
+			// 不在樹上＝可能被卸載（有佔位記錄）或官方尚未掛載（無記錄）
+			if (target.parentNode !== sz) {
+				const entry = ph.get(target);
+				if (!entry || entry.ph.parentNode !== sz) return false; // 未掛載，無法定位
+				entry.ph.parentNode.insertBefore(target, entry.ph);
+				entry.ph.remove();
+				ph.delete(target);
+				try { applyVerticalLsFix(target); } catch { /* 隔離 */ }
+			}
+			try {
+				target.scrollIntoView({ block: "nearest", inline: "start" });
+				return true;
+			} catch {
+				return false;
+			}
+		},
 	};
 }

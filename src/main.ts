@@ -57,6 +57,7 @@ import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
+import { extractHeadings, neighborHeading } from "./vertical/vertical-navigate";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 
@@ -445,6 +446,82 @@ export default class VerticalWriterPlugin extends Plugin {
     });
     this.mountDirectionToggle();
 
+    // v0.3.202 直排跳轉／定位（DECISIONS 決策 8/10：標題錨點語彙）——
+    // 編輯態：游標跳到上一個／下一個標題（CM dispatch 自帶直排視覺座標滾動）；
+    // 閱讀態：虛擬化器 reveal 強制插回目標段再滾動；非直排時行為退化為普通跳轉，
+    // 不額外設閘（同一命令橫排下語義不變、仍然正確）。
+    this.addCommand({
+      id: "jump-prev-heading",
+      name: Tc("cmd.jumpPrevHeading"),
+      editorCallback: (editor) => {
+        try {
+          const text = editor.getValue();
+          const lines = text.split("\n");
+          const headings = lines
+            .map((l, i) => ({ i, m: /^(#{1,6})\s/.exec(l) }))
+            .filter((e): e is { i: number; m: RegExpExecArray } => !!e.m)
+            .map((e) => ({ line: e.i, text: lines[e.i].replace(/^#+\s*/, ""), level: e.m[1].length }));
+          if (!headings.length) return;
+          const curLine = editor.getCursor().line;
+          const target = neighborHeading(headings, curLine, -1);
+          if (!target) return;
+          editor.setCursor({ line: target.line, ch: 0 });
+          editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
+        } catch (e) {
+          console.error("[lilium] jump-prev-heading:", e);
+        }
+      },
+    });
+    this.addCommand({
+      id: "jump-next-heading",
+      name: Tc("cmd.jumpNextHeading"),
+      editorCallback: (editor) => {
+        try {
+          const text = editor.getValue();
+          const lines = text.split("\n");
+          const headings = lines
+            .map((l, i) => ({ i, m: /^(#{1,6})\s/.exec(l) }))
+            .filter((e): e is { i: number; m: RegExpExecArray } => !!e.m)
+            .map((e) => ({ line: e.i, text: lines[e.i].replace(/^#+\s*/, ""), level: e.m[1].length }));
+          if (!headings.length) return;
+          const curLine = editor.getCursor().line;
+          const target = neighborHeading(headings, curLine, 1);
+          if (!target) return;
+          editor.setCursor({ line: target.line, ch: 0 });
+          editor.scrollIntoView({ from: { line: target.line, ch: 0 }, to: { line: target.line, ch: 0 } }, true);
+        } catch (e) {
+          console.error("[lilium] jump-next-heading:", e);
+        }
+      },
+    });
+    // 閱讀態：跳到下一個標題（preview 段落級）——走虛擬化器 reveal 定位
+    this.addCommand({
+      id: "jump-next-heading-preview",
+      name: Tc("cmd.jumpNextHeadingPreview"),
+      checkCallback: (checking) => {
+        const mdv = activeWindow?.activeDocument?.body
+          ?.querySelector(".workspace-leaf.mod-active .markdown-preview-view") as HTMLElement | null;
+        if (checking) return !!mdv;
+        if (!mdv) return;
+        const headings = Array.from(
+          mdv.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"),
+        );
+        if (!headings.length) return;
+        // 當前最接近視口前緣（直排塊軸＝x）的標題之後的第一個
+        const pvRect = mdv.getBoundingClientRect();
+        const front = headings
+          .map((h) => ({ h, x: h.getBoundingClientRect().left }))
+          .sort((a, b) => a.x - b.x);
+        let idx = -1;
+        for (let i = front.length - 1; i >= 0; i--) {
+          if (front[i].x <= pvRect.left + 1) { idx = i; break; }
+        }
+        if (idx < 0) idx = 0;
+        const target = front[Math.min(idx + 1, front.length - 1)].h;
+        this.revealPreviewHeading(mdv, target);
+      },
+    });
+
     // 辭典模組（隔離初始化：失敗不拖垮載入——階段化降級原則）
     try {
       // 蘭札體品牌 icon 註冊——ribbon/面板統一走此 id。
@@ -537,6 +614,24 @@ export default class VerticalWriterPlugin extends Plugin {
       return;
     }
     liNotice(t(this.uiLang(), "LI_PLUS_DICT_NOT_READY"), 6000);
+  }
+
+  /** v0.3.202 閱讀態直排跳轉定位：經虛擬化器 reveal 強制插回＋scrollIntoView */
+  private revealPreviewHeading(mdv: HTMLElement, target: HTMLElement): void {
+    try {
+      const leafEl = mdv.closest(".workspace-leaf") as HTMLElement | null;
+      const virt = leafEl ? this.pvVirts.get(leafEl) : undefined;
+      if (virt && !virt.isStale()) {
+        if (!virt.reveal(target)) {
+          // 未掛載（快照無記錄）——退回普通 scrollIntoView（目標不在樹上時無效，靜默）
+          target.scrollIntoView({ block: "nearest", inline: "start" });
+        }
+      } else {
+        target.scrollIntoView({ block: "nearest", inline: "start" });
+      }
+    } catch (e) {
+      console.error("[lilium] revealPreviewHeading:", e);
+    }
   }
 
   /** 當前文檔是否直排（vertical-select 擴充閉包消費） */

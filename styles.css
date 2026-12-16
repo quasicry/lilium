@@ -3542,6 +3542,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget th {
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans CJK TC", "Noto Serif Tibetan", "Noto Sans Mongolian", sans-serif;
 }
+/* v0.3.202：callout 容器 font-family 淨化擴展——0.3.197 只淨化 td/th，
+   callout（官方 .callout 灰/彩底框）直排下同病（CDP 9298 實錘四容器
+   computed 棧頭 "??"＋疊印黑塊，截圖 callout-vert-202b.png；與表格疊字
+   同根＝官方 app.css 壞名 font 規則）。淨化規則擴到 callout 全容器鏈
+   （title＋content＋內部行內），stylesheet 不被 rebuild 清。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .callout,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .callout * {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans CJK TC", "Noto Serif Tibetan", "Noto Sans Mongolian", sans-serif;
+}
 v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr 下
    字距全 0（CDP 實錘 text rect h=0＝整列字疊印同一 y＝「疊字疊印」、
    cm-content 行內塌 24px＝格內空白）；強制橫排後 text rect 1440×19
