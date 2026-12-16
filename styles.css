@@ -3547,14 +3547,37 @@ v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr
    cm-content 行內塌 24px＝格內空白）；強制橫排後 text rect 1440×19
    行進恢復。格內編輯採橫排（單行水平輸入＋格內滾動），非編輯格顯示
    由 wrapper 直排層（3505 區）不受影響。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper {
+  position: relative !important;
+}
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-scroller,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
-  /* v0.3.194 寬鏈修復保留（0.3.196 輪誤刪致 nested 寬 0＝疊印回潮實錘）： */
-  width: 100%;
+}
+/* v0.3.198：nested CM 絕對定位覆蓋格內——width:100% 在 vertical-lr wrapper
+   內的 horizontal 子元素解析為 0（9289 實錘 nested w=0＝格內空白沒編輯空間）
+   ；%寬上下文斷裂。absolute inset:0 貼合格框（9286 實驗實錘 nested 32×120
+   貼合、字距行進正常），不佔 layout 流＝td 直排佔位不被打爆。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
   min-width: 2em;
+  overflow: auto;
+}
+/* 編輯焦點時 overlay 擴展為舒適編輯區（水平多行輸入），覆蓋相鄰格不撐表格 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
+  min-width: 16em;
+  max-width: 24em;
+  min-height: 6em;
+  z-index: 10;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  padding: 4px 8px;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   max-height: 6em;
