@@ -973,6 +973,11 @@ export default class VerticalWriterPlugin extends Plugin {
           }
         }
       });
+      // v0.3.206（既定裁定）：書向刷新後同步一鍵切換按鈕態——設置頁改
+      // verticalFlow 只走本入口（不觸 active-leaf-change/layout-change），
+      // 狀態列＋header 鈕停留舊態；toggleVerticalFlow 路徑原本就補調，
+      // 此處統一收口（冪等，重複調無副作用）。
+      this.updateDirectionIndicator();
     } catch (e) {
       console.warn("[lilium] refreshVerticalFlow failed:", e);
     }
