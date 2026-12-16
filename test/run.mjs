@@ -2671,6 +2671,13 @@ test("vertical 模組閘：6 模組 12 斷言（spawnSync 門禁）", async () =
   assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
 });
 
+// ── swipe 邊界感知幾何閘（v0.3.216：滑到盡頭放行手勢）──
+test("swipe 邊界閘：lr/rl 盡頭判定 10 斷言（spawnSync 門禁）", async () => {
+  const { spawnSync: ss } = await import("node:child_process");
+  const g = ss(process.execPath, [path.join(path.dirname(import.meta.filename), "swipe-edge-gate.mjs")], { encoding: "utf8" });
+  assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
+});
+
 // ── 終局紅綠：檔尾區（彙總列印後註冊的測試與 spawnSync 門禁）失敗也須 exit 1 ──
 if (failures.length) {
   for (const f of failures) console.error(`FAIL(tail): ${f.name}\n${f.e.stack ?? f.e.message}`);
