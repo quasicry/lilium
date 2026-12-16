@@ -58,6 +58,7 @@ import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadings, neighborHeading } from "./vertical/vertical-navigate";
+import { runExportVerticalHtml } from "./vertical/export-vertical-html";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 
@@ -519,6 +520,23 @@ export default class VerticalWriterPlugin extends Plugin {
         if (idx < 0) idx = 0;
         const target = front[Math.min(idx + 1, front.length - 1)].h;
         this.revealPreviewHeading(mdv, target);
+      },
+    });
+    // v0.3.203 直排導出鏈：當前文檔導出為直排獨立 HTML（writing-mode 可移植，
+    // 無插件依賴任何瀏覽器可開）。橫排下同樣可用（導出語義與當前書向無關）。
+    this.addCommand({
+      id: "export-vertical-html",
+      name: Tc("cmd.exportVerticalHtml"),
+      checkCallback: (checking) => {
+        const leaf = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const file = leaf?.file;
+        if (checking) return !!file;
+        if (!file) return;
+        this.app.vault.read(file).then((md) =>
+          runExportVerticalHtml(this.app, file.path, md, (out) =>
+            liNotice(`${Tc("cmd.exportDone")}: ${out}`, 6000),
+          ),
+        ).catch((e) => console.error("[lilium] export-vertical-html:", e));
       },
     });
 
