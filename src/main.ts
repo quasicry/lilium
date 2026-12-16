@@ -694,8 +694,15 @@ export default class VerticalWriterPlugin extends Plugin {
     try {
       const cur = this.settings.verticalFlow ?? "auto";
       const verticalNow =
-        cur === "on" || (cur === "auto" && this.isDocVertical());
-      this.settings.verticalFlow = verticalNow ? "off" : "on";
+        cur === "on" || cur === "onR" || (cur === "auto" && this.isDocVertical());
+      // lr/rl 隔離裁定延伸：切回直排恢復記憶書向（設置頁最後選的 on/onR）；
+      // 切直排時同步更新記憶（onR→off→切回＝右起；on→off→切回＝左起）。
+      if (verticalNow) {
+        if (cur === "on" || cur === "onR") this.settings.lastVerticalFlow = cur;
+      } else {
+        this.settings.verticalFlow = this.settings.lastVerticalFlow ?? "on";
+      }
+      if (verticalNow) this.settings.verticalFlow = "off";
       await this.saveSettings();
       // 去污染：切橫排時清掉直排疊印校正殘留（font-family 覆蓋不清＝污染橫排字體）。
       if (verticalNow) {

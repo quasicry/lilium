@@ -49,6 +49,8 @@ export interface VWSettings {
   editorZoom: number;
   /** 文檔書向三態：auto＝跟隨文種（蒙/滿/回鶻/錫伯/八思巴自動 vertical-lr）；off＝全橫排；on＝強制 lr */
   verticalFlow: "auto" | "off" | "on" | "onR";
+  /** 記住的直排書向（on=左起｜onR=右起）——一鍵切換回直排時恢復此態（lr/rl 隔離裁定延伸）。 */
+  lastVerticalFlow: "on" | "onR";
   /** 盤古之白：中西混排自動間距（CM6 Decoration＋閱讀態 DOM；提取自 lilith pangu 模組，預設開） */
   pangu: boolean;
   showFlowToggle: boolean;
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: VWSettings = {
   editorParaHighlight: true,
   editorZoom: 1,
   verticalFlow: "auto",
+  lastVerticalFlow: "on",
   pangu: true,
   showFlowToggle: true,
   fontStackOverride: true,
@@ -287,6 +290,9 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           dd.addOption("onR", this.T("set.verticalFlow.onR"));
           dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
             this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
+            // 記住直排書向（lr/rl 隔離裁定延伸）：設置頁選 on/onR 即記憶，
+            // 一鍵切換回直排時按此恢復；auto/off 不改記憶。
+            if (v === "on" || v === "onR") this.plugin.settings.lastVerticalFlow = v;
             await this.plugin.saveSettings();
             this.plugin.refreshVerticalFlow();
           });
