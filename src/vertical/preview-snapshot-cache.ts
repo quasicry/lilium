@@ -44,7 +44,12 @@ const hashStr = (s: string): string => {
  * 注入目標容器由調用方保證同書向）。
  */
 export function previewCacheKey(path: string, raw: string): string {
-	return `${path}#${hashStr(raw)}`;
+	// 書向維度（lr/rl 隔離裁定）：同一檔案的 lr 快照（x 座標語義）不得被 rl 態
+	// 讀走——書向翻轉推進軸反號，快照座標跨態複用＝佔位符錯位污染。
+	const flow = document.body.classList.contains("li-vert-rl")
+		? "rl"
+		: document.body.classList.contains("li-vert-lr") ? "lr" : "tb";
+	return `${path}@${flow}#${hashStr(raw)}`;
 }
 
 /** 是否有緩存可命中 */

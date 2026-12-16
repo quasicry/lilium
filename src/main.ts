@@ -65,6 +65,8 @@ import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } fro
 export default class VerticalWriterPlugin extends Plugin {
   /** v0.3.77：toggle 重入閘 */
   private flowToggleBusy = false;
+  /** 虛擬化器所屬書向（lr/rl 隔離——書向翻轉即全拆重掛，防座標語義跨態污染） */
+  private pvVirtFlow: string | null = null;
   settings!: VWSettings;
   dict?: DictFeature;
   /** 全域鍵盤閘卸載函式（attachGlobalKbGate 返回，onunload 摘除）。 */
@@ -1039,6 +1041,20 @@ export default class VerticalWriterPlugin extends Plugin {
       try {
         const body = document.body;
         const vertical = body.classList.contains("li-editor-vertical-active");
+        // lr/rl 隔離裁定：書向翻轉（lr↔rl 直切）＝座標語義反號——舊虛擬化器
+        // 快照與佔位鏈按舊書向錨定，跨態複用＝錯位污染。先全拆再由本輪重掛。
+        const flowNow = body.classList.contains("li-vert-rl") ? "rl"
+          : body.classList.contains("li-vert-lr") ? "lr" : "tb";
+        if (this.pvVirtFlow && flowNow !== this.pvVirtFlow) {
+          for (const [, virt] of this.pvVirts) virt.teardown();
+          this.pvVirts.clear();
+          const cleanup = (): void => {
+            try { cleanupVerticalFontFix(); } catch { /* 隔離 */ }
+          };
+          cleanup();
+          window.setTimeout(cleanup, 300);
+        }
+        this.pvVirtFlow = flowNow;
         // 先拆：橫排態全部拆除（官方漸進接管）
         if (!vertical) {
           for (const [, virt] of this.pvVirts) virt.teardown();
