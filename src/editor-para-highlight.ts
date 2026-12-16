@@ -88,11 +88,11 @@ function applyEmbedBlockClasses(view: EditorView): void {
   try {
     const doc = view.state.doc;
     const cursorLine = doc.lineAt(view.state.selection.main.head).number;
-    // v0.3.74（用戶令回裝）：![[嵌入塊]]（.internal-embed.markdown-embed）適配
+    // v0.3.74（既定裁定回裝）：![[嵌入塊]]（.internal-embed.markdown-embed）適配
     // 段落高亮——嵌入是 cm-content 直接子 widget（無 .cm-line 祖先，CSS 後代
     // 規則永不命中），與 cm-embed-block 同病——納入同一 posAtDOM 反查段落
-    // 歸屬邏輯，直接掛 active/dim class（0.3.73 曾實作驗證，暫撤後用戶令回裝）。
-    // v0.3.80（用戶令：表格表頭適配）：**表格 widget posAtDOM 恆返 0**（zg14 實證，
+    // 歸屬邏輯，直接掛 active/dim class（0.3.73 曾實作驗證，暫撤後既定裁定回裝）。
+    // v0.3.80（既定裁定：表格表頭適配）：**表格 widget posAtDOM 恆返 0**（zg14 實證，
     // widget 內容不在 doc 座標系，與嵌入塊不同）——posAtDOM 路徑對表格段落歸屬
     // 全錯。表格本體改「源碼序號對位」：doc 掃描表格語法段（≥2 連續 | 開頭行）
     // 序號 ↔ DOM .cm-table-widget 出現序號一一對位。

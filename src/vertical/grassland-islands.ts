@@ -107,7 +107,7 @@ function splitGrasslandRuns(node: Text): void {
 }
 
 /** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack）
- *  v0.3.70（用戶令）曾將八思巴改 upright——v0.3.146（用戶裁定 A）回退：
+ *  v0.3.70（既定裁定）曾將八思巴改 upright——v0.3.146（用戶裁定 A）回退：
  *  languages.ts phagspa profile 註釋明載「同蒙古文版式，字形側立」＝sideways，
  *  且 Noto Sans PhagsPa 字形按側立書寫設計（Unicode 官方豎排側立方案），
  *  upright 疊加旋轉致字形躺倒方向錯誤。蒙/滿/回鶻/八思巴全 sideways 對齊。 */

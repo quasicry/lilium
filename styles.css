@@ -808,7 +808,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  /* v0.3.69 隔離鐵律（用戶令）：轉寫面板與文檔直排互不污染——面板根明示
+  /* v0.3.69 隔離鐵律（既定裁定）：轉寫面板與文檔直排互不污染——面板根明示
      橫排書向，任何未來直排態泄漏（body 變數/新規則）到此為止不進面板。
      面板內部的文種方向（八思巴 vertical-lr 等）由 setWriting 逐元素
      inline 設定，覆蓋本聲明不受影響。 */
@@ -1607,7 +1607,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
   max-height: 320px;
   overflow-y: auto;
   padding: 8px 10px;
-  /* v0.3.69 隔離鐵律（用戶令）：劃詞彈層與文檔直排互不污染——彈層掛
+  /* v0.3.69 隔離鐵律（既定裁定）：劃詞彈層與文檔直排互不污染——彈層掛
      document.body 不受 leaf 直排繼承，但明示書向鎖死防未來泄漏；
      內部文種方向由各組件 inline 設定不受影響。 */
   writing-mode: horizontal-tb;
@@ -2324,7 +2324,7 @@ body .cm-editor .cm-content {
 body .markdown-preview-view {
   font-size: calc(var(--font-text-size, 16px) * var(--li-zoom));
 }
-/* v0.3.141（用戶報：表格未適配捏合縮放，字級放大時表格被跳過）：
+/* v0.3.141（症狀回報：表格未適配捏合縮放，字級放大時表格被跳過）：
    Obsidian 官方規則 .cm-html-embed td/.markdown-rendered td font-size 取
    var(--table-text-size)，該變數不隨 --li-zoom 連動 → td/th 字級恆定。
    修法＝body 級令 --table-text-size 乘同倍率，官方變數鏈自動命中（編輯 widget
@@ -2383,7 +2383,7 @@ body {
 /* ============================================================
    直排 lr 適配——折疊指示器＋縮進參考線（提取自 lilith styles.css，
    B' 案裁定只取此兩類；rl 分支／li-native-page 分頁形態不取——
-   lilium 不做分頁閱讀（用戶令 2026-12-10）。數值皆 lilith 真機實測定讞，
+   lilium 不做分頁閱讀（既定裁定 2026-12-10）。數值皆 lilith 真機實測定讞，
    原樣保留；lr 命中分支採雙寫等價選擇器（body.li-vert-lr 版）。
    目標結構均為 Obsidian 官方 DOM（.markdown-source-view.mod-cm6 等），命名域零適配。）
    ============================================================ */
@@ -2403,7 +2403,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-lr .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator {
   /* v2.9.63（r58）：撤 v2.8.98 的 absolute left/right:100% 拋出式定位——
-     直排多列佈局下指示器被拋到列外側，與相鄰列視覺重疊（用戶報「跑位的 >」）。
+     直排多列佈局下指示器被拋到列外側，與相鄰列視覺重疊（症狀回報「跑位的 >」）。
      回歸官方流內懸掛：CM6 官方 margin-inline-start 懸掛在直往下沿列軸正確解析，
      指示器緊貼行首字列起始側，不侵入相鄰列。 */
   position: static !important;
@@ -2433,7 +2433,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   /* v2.9.58（r52）：線形改層級橫線——對齊閱讀模式 v2.9.3②：
      官方 top:0;bottom:0 全盒高拉伸在直排下令每行縮進處出一條豎線段、
      連行視覺＝「嵌套線貫穿整列」。改橫線（border-top、height:0、貫穿縮進盒寬）、
-     畫在 dash/圓點中線高度（v0.3.32（用戶令：編輯態列表嵌套線向 lilium 閱讀態看齊）——CDP 實測 lr 直排下行內圓點中線距 indent 盒頂 78px（4.9em，殘差 0.4/4.6px）；2.09em 為 lilith r52 rl 橫排幾何遺留，偏上 45px）。 */
+     畫在 dash/圓點中線高度（v0.3.32（既定裁定：編輯態列表嵌套線向 lilium 閱讀態看齊）——CDP 實測 lr 直排下行內圓點中線距 indent 盒頂 78px（4.9em，殘差 0.4/4.6px）；2.09em 為 lilith r52 rl 橫排幾何遺留，偏上 45px）。 */
   top: 4.9em;
   bottom: auto;
   height: 0;
@@ -2505,7 +2505,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   bottom: auto;
   height: 0;
   left: 0;
-  /* 0.3.174 回退 0.3.173 尾端內縮（right:6px→0，用戶令：嵌套線
+  /* 0.3.174 回退 0.3.173 尾端內縮（right:6px→0，既定裁定：嵌套線
      之間不應該留縫隙——線為連續導軌，任何一端內縮都會在層與層
      的銜接處斷開）。 */
   right: 0;
@@ -2514,18 +2514,18 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   border-top-color: var(--indentation-guide-color);
 }
 
-/* v0.3.167（用戶令：回歸純 CSS）：0.3.165-166 JS 正規化退役（git 歷史
+/* v0.3.167（既定裁定：回歸純 CSS）：0.3.165-166 JS 正規化退役（git 歷史
    可恢復）——JS 實時 rect 補償實錘閃跳/疊印（捲動時 CM 虛擬化重算
    行起、JS 追補可見＝debug260）；恢復 0.3.163 定讞方案（下方規則）：
    深度 2+ translateX(4px)＝三列語料 155/179/203 間距 24/24 均等、
    無疊字、CSS 靜態平移零捲動干預＝零閃跳。 */
 
-/* v0.3.167（用戶令：回歸純 CSS）：恢復 0.3.162/163 定讞規則。
+/* v0.3.167（既定裁定：回歸純 CSS）：恢復 0.3.162/163 定讞規則。
    深度 2+：translateX(4px)＝列距均等化（像素級定讞）。
      CDP debug248 像素實測：CM6 span rect 不可信（DOM rect≠實
      際繪製，0.3.106 教訓直排版重演）——必須以截圖像素掃描定讞。
      懸掛機制使一層正文像素 x155（CM 原生、CSS 不可動），深度
-     2+ 行原生正文 171/195（間距 16/24 不均＝用戶報）；+4px 後
+     2+ 行原生正文 171/195（間距 16/24 不均＝症狀回報）；+4px 後
      179/203——三列 155/179/203 間距 24/24 完全均等、無疊字。
      CSS transform 為靜態平移、不參與捲動/虛擬化佈局＝零閃跳
      （0.3.165-166 JS 實時補償因追補 CM 捲動重算而閃跳/疊印，
@@ -2573,20 +2573,20 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
-  /* v0.3.84（用戶令：編輯模式頁面上下邊距對齊閱讀模式）：上下（物理 y）邊距
+  /* v0.3.84（既定裁定：編輯模式頁面上下邊距對齊閱讀模式）：上下（物理 y）邊距
      掛官方變數（與閱讀態 .markdown-preview-view padding 同源）。
      v0.3.85 修正：v0.3.84 誤掛 --file-margins（雙值簡寫「y x」，展開進單邊
      padding 屬性無效→回落）且桌面官方 computed 另有層疊換算（28.64≠32）。
      改掛單值變數 --file-margins-y：桌面 32px、iPad（.is-mobile 官方重定義）
      8px——與閱讀模式每設備自動一致。 */
-  /* v0.3.88（用戶令：iPad 上編輯態上下邊距依然十分小）：官方 .is-mobile 重定義
+  /* v0.3.88（既定裁定：iPad 上編輯態上下邊距依然十分小）：官方 .is-mobile 重定義
      --file-margins-y: 8px（桌面 32px）——0.3.85 跟隨後 iPad 上=8px 過小；
      0.3.89 max() 下限 32px 修復生效。
-     v0.3.90（用戶令）：兩態兩端統一——上下頁邊距固定 48px（不隨設備/設置）。 */
+     v0.3.90（既定裁定）：兩態兩端統一——上下頁邊距固定 48px（不隨設備/設置）。 */
   padding-top: 48px !important;
   padding-bottom: 48px !important;
 }
-/* v0.3.90（用戶令）：直排閱讀模式上下頁邊距同統一 48px——蓋官方
+/* v0.3.90（既定裁定）：直排閱讀模式上下頁邊距同統一 48px——蓋官方
    .markdown-preview-view { padding: var(--file-margins) }（iPad is-mobile
    8px/桌面 32px→統一 48；僅覆蓋物理上下兩邊，左右留官方）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view {
@@ -2760,7 +2760,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   writing-mode: vertical-lr;
   text-orientation: mixed;
   height: max-content;
-  /* v0.3.87（用戶令：頁面溢出時區塊內上下滾動軸）：zo3 實錘——max-height 100vh
+  /* v0.3.87（既定裁定：頁面溢出時區塊內上下滾動軸）：zo3 實錘——max-height 100vh
      而 pre 起 y106（header+padding 之下）→pre 底 822 超視口底 106px 貼底被裁、
      pre 內 sh=ch 無溢出判據＝區塊內無軸。max-height 扣除視口上緣（viewTop 78
      ＋file-margins 上）＋下緣余量，pre 完整落在視口內；內容超限即觸發 pre 自身
@@ -2877,7 +2877,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   margin-left: 0;
 }
 /* 編輯態：Live Preview 「> 」語法即時轉引用塊——直排下補同源樣式。
-   v0.3.29（用戶令「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組
+   v0.3.29（既定裁定「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組
    ＋lr 鏡像適配，取代 v0.3.24 逐行圓角＋::before 線：
    ①線改背景漸變繪製（r71b）——::before 退役 display:none，線層 100%×2px 貼 padding box
      列首側，相鄰列滿寬相接＝整條連續；background 受 border-radius 裁切，塊首/塊尾端線隨圓角收進灰底；
@@ -2914,7 +2914,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 }
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
 /* ::before 線退役（r71b：背景漸變取代；display:none 連官方豎線語義一併壓掉） */
-/* v0.3.102（用戶令：第一條邊線上二層引用上方有紫色小點）：官方 Live Preview
+/* v0.3.102（既定裁定：第一條邊線上二層引用上方有紫色小點）：官方 Live Preview
    對嵌套引用另掛 .cm-blockquote-border inline-block 裝飾元素（app.css 實證），
    其 ::before 豎線（1px 寬 border-inline-start 2px 紫、top0 bottom0）在直排
    下塌縮為列頂 1×2px 紫點（cd55 實證 x298/x349=元素位置精確吻合）——
@@ -2923,7 +2923,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-blockquote-border:before {
   display: none !important;
 }
-/* v0.3.37（用戶令：編輯態邊線對齊閱讀態）：r75 收短 6px → lilium 閱讀態定讞 9.6px
+/* v0.3.37（既定裁定：編輯態邊線對齊閱讀態）：r75 收短 6px → lilium 閱讀態定讞 9.6px
    （CDP 實錘閱讀態 ::before left/right 9.6px 內縮）——first=左收 9.6、last=右收 9.6。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first::after {
   left: 9.6px;  /* r75 塊首起端對稱內縮（用戶裁定：邊線在灰底內左右對稱） */
@@ -2932,14 +2932,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   left: 0;       /* v0.3.103：塊尾左端不溢出（交界由左鄰右溢蓋） */
   right: 9.6px;  /* r75 塊尾尾端對稱內縮 */
 }
-/* v0.3.105（用戶令：以列盒中心為基準邊線絕對左右對稱）：單列自成塊（first+last
+/* v0.3.105（既定裁定：以列盒中心為基準邊線絕對左右對稱）：單列自成塊（first+last
    同列，如單行引用）時上兩規則衝突——last 的 left:0 蓋掉 first 的 left:9.6
    （cf15 像素定讞：左縮 0.5/右縮 10.3 嚴重偏側）——補複合規則兩端對稱內縮。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first.li-quote-last::after {
   left: 9.6px;
   right: 9.6px;
 }
-/* v0.3.114（用戶令：編輯態一層引用邊線右端加 3px）：right 9.6→6.6（僅一層，
+/* v0.3.114（既定裁定：編輯態一層引用邊線右端加 3px）：right 9.6→6.6（僅一層，
    :not 排除 q2/q3 嵌套列——嵌套尾列右端內縮語義由本 last 規則承擔不動）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3):not(.HyperMD-quote-4):not(.HyperMD-quote-5).li-quote-last::after {
   right: 4.8px;
@@ -2947,7 +2947,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3):not(.HyperMD-quote-4):not(.HyperMD-quote-5).li-quote-first.li-quote-last::after {
   right: 4.8px;
 }
-/* v0.3.118（用戶令：改的是第一條邊線——嵌套塊主線右端對齊嵌套線右縮 19.2）：
+/* v0.3.118（既定裁定：改的是第一條邊線——嵌套塊主線右端對齊嵌套線右縮 19.2）：
    q2/q3 尾列主線 ::after right 9.6→19.2（嵌套線右縮 19.2 不動，兩線等長）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-last::after {
   right: 4.8px;
@@ -3012,7 +3012,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
     transparent;
   background-origin: border-box;
 }
-/* v0.3.111（用戶報：二層引用右面線長了且不對稱）：單列二層塊（first-2+last-2 同列）
+/* v0.3.111（症狀回報：二層引用右面線長了且不對稱）：單列二層塊（first-2+last-2 同列）
    兩規則衝突——first-2（源碼後）勝出＝嵌套線 pos 9.6 起、寬 100%-9.6＝右端貼列緣
    （右面線長 9.6px 不對稱，cf100 實錘 grad x0 215.7 → 右端 257.5=列緣）。
    補複合規則：嵌套線兩端對稱內縮 9.6（pos 9.6 / 寬 100%-19.2，同 overlay 口徑）。 */
@@ -3124,7 +3124,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   background-origin: border-box;
 }
 
-/* v0.3.120（用戶令：三層以上效果修復）：q4/q5 深層階梯補齊——嵌套線規則原只到
+/* v0.3.120（既定裁定：三層以上效果修復）：q4/q5 深層階梯補齊——嵌套線規則原只到
    q3（li-quote-first-3/last-3 Decoration 上限三層）；q4/q5 以原生 HyperMD-quote-4/5
    class 寫規則（不依賴 li-quote-N Decoration）。階梯：+22px（第2階）/ +45px（第3階）
    / +68px（第4階）；padding-block-end 階梯 q4=63px q5=84px；主線尾列 right 18.9
@@ -3243,42 +3243,42 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    塊首列（li-quote-first-2/3，editor-quote-block v0.3.37 掛）左端內縮 9.6px、
    層尾列（li-quote-last）右端內縮 9.6px。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3::after {
-  left: 9.6px;  /* v0.3.109b：q3 同構；v0.3.116（用戶令）：左端還原 9.6 */
+  left: 9.6px;  /* v0.3.109b：q3 同構；v0.3.116（既定裁定）：左端還原 9.6 */
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2::after {
-  /* v0.3.109b：left:0→9.6；v0.3.116（用戶令）：左端還原 9.6。
+  /* v0.3.109b：left:0→9.6；v0.3.116（既定裁定）：左端還原 9.6。
      交界連續由左列負伸（right:-9.6）補，無疊加無縫。 */
   left: 9.6px;
 }
 
-/* v0.3.71（用戶令）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
+/* v0.3.71（既定裁定）：引用塊適配編輯器段落高亮——直排引用塊行背景/邊線是恆亮
    規則（上方 r67/r69/r75 組），段落高亮只變字色時背景條不隨 dim 變暗＝引用塊
    視覺上「沒適配」。補 dim/active 兩態背景：dim＝背景與邊線同降不透明度；
    active＝保持原亮度（恆亮規則即 active 態）。覆蓋所有 quote 組合（含 q2/q3
    嵌套與 first/last 圓角）——統一以 li-para-dim 後代行級 class 觸發。
-   v0.3.99（用戶令：編輯態引用塊樣式對齊閱讀態）：dim 態原 60%/42% 過淡＝
+   v0.3.99（既定裁定：編輯態引用塊樣式對齊閱讀態）：dim 態原 60%/42% 過淡＝
    引用塊幾乎無樣式（zy-edit-quote vision 定讞線與底都看不見）——向閱讀態
    （實灰底＋2px 清晰線，zy2 實證）對齊：底 85%、線 70%，保留 dim 差異化。 */
-/* v0.3.104（用戶令：dim 態引用灰底對齊閱讀態）：dim 底 95% 幾乎全透明＝
+/* v0.3.104（既定裁定：dim 態引用灰底對齊閱讀態）：dim 底 95% 幾乎全透明＝
    非編輯段落二層引用灰底帶消失、「縮進感」喪失（cf21 vision 定讞）——
    改恆亮同款實色底（4% text mix＝閱讀態 0.965 灰），dim 差異化僅保留
    文字變暗與線 70%。 */
 /* v0.3.102：dim 態主線（::after 同降 70%）——q1 主規則基準。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-para-dim::after {
-  opacity: 1;  /* v0.3.106（用戶令：線樣式對齊閱讀態）——撤 dim 線 70% 淡化 */
+  opacity: 1;  /* v0.3.106（既定裁定：線樣式對齊閱讀態）——撤 dim 線 70% 淡化 */
 }
-/* v0.3.99（用戶令：嵌套引用 dim 態線階梯對齊）：q2/q3 續列的 dim 規則缺嵌套
+/* v0.3.99（既定裁定：嵌套引用 dim 態線階梯對齊）：q2/q3 續列的 dim 規則缺嵌套
    階梯線 y（+22/+45px）——dim 蓋掉 r75 恆亮規則後二層線回落 7.68px 與塊首
    29.68px 斷裂（zz8 實證）。補 q2/q3 dim 平行規則（線色同 70%）。 */
-/* v0.3.99（用戶令：嵌套二層圓角對齊閱讀態）：閱讀態子塊獨立圓角（rad 12 全圓、
+/* v0.3.99（既定裁定：嵌套二層圓角對齊閱讀態）：閱讀態子塊獨立圓角（rad 12 全圓、
    zz2 實證 inset 46px）——編輯態 q2 塊尾補右端圓角（q2 塊首 first-2 左端圓角
    已由恆亮規則供；dim 態補同構）。q2 padEnd 21px 階梯保留（列流縮進語義）。 */
-/* v0.3.103（用戶令：嵌套線結束端與開始端對稱）：嵌套區段塊尾列（editor-quote-block
+/* v0.3.103（既定裁定：嵌套線結束端與開始端對稱）：嵌套區段塊尾列（editor-quote-block
    掛 li-quote-last-2/3）畫嵌套線尾端 9.6px 內縮——嵌套線開始端（first-2 9.6 內縮）
    與結束端對稱（r75 語義；0.3.102 的 HyperMD-quote-2.li-quote-last 選擇器永不
    命中＝CM 深度 class 實為 HyperMD-quote-1——computed 實證）。 */
 
-/* v0.3.73（用戶令）：![[嵌入塊]] 直排三修——
+/* v0.3.73（既定裁定）：![[嵌入塊]] 直排三修——
    ①尺寸約束：官方嵌入限高鏈（content max-height 4000px＋overflow auto）是
      橫排軸；直排下無 max-width＝嵌入內容寬 35676px 無限延伸（za2 實證）＝
      邊線超出文字列數。直排鏡像限寬＋水平滾動。
@@ -3292,7 +3292,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      cm-content（za8 實證 content 3493px 無效）——vw 才是真視口約束。 */
   max-width: min(4000px, 90vw);
   max-height: none;
-  /* v0.3.73（用戶令）：直排嵌入塊邊線——橫排官方左豎線的直排鏡像（物理左
+  /* v0.3.73（既定裁定）：直排嵌入塊邊線——橫排官方左豎線的直排鏡像（物理左
      線，同 quote 線語義），否則「邊線」消失。 */
   background:
     linear-gradient(var(--background-modifier-border), var(--background-modifier-border))
@@ -3306,11 +3306,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-height: none;
   max-width: 100%;
   overflow-x: auto;
-  /* v0.3.73（用戶令）：嵌入內容縮進——pv padding-left 24px（橫排語義）在
+  /* v0.3.73（既定裁定）：嵌入內容縮進——pv padding-left 24px（橫排語義）在
      直排下落到塊尾側，內容緊挨邊線；改物理左 padding 給列向縮進。 */
   padding-left: 16px;
 }
-/* v0.3.74（用戶令回裝）：嵌入塊高亮適配著色——embed 本體 class 路徑為主
+/* v0.3.74（既定裁定回裝）：嵌入塊高亮適配著色——embed 本體 class 路徑為主
    （JS applyEmbedBlockClasses 掛；embed 是 cm-content 直接子 widget、無
    .cm-line 祖先），cm-line 後代路徑保留為兼容層。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-dim,
@@ -3329,7 +3329,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .markdown-embed.li-para-active :is(p, h1, h2, h3, h4, h5, h6, li, span, div, blockquote) {
   color: var(--text-normal) !important;
 }
-/* v0.3.73（用戶令）：跳轉箭頭收回塊內——官方 right 錨定在嵌入內容尾（直排
+/* v0.3.73（既定裁定）：跳轉箭頭收回塊內——官方 right 錨定在嵌入內容尾（直排
    內容遠超塊寬＝箭頭在塊外視野外）；錨定塊首可視側。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-link {
   left: 4px;
@@ -3337,7 +3337,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   top: 4px;
 }
 
-/* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 用戶令改直排**。
+/* 代碼塊語言徽章（code-block-flair）：v0.3.24 橫排島方案 → **v0.3.27 既定裁定改直排**。
    直排形態：徽章隨 fence 列直排（vertical-lr 繼承）、拉丁語言名沿列軸排
    （text-orientation sideways＝字母旋轉 90° 沿列讀，非逐字直立）；
    pill 視覺保留（圓角＋底色＋邊框），padding 改沿塊軸（直排後 padding 物理軸隨之旋轉）。 */
@@ -3345,7 +3345,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   writing-mode: vertical-lr !important;
   display: inline-block !important;
   text-orientation: sideways;
-  /* v0.3.31（用戶令）：去掉背景框線——純文字徽章（透明底、無邊框、無圓角內距） */
+  /* v0.3.31（既定裁定）：去掉背景框線——純文字徽章（透明底、無邊框、無圓角內距） */
   padding: 10px 2px;
   background: transparent;
   border: none;
@@ -3382,7 +3382,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 /* v2.9.3② 閱讀模式嵌套參考線：官方 li > ul::before 用 top:0;bottom:0 拉伸＋
    border-inline-end（橫排=豎線）。直排下線只在子列表底端成 1px 短線未貫穿。
    物理屬性鐵律直寫：線盒 left:0;right:0（塊軸＝水平全長貫穿嵌套列）。
-   v0.3.28（用戶令「嵌套線對準上一層序號」）：CDP 實測 lr 直排下圓點中線在
+   v0.3.28（既定裁定「嵌套線對準上一層序號」）：CDP 實測 lr 直排下圓點中線在
    ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）
    偏低 ~22px，改 -0.81em（-13px）伸出盒頂對齊圓點中線。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view.show-indentation-guide li > ul::before,
@@ -3710,11 +3710,11 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .t
   cursor: s-resize;
 }
 
-/* ── v0.3.33：編輯模式待辦方框對齊閱讀模式（用戶令：向 lilium 自己學習）──
+/* ── v0.3.33：編輯模式待辦方框對齊閱讀模式（既定裁定：向 lilium 自己學習）──
    CDP 實測（lr 直排，行首 y110 基準）：閱讀態方框 offset＝(+4px, +10px)（正蓋在
    「- 」圓點位置、與圓點列同水平）；編輯態＝(+6px, +6px)——偏上 4px、偏右 2px。
    修＝編輯態 checkbox 相對位移 (-2px, +4px) 對齊閱讀態方框位置。
-   ── v0.3.161（用戶報「往右偏一點點」重測重定）：CDP 實測 checkbox 相對
+   ── v0.3.161（症狀回報「往右偏一點點」重測重定）：CDP 實測 checkbox 相對
    所在列：閱讀態 li x124→box x128 偏 +4px；編輯態 line x120→box x127
    偏 +7px——比閱讀態多偏右 3px（v0.3.33 基準值隨上游版式漂移）。
    修＝left -1.5px → -4.5px（再扣 3px 對齊閱讀態 +4px 基準）。 */
@@ -3724,7 +3724,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   top: -2px;
 }
 
-/* ── v0.3.34：腳注上標/序號直排間距（用戶令：編輯態腳注與文字、序號與「[」擠疊）──
+/* ── v0.3.34：腳注上標/序號直排間距（既定裁定：編輯態腳注與文字、序號與「[」擠疊）──
    提取 lilith v2.9.2＋v2.9.6 定讞組 lr 收口：
    ① 閱讀態 sup.footnote-ref：官方 vertical-align:super 直排下沿塊軸錯軸偏出列緣＋
       拉離 inline 流擠疊前字（真機 374×800 疊字案）→ baseline 歸位＋沿推進軸上浮 0.3em
@@ -3737,7 +3737,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   position: relative;
   top: -0.3em;
 }
-/* v0.3.97（用戶令：閱讀模式腳注與序號間距挨太近）：閱讀態 sup.footnote-ref
+/* v0.3.97（既定裁定：閱讀模式腳注與序號間距挨太近）：閱讀態 sup.footnote-ref
    沿推進軸（vertical-rl inline 軸＝縱向）雙側 0.3em 間距——與編輯態
    .cm-footref margin-inline 0.25em 同構；CDP 實證閱讀態標記與前後字零間隙
    （zx1/zx-fn-zoom 截圖定讞挨貼）。 */
@@ -3745,7 +3745,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   display: inline-block;
   margin-inline: 0.3em;
 }
-/* v0.3.38（用戶令：序號疊字/腳注與序號緊挨）：CDP 實錘兩組腳注間 0px
+/* v0.3.38（既定裁定：序號疊字/腳注與序號緊挨）：CDP 實錘兩組腳注間 0px
    （[^1] 底=[^2] 頂同 y135）且相鄰正文 span 被擠壓 h0——padding 1.8px 不足。
    修＝首段 margin-block-start 0.5em＋尾段 margin-block-end 0.5em（沿推進軸
    組與外界各留 ~8px，inline 盒 margin 參與直排推進），組間總間距 ~16px。 */
@@ -3758,7 +3758,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   margin-inline: 0.25em;
 }
 
-/* ── v0.3.35：三類塊溢出滾動軸（用戶令：代碼/引用/表格溢出頁面時相應上下或左右有滾動軸）──
+/* ── v0.3.35：三類塊溢出滾動軸（既定裁定：代碼/引用/表格溢出頁面時相應上下或左右有滾動軸）──
    CDP 實錘（閱讀態）：①table 無上限（w1008 撐爆 preview-sizer 1606px、頁 sw1670/cw380）——
    與代碼塊（已有 40vw/100vh 上限）不同構；②直排下 webkit 滾動軸實測 2px 物理不可見
    （前案 li-native-page 同源病）；③blockquote 為正文流保持頁面級滾動（lilith 同），
@@ -3799,14 +3799,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   overflow: auto;
 }
 
-/* ── v0.3.48（用戶令重裁定）：直排下屬性面板改「橫排島」──
+/* ── v0.3.48（既定裁定重裁定）：直排下屬性面板改「橫排島」──
    直排面板直排適配（v0.3.36-0.3.47 全鏈：key 裁字/值欄直排化/列厚/漢字拆包/observer）
    全撤——Chromium 直排 contenteditable 漢字推進為 0 的渲染缺陷（0.3.46 病根）+ WebKit
    （iPad）行為不一致，逐段繞法不可持續且污染橫排面板（0.3.47 已修兩處但代價複雜）。
    裁定：面板容器在直排 leaf 內強制 horizontal-tb＝官方原生橫排樣式原樣呈現（「島」），
    島作為直排文檔中的一塊沿塊軸推進。官方樣式零覆蓋＝零污染。 */
 /* v0.3.52：①連結圖示常顯——官方 flair opacity:0（hover 才現）直排下永不可見
-   （用戶報「沒有自然位於列尾」病根實錘 c11）；vert 島內常顯＋緊跟值尾。
+   （症狀回報「沒有自然位於列尾」病根實錘 c11）；vert 島內常顯＋緊跟值尾。
    ②heading 行直排化：Properties＋Add property 沿直排列（vertical-rl 文字方向），
    預設摺疊屬性（0.3.51 is-collapsed 注入已做，此處樣式收口）。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
@@ -3821,13 +3821,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 }
 
 /* v0.3.53：①Add property 隨面板摺疊——官方 is-collapsed 慣例隱藏 add 按鈕
-   （用戶令「Add property 也應該跟隨筆記屬性面板折疊起來」，d02 實錘摺疊態仍顯示）。
+   （既定裁定「Add property 也應該跟隨筆記屬性面板折疊起來」，d02 實錘摺疊態仍顯示）。
    ②collapse 指示器歸位列首——heading vertical-rl 後 indicator（官方 absolute
    定位慣例）被頂緣裁半（d02 實錘 y96 h10 半露），vert 島內改隨 flow 佈局。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed .metadata-add-button {
   display: none !important;
 }
-/* v0.3.56：指示器須在「Properties」豎排字**上方**（用戶令）——vertical-rl 下
+/* v0.3.56：指示器須在「Properties」豎排字**上方**（既定裁定）——vertical-rl 下
    static 慣例使 indicator 與 title 各佔一行（indicator 行=行首右側，g05 幾何
    x140-171 vs title x121）。改 absolute 疊到 title 列頂端：以 heading 為錨
    （position:relative），inline-start 對齊 title 列、block-start 0＝字頂之上。
@@ -3908,7 +3908,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 }
 
 /* v0.3.52：連結圖示——官方 flair opacity:0（hover 才現，直排下永不可見＝
-   用戶報「沒有自然位於列尾」病根 c11 實錘）＋官方 margin-left:auto 推行尾。
+   症狀回報「沒有自然位於列尾」病根 c11 實錘）＋官方 margin-left:auto 推行尾。
    直排浮層下 flex auto margin 不解析（inline 實驗 c40 亦無效，x600 恆疊值文字），
    改 justify-content:space-between 推值欄行尾（c41 實證 x1041-1059 貼行尾 1067
    且視口內）＋常顯 opacity:1。橫排面板零覆蓋。 */
@@ -3947,7 +3947,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   block-size: auto !important;
 }
 
-/* v0.3.75（用戶令）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
+/* v0.3.75（既定裁定）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
    改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow
    加 .li-flow-fade-out（淡出下滑）、書向切換後移除並掛 .li-flow-fade-in
    （淡入上滑），動畫完成移除 class。
@@ -3994,7 +3994,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   top: 4px;
 }
 
-/* v0.3.80（用戶令）：直排編輯態表格表頭的段落高亮適配——官方 `.markdown-rendered th`
+/* v0.3.80（既定裁定）：直排編輯態表格表頭的段落高亮適配——官方 `.markdown-rendered th`
    有直接 color 規則（特異性高於 embed-block 本體 dim），繼承被斷＝表頭恆亮（zg1 實證：
    dim 態 td 0.42 變暗而 th 恆 rgb(34)）。補 th/thead 後代顯式 color；表頭背景/框線
    透明（直排表頭樣式 0.3.5x 定讞）原樣不動＝表格樣式零破壞。 */
@@ -4056,7 +4056,7 @@ body.li-editor-vertical-active
    text-combine-upright 僅在直排生效，橫排零副作用。 */
 .li-tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
 
-/* v0.3.175：直排編輯模式外鏈/嵌入圖片溢出修復（用戶報：文字疊到
+/* v0.3.175：直排編輯模式外鏈/嵌入圖片溢出修復（症狀回報：文字疊到
    圖片上）。根因＝vertical-lr 下 .image-wrapper（flex、shrink-to-fit）
    與 img 的 width/max-width 百分比基準塌陷（containing block 循環），
    圖以原生寬（如 1000px）渲染、超出 CM 行盒寬（≈700px），CM 只按

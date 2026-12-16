@@ -33,7 +33,7 @@ import { Prec, Annotation } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 
 /**
- * v3.1.9（用戶令「直排編輯模式點擊段落滾動跳位」）：點擊選區註記。
+ * v3.1.9（既定裁定「直排編輯模式點擊段落滾動跳位」）：點擊選區註記。
  * vertical-select 派發的 selection transaction 帶上此註記，讓
  * editor-caret-scroll 的游標跟隨滾動跳過——點擊的位置本來就在使用者眼前的
  * 視口內，再套用打字用的「游標捲回可視區」（margin 24px＋lead 1 列）會把
@@ -305,7 +305,7 @@ export function buildVerticalSelectExtension(isVertical: () => boolean): Extensi
         const target = event.target as HTMLElement | null;
         if (!target || !target.closest || !view.contentDOM.contains(target)) return false;
 
-        // v3.1.9（用戶令「直排編輯模式點擊段落跳到其它位置」）：接管雙擊選詞。
+        // v3.1.9（既定裁定「直排編輯模式點擊段落跳到其它位置」）：接管雙擊選詞。
         // 舊防護「detail > 1 交回內建」失效——CM 內建選詞走 posAtCoords，直排下
         // 幾何假設崩壞，雙擊實測選中視口外 line0 的詞並把捲動歸零（跳回文檔開頭）。
         // 自實現選詞：caret API 定位 → 文字節點內按詞邊界擴展

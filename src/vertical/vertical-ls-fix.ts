@@ -33,7 +33,7 @@ const HEALTHY_FAMILY_CANDIDATES = [
 	// 規則：TC／HK 優先於 SC——繁體環境（iPad 預設
 	// PingFang HK 等）不得被簡體族搶先覆蓋；SC 排後僅作簡體環境兜底。
 	// TC／HK（繁體優先）
-	// v0.3.98（用戶令：匹配更多免費主流港台字體）：補 Noto HK 系＋開源港台字體
+	// v0.3.98（既定裁定：匹配更多免費主流港台字體）：補 Noto HK 系＋開源港台字體
 	// ——行為探測把關（推進比 ≥0.9），未實存的族自然落空不誤傷；仍 TC/HK＞SC。
 	"Noto Sans CJK TC", "Noto Serif CJK TC",
 	"Noto Sans HK", "Noto Serif HK", "Noto Sans CJK HK", "Noto Serif CJK HK",
@@ -309,7 +309,7 @@ function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
 }
 
 /**
- * v0.3.80（用戶令：表格疊字）：表格 cell 疊印修——官方 app.css 對 td/th 有直接
+ * v0.3.80（既定裁定：表格疊字）：表格 cell 疊印修——官方 app.css 對 td/th 有直接
  * font-family 規則（zh1 實證：td/th computed 棧頭「??」, "??"，繼承斷裂＝疊字；
  * 同 0.3.72 標題病）。逐元素掛 inline important 淨化棧（官方棧＋健康族＋內嵌族尾）。
  * 掃描域同標題修：closest('.cm-editor'/'preview sizer')（table widget 是 cm-content
@@ -337,7 +337,7 @@ function applyTableFontFix(root: HTMLElement, fam: string): void {
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
  *
- * v0.3.60 保底層（用戶令）：探測全滅（系統無任何直排健康字體，候選恆 null）
+ * v0.3.60 保底層（既定裁定）：探測全滅（系統無任何直排健康字體，候選恆 null）
  * 時不坐視疊印——退回 **CJK run 拆殼＋比例補償 letter-spacing**（0.3.59 中期
  * 方案復活為保底）：對疊印最重的 CJK run 逐段掛缺量補償。此法對「字形疊畫、
  * 推進正常」型根治無效（p10-p17 實錘）但對「推進塌縮」型（步進 0/半角）有效，
@@ -524,7 +524,7 @@ export function cleanupVerticalFontFix(): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* vmtx 二進位層：內嵌字體啟動解析（機制完整落地，用戶令「整套 vmtx」）  */
+/* vmtx 二進位層：內嵌字體啟動解析（機制完整落地，既定裁定「整套 vmtx」）  */
 /* ------------------------------------------------------------------ */
 
 /** 已解析的內嵌字體 id 集（防重複解析） */
