@@ -2653,6 +2653,17 @@ test("G-T1：藏文空格→tsheg 規則（恰 1 空格映射；≥2 空格/換�
   assert.equal(s.nativeToRoman(s.romanToNative("ma tri\nyis ge")), "ma tri\nyis ge", "多行往返");
 });
 
+// ── 移動端 swipe 手勢阻斷（data-ignore-swipe 官方開關）──
+test("swipe 阻斷：直排閘＋移動端掛 workspace.containerEl，橫排摘除", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src", "mobile-swipe-blocker.ts"), "utf8");
+  assert.ok(src.includes('data-ignore-swipe'), "官方豁免屬性常量");
+  assert.ok(src.includes("MutationObserver"), "workspace 容器重建重申");
+  assert.ok(src.includes('removeAttribute'), "橫排摘除");
+  const main = fs.readFileSync(path.join(ROOT, "src", "main.ts"), "utf8");
+  assert.ok(main.includes("installSwipeBlocker") && main.includes("Platform.isMobile") && main.includes("isDocVertical()"), "main.ts 接線＝移動端＋直排閘");
+  assert.ok(!main.includes("disposeDrawerGuard"), "lilith drawer guard 未誤移植");
+});
+
 // ── 終局紅綠：檔尾區（彙總列印後註冊的測試與 spawnSync 門禁）失敗也須 exit 1 ──
 if (failures.length) {
   for (const f of failures) console.error(`FAIL(tail): ${f.name}\n${f.e.stack ?? f.e.message}`);

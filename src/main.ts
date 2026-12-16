@@ -11,7 +11,7 @@
  * 舊使用者遷移：data.json 的 dict / dictStore / dictLookupCache 命名空間照舊讀寫；
  * vw 命名空間保留不寫不刪（lilium 重新啟用時資料仍在）。
  */
-import { Plugin, addIcon, MarkdownView, setIcon, WorkspaceLeaf } from "obsidian";
+import { Plugin, addIcon, MarkdownView, Platform, setIcon, WorkspaceLeaf } from "obsidian";
 import { LILIUM_ICON_ID, LILIUM_ICON_SVG, LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG, LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG } from "./brand-lilium-icon";
 import { registerNumberIcons } from "./command-number-icons";
 import { liNotice } from "./ui-hig";
@@ -56,6 +56,7 @@ import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
+import { installSwipeBlocker } from "./mobile-swipe-blocker";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
@@ -371,6 +372,17 @@ export default class VerticalWriterPlugin extends Plugin {
         (typeof activeDocument !== "undefined" ? activeDocument : document).documentElement,
       ));
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
+      // 移動端 swipe 手勢阻斷（官方 data-ignore-swipe 開關）：右起直排正文列
+      // 自右向左推進——觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢同向
+      // 衝突（真機症狀回報）。直排閘＋移動端下掛 workspace.containerEl。
+      try {
+        this.register(installSwipeBlocker({
+          enabled: () => Platform.isMobile && this.isDocVertical(),
+          workspaceContainer: () => (this.app.workspace as unknown as { containerEl?: HTMLElement }).containerEl ?? null,
+        }));
+      } catch (e) {
+        console.warn("[lilium] swipe blocker 安裝失敗（已隔離）:", e);
+      }
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
         this.refreshVerticalFlow();
         this.updateDirectionIndicator();
