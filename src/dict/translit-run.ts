@@ -367,7 +367,6 @@ export function transliterateLongText(
         if (cW !== null && cW !== word) {
           out += cW;
           converted++;
-          done = true;
         } else {
           out += word;
           skipped++;

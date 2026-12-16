@@ -125,8 +125,19 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 				el.parentNode!.insertBefore(placeholder, el);
 				el.remove();
 				ph.set(el, { ph: placeholder });
-			} else if (!off && cur && cur.ph.parentNode === sz) {
-				cur.ph.parentNode!.insertBefore(el, cur.ph);
+			} else if (!off && cur) {
+				// 僵屍佔位符防漏：ph 被官方渲染清理脫離 sz 時仍須插回，否則該段
+				// 永久缺段且 reveal() 對其失效（v0.3.205 排查修復）
+				const anchor: ChildNode | null =
+					cur.ph.parentNode === sz ? cur.ph : null;
+				if (cur.ph.parentNode && cur.ph.parentNode !== sz) {
+					cur.ph.remove(); // 僵屍 ph 已不在 sizer——清掉，改插回 sz 尾部
+				}
+				if (anchor) {
+					sz.insertBefore(el, anchor);
+				} else {
+					sz.appendChild(el);
+				}
 				cur.ph.remove();
 				ph.delete(el);
 				// v0.3.57：插回段內 code/pre 疊印校正——重掛元素是新插入（data 標
@@ -180,6 +191,9 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 				if (entry.ph.parentNode) {
 					entry.ph.parentNode.insertBefore(el, entry.ph);
 					entry.ph.remove();
+				} else if (sz.isConnected) {
+					// 僵屍佔位符：ph 隨官方子樹重建已 detach——el 直接插回 sizer 尾部防缺段
+					sz.appendChild(el);
 				}
 			}
 			ph.clear();

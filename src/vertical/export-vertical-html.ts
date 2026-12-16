@@ -15,7 +15,8 @@
  * 內嵌字體屬未來可選增強）。
  */
 import type { App as ObsidianApp } from "obsidian";
-import { MarkdownRenderer, Notice, TFile } from "obsidian";
+import { MarkdownRenderer, Notice, TFile, TFolder } from "obsidian";
+import { liNotice } from "../ui-hig";
 
 type App = ObsidianApp;
 
@@ -41,12 +42,20 @@ pre, code { font-family: ui-monospace, monospace; writing-mode: horizontal-tb; }
 img { max-block-size: 40vh; }
 `;
 
+/** HTML 文本轉義：title 插入 <title> 前先轉義四個關鍵字元，避免檔名含 & < > " 時破壞 HTML 結構 */
+const escapeHtml = (s: string): string =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 const EXPORT_SHELL = (title: string, bodyHtml: string, mode: VerticalExportMode) =>
 `<!DOCTYPE html>
 <html lang="zh-Hant" data-vertical-mode="${mode}">
 <head>
 <meta charset="utf-8">
-<title>${title}</title>
+<title>${escapeHtml(title)}</title>
 <style>${EXPORT_CSS(mode)}</style>
 </head>
 <body>
@@ -82,6 +91,10 @@ export async function exportVerticalHtml(
     const existing = app.vault.getAbstractFileByPath(outPath);
     if (existing instanceof TFile) {
       await app.vault.modify(existing as never, html);
+    } else if (existing) {
+      // 同名路徑存在但不是 TFile（如同名資料夾）：不走 vault.create 撞底層異常，
+      // 提前拋帶明確信息的 Error，由 runExportVerticalHtml 的 Notice 接住呈現給用戶。
+      throw new Error(`export-vertical-html: 目標路徑已被非檔案物件占用，無法導出：${outPath}`);
     } else {
       await app.vault.create(outPath, html);
     }
@@ -104,5 +117,7 @@ export async function runExportVerticalHtml(
     notice(out);
   } catch (e) {
     console.error("[lilium] export-vertical-html:", e);
+    // 失敗需用戶可見：i18n.ts 禁動、無現成 key，暫 hardcode 繁中字串（待 i18n 補 key）
+    liNotice("導出失敗", 8000);
   }
 }

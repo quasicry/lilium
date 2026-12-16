@@ -18,17 +18,46 @@
  * - 標題錨點語彙（DECISIONS 決策 8）：一律以標題為定位單位，不碰 block-id。
  */
 
+/**
+ * 共享的圍欄感知標題掃描核心（main.ts 跳轉命令與 extractHeadings 消重）。
+ * 規則：
+ * - 標題判定：^( {0,3}#{1,6})([ 	])——支援行首 0–3 空格縮進標題，level 取 # 數。
+ * - 圍欄代碼塊（``` / ~~~ 開閉行）內的行不作標題判定。
+ */
+function scanHeadings(lines: string[]): Array<{ line: number; text: string; level: number }> {
+	const out: Array<{ line: number; text: string; level: number }> = [];
+	// 圍欄狀態旗標：遇 ```/~~~ 開頭行翻轉；圍欄內行一律跳過標題判定
+	let inFence = false;
+	for (let i = 0; i < lines.length; i++) {
+		const text = lines[i];
+		if (/^(```|~~~)/.test(text)) {
+			inFence = !inFence;
+			continue;
+		}
+		if (inFence) continue;
+		const m = /^( {0,3}#{1,6})([ 	])/.exec(text);
+		if (m) out.push({ line: i, text: text.replace(/^ {0,3}#{1,6}[ 	]*/, ""), level: m[1].length });
+	}
+	return out;
+}
+
 /** 從 CM 文檔提取標題行（行號 0-based）與其文字 */
 export function extractHeadings(
 	doc: { lines: number; line: (n: number) => { text: string } },
 ): Array<{ line: number; text: string; level: number }> {
-	const out: Array<{ line: number; text: string; level: number }> = [];
-	for (let i = 0; i < doc.lines; i++) {
-		const text = doc.line(i + 1).text;
-		const m = /^(#{1,6})\s/.exec(text);
-		if (m) out.push({ line: i, text: text.replace(/^#+\s*/, ""), level: m[1].length });
-	}
-	return out;
+	const lines: string[] = [];
+	for (let i = 0; i < doc.lines; i++) lines.push(doc.line(i + 1).text);
+	return scanHeadings(lines);
+}
+
+/**
+ * 從已切分的行陣列提取標題（main.ts jump-prev/next-heading 命令消重入口）——
+ * 共享 scanHeadings 圍欄感知核心，與 extractHeadings 語義一致。
+ */
+export function extractHeadingsFromLines(
+	lines: string[],
+): Array<{ line: number; text: string; level: number }> {
+	return scanHeadings(lines);
 }
 
 /** 當前游標行 → 上一個／下一個標題行（0-based；無則 null） */

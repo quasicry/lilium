@@ -225,16 +225,16 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 							// ② 斬自觸發：處理期不聽、畢後恢復
 							mo.disconnect();
 							applyGrasslandIslands(root);
-						} catch (err) {
-							console.debug("[lilium] grassland-islands debounce apply failed:", err);
+						} catch {
+							// 取證 debug 已移除（debounce apply failed）
 						} finally {
 							if (islandObservers.get(root) === mo) {
 								mo.observe(root, { childList: true, subtree: true });
 							}
 						}
 					}, 120);
-				} catch (err) {
-					console.debug("[lilium] grassland-islands mutation handling failed:", err);
+				} catch {
+					// 取證 debug 已移除（mutation handling failed）
 				}
 			});
 			// v0.3.144：補 characterData——CM6 contenteditable 拼寫修正/normalize()
@@ -243,8 +243,8 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 			islandObservers.set(root, mo);
 			activeObserverRoots.add(root);
 		}
-	} catch (err) {
-		console.debug("[lilium] grassland-islands apply failed:", err);
+	} catch {
+		// 取證 debug 已移除（apply failed）
 	}
 }
 
@@ -262,8 +262,8 @@ export function teardownGrasslandIslands(root: HTMLElement): void {
 		islandObservers.get(root)?.disconnect();
 		islandObservers.delete(root);
 		activeObserverRoots.delete(root);
-	} catch (err) {
-		console.debug("[lilium] grassland-islands teardown failed:", err);
+	} catch {
+		// 取證 debug 已移除（teardown failed）
 	}
 }
 
@@ -274,7 +274,7 @@ export function cleanupGrasslandIslands(): void {
 			if (!span.parentNode) continue;
 			span.parentNode.replaceChild(span.ownerDocument!.createTextNode(span.textContent ?? ""), span);
 		}
-	} catch (err) {
-		console.debug("[lilium] grassland-islands cleanup failed:", err);
+	} catch {
+		// 取證 debug 已移除（cleanup failed）
 	}
 }

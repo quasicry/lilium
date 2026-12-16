@@ -57,7 +57,7 @@ import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
-import { extractHeadings, neighborHeading } from "./vertical/vertical-navigate";
+import { extractHeadingsFromLines, neighborHeading } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
@@ -456,12 +456,8 @@ export default class VerticalWriterPlugin extends Plugin {
       name: Tc("cmd.jumpPrevHeading"),
       editorCallback: (editor) => {
         try {
-          const text = editor.getValue();
-          const lines = text.split("\n");
-          const headings = lines
-            .map((l, i) => ({ i, m: /^(#{1,6})\s/.exec(l) }))
-            .filter((e): e is { i: number; m: RegExpExecArray } => !!e.m)
-            .map((e) => ({ line: e.i, text: lines[e.i].replace(/^#+\s*/, ""), level: e.m[1].length }));
+          // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
+          const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
           if (!headings.length) return;
           const curLine = editor.getCursor().line;
           const target = neighborHeading(headings, curLine, -1);
@@ -478,12 +474,8 @@ export default class VerticalWriterPlugin extends Plugin {
       name: Tc("cmd.jumpNextHeading"),
       editorCallback: (editor) => {
         try {
-          const text = editor.getValue();
-          const lines = text.split("\n");
-          const headings = lines
-            .map((l, i) => ({ i, m: /^(#{1,6})\s/.exec(l) }))
-            .filter((e): e is { i: number; m: RegExpExecArray } => !!e.m)
-            .map((e) => ({ line: e.i, text: lines[e.i].replace(/^#+\s*/, ""), level: e.m[1].length }));
+          // 消重：標題掃描走 vertical-navigate.ts 共享核心（圍欄感知＋0-3 縮進）
+          const headings = extractHeadingsFromLines(editor.getValue().split("\n"));
           if (!headings.length) return;
           const curLine = editor.getCursor().line;
           const target = neighborHeading(headings, curLine, 1);
@@ -513,12 +505,15 @@ export default class VerticalWriterPlugin extends Plugin {
         const front = headings
           .map((h) => ({ h, x: h.getBoundingClientRect().left }))
           .sort((a, b) => a.x - b.x);
+        // 邊界修：視口前緣之前無標題（idx=-1）時 target＝front[0]（原誤取
+        // front[1] 跳過首標題）；idx 已是最後一個標題時直接無操作返回
+        //（原鉗制 min(idx+1, last) 導致重跳最後一個標題）。
         let idx = -1;
         for (let i = front.length - 1; i >= 0; i--) {
           if (front[i].x <= pvRect.left + 1) { idx = i; break; }
         }
-        if (idx < 0) idx = 0;
-        const target = front[Math.min(idx + 1, front.length - 1)].h;
+        if (idx === front.length - 1) return;
+        const target = (idx < 0 ? front[0] : front[idx + 1]).h;
         this.revealPreviewHeading(mdv, target);
       },
     });

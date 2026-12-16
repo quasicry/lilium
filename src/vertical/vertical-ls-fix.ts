@@ -17,13 +17,10 @@
  * vmtx 二進位層保留（機制完整落地；內嵌字體無 CJK，實際走全域覆蓋路徑）。
  */
 
-import { readFontVerticalMetricsSync, type FontVerticalMetrics } from "../font-vmetrics";
-import { fontVMetrics, setFontVMetricsEntry } from "../font-registry";
+import { readFontVerticalMetricsSync } from "../font-vmetrics";
+import { setFontVMetricsEntry } from "../font-registry";
 import { fullBundledFamilyTail } from "../bundled-fonts";
 import { applyGrasslandIslands, cleanupGrasslandIslands, getActiveGrasslandRoots, teardownGrasslandIslands } from "./grassland-islands";
-
-/** 疊印快篩：字形矩形寬下限 */
-const RECT_MIN_W = 3;
 
 /** 健康族候選（系統實存直排完好字體，按偏好排序；補跨平臺）：
  *  Linux: Noto CJK 系＋文泉驛＋Droid；macOS/iOS: PingFang/Hiragino/Songti/STHeiti；
@@ -399,7 +396,6 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 		probeWithLocalFonts();
 		// 探測全滅保底：letter-spacing 比例補償（不緩存失敗，掛標記防重複掃描）
 		root.dataset.liFontFix = "fallback-ls";
-		let fixed = 0;
 		for (const host of Array.from(root.querySelectorAll<HTMLElement>(RUN_HOST_SELECTOR))) {
 			for (const node of Array.from(host.childNodes)) {
 				if (node.nodeType !== Node.TEXT_NODE) continue;
@@ -416,8 +412,6 @@ const LS_FALLBACK_COMPRESS_RATIO = 0.55;
 /** 保底補償目標節距（em）與夾限 */
 const LS_FALLBACK_TARGET_EM = 1.0;
 const LS_FALLBACK_CLAMP_EM = 1.0;
-/** CJK 連續段（含全角標點）；拉丁不入段（用戶實錘：整節點掛 ls 拉開英文） */
-const LS_FALLBACK_HAN_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+/g;
 
 /**
  * 保底：對文本節點按 CJK 段拆殼，量測擠壓（推進比 <0.55）才掛比例補償
@@ -518,8 +512,8 @@ export function cleanupVerticalFontFix(): void {
 		for (const sz of Array.from(document.querySelectorAll<HTMLElement>(".markdown-preview-sizer, .cm-content"))) {
 			teardownGrasslandIslands(sz); // 保底（含選擇器命中但未入 Set 的極端情況）
 		}
-	} catch (err) {
-		console.debug("[lilium] vertical font fix cleanup failed:", err);
+	} catch {
+		// 取證 debug 已移除（vertical font fix cleanup）
 	}
 }
 

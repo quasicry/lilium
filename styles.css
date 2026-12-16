@@ -1399,12 +1399,6 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
 /* 移動端兜底：不依賴 .li-root 層級，任何容器內都鎖定尺寸與描邊 */
 .li-top-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .li-top-icon.is-active svg { stroke: var(--interactive-accent, #8a5cf5); }
-/* 標題行改字元圖示（textContent，A2 同款）——svg 三通路移動端全敗的替身 */
-.li-root .li-top-icon { font-size: 17px; line-height: 1; }
-.li-root .li-top-icon.is-active { color: var(--interactive-accent, #8a5cf5); }
-/* emoji 彩色字元不吃 color——選中態改灰階/全彩對比：未選=灰階半透明，選中=全彩 */
-.li-root .li-top-icon { filter: grayscale(1); opacity: 0.55; }
-.li-root .li-top-icon.is-active { filter: none; opacity: 1; }
 /* 字數計數（貼文當下就知道離上限多遠；超限轉紅） */
 .li-root .li-col-translit-count {
   margin: -2px 0 6px;
@@ -2191,19 +2185,6 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
 .cm-line.li-sj-lh-7:not(.HyperMD-codeblock) { padding-bottom: 2.75em; }
 .cm-line.li-sj-lh-8:not(.HyperMD-codeblock) { padding-bottom: 3.25em; }
 
-/* r59b：編輯態普通正文行（非 fence）物理預留——與 fence 檔位表同構。
-   手機窄幅＋大字號下藏文長段 wrap 成多視覺行，末視覺行垂串向下伸出本行框、
-   與下一文檔行字形疊印（真機實錘塌縮＋符號跑位；桌面單視覺行未暴露）。
-   fence 檔位表只覆蓋 .HyperMD-codeblock——普通行補同款 padding-bottom
-   把垂串「拉回本行行框內」（與閱讀態 --li-subjoin-pad r53 修復同構）。 */
-.cm-line[class*="li-sj-lh"]:not(.HyperMD-codeblock) { padding-bottom: 0.75em; }
-.cm-line.li-sj-lh-2:not(.HyperMD-codeblock) { padding-bottom: 0.75em; }
-.cm-line.li-sj-lh-3:not(.HyperMD-codeblock) { padding-bottom: 0.75em; }
-.cm-line.li-sj-lh-4:not(.HyperMD-codeblock) { padding-bottom: 1.25em; }
-.cm-line.li-sj-lh-5:not(.HyperMD-codeblock) { padding-bottom: 1.75em; }
-.cm-line.li-sj-lh-6:not(.HyperMD-codeblock) { padding-bottom: 2.25em; }
-.cm-line.li-sj-lh-7:not(.HyperMD-codeblock) { padding-bottom: 2.75em; }
-.cm-line.li-sj-lh-8:not(.HyperMD-codeblock) { padding-bottom: 3.25em; }
 
 .cm-line[class*="li-sj-lh"].HyperMD-codeblock { z-index: 10; }
 .cm-line.li-sj-lh-2.HyperMD-codeblock { padding-bottom: 0.5em; }
