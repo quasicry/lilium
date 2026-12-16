@@ -4090,3 +4090,466 @@ body.li-editor-vertical-active .cm-content .cm-line.HyperMD-quote:not(:has(.cm-i
 body.li-editor-vertical-active .cm-content .cm-line:not(.HyperMD-quote) > span:first-child {
   margin-top: 24px;
 }
+
+/* ============================================================
+   右起直排（vertical-rl）rl 專段——提案-右起直排vertical-rl全面實施方案
+   §1 寫入端（apply-editor-mode.ts 雙 class 分流）＋§3 CSS rl 覆蓋分支。
+   原則：lr 原規則零改動（lr 零回歸風險）；rl 鏡像規則全數追加在本段檔尾，
+   以 body.li-vert-rl 方向閘命中（與 li-editor-vertical-active 複合）。
+   鏡像原則：列流左→右改右→左——物理 left/right 互換、負伸方向反轉、
+   起端/尾端內縮側互換；inline 軸（上下）幾何一律不動。
+   表格骨架／grassland 島／屬性面板 rl 島：天生 lr／已直寫 vertical-rl，
+   不在本段（§5 裁定：表格內部保持 lr 不鏡像）。
+   ============================================================ */
+
+/* —— rl 折疊指示器＋縮進參考線：lr/rl 同值（第一類直排通用）—— */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view .heading-collapse-indicator svg.svg-icon {
+  transform: rotate(-90deg) !important; /* vertical-rl 展開＝朝左‹（列進反向，旋向同 lr 鏡像語義） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6).is-collapsed .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator .collapse-icon.is-collapsed svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view :is(.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6).is-collapsed .heading-collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view .heading-collapse-indicator .collapse-icon.is-collapsed svg.svg-icon {
+  transform: rotate(0deg) !important; /* 摺疊＝朝下⌄ */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator {
+  position: static !important; /* 同 lr r58：流內懸掛，不拋列外側 */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon {
+  transform: rotate(-90deg) !important;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon {
+  transform: rotate(0deg) !important;
+}
+/* 縮進引導線：塊軸全長貫穿＋橫線畫法 lr/rl 相同（§3.1 第一類） */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-indent::before {
+  border-inline-end-width: 0;
+  border-right-width: 0;
+  border-left-width: 0;
+  border-top-width: var(--indentation-guide-width, 1px);
+  border-top-style: solid;
+  border-top-color: var(--indentation-guide-color);
+  margin-inline-start: 0;
+  margin-right: 0;
+  margin-left: 0;
+  top: 4.9em;
+  bottom: auto;
+  height: 0;
+  left: 0;
+  right: 0;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6.is-live-preview .cm-indent::before {
+  margin-right: var(--indentation-guide-editing-indent, 0);
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-hmd-list-indent,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-hmd-list-indent {
+  position: relative;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-hmd-list-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-hmd-list-indent::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: auto;
+  height: 0;
+  left: 0;
+  right: 0;
+  border-top-width: var(--indentation-guide-width, 1px);
+  border-top-style: solid;
+  border-top-color: var(--indentation-guide-color);
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-active-indent::before,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-active-indent::before {
+  border-top-color: var(--indentation-guide-color-active);
+}
+/* 列表懸掛平移：rl 列進反向，translateX 鏡像為 -4px（lr L2372-2528 對照） */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-2,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-3,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-4,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
+  transform: translateX(-4px) !important;
+}
+/* 任務列表方框：lr left -4.5px 鏡像→right -4.5px（L3702 對照） */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
+  position: relative;
+  left: auto;
+  right: -4.5px;
+  top: -2px;
+}
+/* 公式橫排孤島：lr/rl 同值（L2681 複合選擇器 rl 對應） */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] :is(.markdown-preview-view, .cm-content) mjx-math {
+  writing-mode: horizontal-tb;
+}
+
+/* —— rl 引用塊：鏡像組（§3.2 第二類，L2836-3233 對照）—— */
+/* 閱讀態引用線 ::before left/right 0.6em 對稱＝lr/rl 同值免鏡像；只補邊線
+   容器邏輯屬性（border-inline-start none）在 rl 下同義，不需覆蓋。 */
+/* 編輯態主線基類：lr left:0/right:-9.6（左列右溢進右列）→ rl 反轉：
+   右列線左端溢出進左列（left:-9.6、right:0）＝負伸方向反轉。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote::after {
+  left: -9.6px;  /* rl 鏡像：右列線左端溢出進左列（lr L2888-2889 left:0/right:-9.6 的鏡像） */
+  right: 0;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first::after {
+  right: 9.6px;  /* rl 鏡像：塊首起端＝物理右，內縮 9.6（lr L2910 left:9.6 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last::after {
+  right: 0;      /* rl 鏡像：塊尾尾端不溢出（lr L2913 left:0 鏡像） */
+  left: 9.6px;   /* rl 鏡像：塊尾尾端內縮側＝物理左（lr L2914 right:9.6 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first.li-quote-last::after {
+  left: 9.6px;   /* 單列自成塊兩端對稱內縮（lr L2919-2921 鏡像） */
+  right: 9.6px;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3):not(.HyperMD-quote-4):not(.HyperMD-quote-5).li-quote-last::after {
+  left: 4.8px;   /* v0.3.114 rl 鏡像：一層尾端加 3px 在物理左（lr L2926 right:4.8 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote:not(.HyperMD-quote-2):not(.HyperMD-quote-3):not(.HyperMD-quote-4):not(.HyperMD-quote-5).li-quote-first.li-quote-last::after {
+  left: 4.8px;   /* lr L2929 鏡像 */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-last::after {
+  left: 4.8px;   /* v0.3.118 rl 鏡像：q2 尾列主線（lr L2934 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-last::after {
+  left: 4.8px;   /* lr L2937 鏡像 */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4.li-quote-last::after {
+  left: 4.8px;   /* lr L3213 鏡像 */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5.li-quote-last::after {
+  left: 4.8px;   /* lr L3216 鏡像 */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3::after {
+  right: 9.6px;  /* v0.3.116 rl 鏡像：q3 塊首線起端內縮 9.6（lr L3227 left:9.6 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2::after {
+  right: 9.6px;  /* lr L3229-3232 鏡像：交界連續由右列負伸（left:-9.6）補 */
+}
+
+/* —— rl 嵌套 bg 線層：background-position x 鏡像——lr 起端 x0 溢出（+9.6 寬）、
+   rl 改 x100% 錨定右端向左溢出；內縮端（first-N x9.6 起）鏡像為 x calc(100% - 9.6px)。
+   y 階梯（+22/+45/+68/+91px）與線厚 2px 沿 inline 軸不動。
+   （L2949-3106 恆亮組＋L3050-3105 dim 組＋L3113-3211 q4/q5 組，逐條鏡像）—— */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2.li-quote-last-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-quote-first-2.li-quote-last-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3.li-quote-last-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 14.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-quote-first-3.li-quote-last-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 14.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 14.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 45px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+
+/* dim 態嵌套線鏡像（L3050-3105 dim 組對照；線恆亮 opacity 1 語義同 lr） */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-2.li-para-dim.li-quote-first-2 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-3.li-para-dim.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-2.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last-3.li-para-dim {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 45px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+/* q4/q5 深層鏡像（L3113-3211 對照） */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 68px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4.li-quote-last {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 45px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 68px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 22px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 45px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 68px) / calc(100% + 9.6px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% + 9.6px) calc(0.48em + 91px) / calc(100% + 9.6px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5.li-quote-last {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 22px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 45px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 68px) / calc(100% - 4.8px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      100% calc(0.48em + 91px) / calc(100% - 4.8px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-4.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 68px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.HyperMD-quote-5.li-quote-first-3 {
+  background:
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 22px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 45px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 68px) / calc(100% - 8.4px) 2px no-repeat,
+    linear-gradient(var(--blockquote-border-color, var(--background-modifier-border)),
+      var(--blockquote-border-color, var(--background-modifier-border)))
+      calc(100% - 9.6px) calc(0.48em + 91px) / calc(100% - 8.4px) 2px no-repeat,
+    transparent;
+  background-origin: border-box;
+}
+
+/* —— rl 嵌入塊鏡像（L3271-3319 編輯態＋L3955-3976 閱讀態對照）——
+   邊線貼塊首側＝物理右（lr 畫 0 0/2px 100% 物理左）鏡像為 100% 0；
+   padding-left 內縮鏡像為 padding-right；跳轉箭頭錨定塊首可視側＝右。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed {
+  border-radius: 0;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed {
+  background:
+    linear-gradient(var(--background-modifier-border), var(--background-modifier-border))
+      100% 0 / 2px 100% no-repeat,
+    color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  padding-left: 0.4em !important;
+  padding-right: 1em !important;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-content,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed .markdown-embed-content {
+  padding-left: 0;
+  padding-right: 16px;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-content .internal-embed.markdown-embed .markdown-embed-link,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .internal-embed.markdown-embed .markdown-embed-link {
+  left: auto;
+  right: 4px;
+  top: 4px;
+}
+/* —— rl hr 分隔線（L3347-3362 對照）：線貼塊首側＝物理右 —— */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view hr,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line.hr hr {
+  border: none;
+  border-left-width: 0;
+  border-right-width: var(--hr-thickness, 2px);
+  border-right-style: solid;
+  border-right-color: var(--hr-color);
+  margin-block: 2rem;
+}
+/* —— rl 標題錨定貼交叉起點（rl 交叉起點＝物理右，L2668-2671 對照鏡像）—— */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(h1,h2,h3,h4,h5,h6) {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+/* —— rl 表格互動層（§4.3：表格內部 lr 不鏡像；僅 col 把手/row-btn 堆疊側
+   沿 rl 列流鏡像，L3655-3692 對照）—— */
+body.li-editor-vertical-active.li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget .table-col-drag-handle {
+  right: auto;
+  left: 100%;   /* rl：col 把手 → 視覺水平行右端外側（lr right:100% 鏡像） */
+}
+body.li-editor-vertical-active.li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget .table-row-btn {
+  left: auto;
+  right: 100%;  /* rl：row-btn → 新視覺垂直列槽位＝左側（lr left:100% 鏡像） */
+  cursor: e-resize;
+}
+
+/* —— rl 可讀列長錨側（L2577-2584 對照）：rl 交叉起點＝物理右，
+   flex-start 錨定在 rl 下自動落到右緣——align-items flex-start 契約同值沿用，
+   顯式收口一條以保證 rl 態錨右（防止宿主預設依賴）。 —— */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-scroller {
+  align-items: flex-start !important;
+  min-block-size: 0 !important;
+}
+/* —— rl 屬性面板 vert 島：heading 已直寫 vertical-rl 不動；摺疊指示器水平居中
+   （left:50%+translateX(-50%)）物理軸對稱＝rl 同值免鏡像（§3.3 非方向契約）。
+   metadata 浮層 inset-block-start / max-width 物理值 rl 下同義＝零改動。 —— */

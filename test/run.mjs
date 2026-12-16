@@ -1920,7 +1920,7 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     assert.ok(aem.includes("--li-editor-writing-mode"), "變數契約（vertical-anchor 消費）");
     assert.ok(aem.includes(".cm-scroller, .markdown-preview-view"), "容器寫入");
     assert.ok(aem.includes("teardownEditorFlow"), "卸載清場");
-    assert.ok(!aem.includes("li-native-page"), "分頁閱讀不取（用戶令）");
+    assert.ok(!aem.includes("li-native-page"), "分頁閱讀不取（既定裁定）");
   });
   test("viewport/select 基建移植：方向無關＋body 閘命中條件", () => {
     assert.ok(vp.includes("li-editor-vertical-active"), "viewport 閘＝lilith 契約 class");
@@ -1940,7 +1940,7 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
     const lrCss = css.slice(css.indexOf("直排 lr 適配——折疊指示器"));
     assert.ok(lrCss.includes("rotate(-90deg)"), "lr 箭頭方向");
     assert.ok(!lrCss.split('*/')[1].includes("li-native-page"), "分頁形態規則未取");
-    // v0.3.162 裁定更新：HyperMD-list-line 依用戶令入樹——但僅限
+    // v0.3.162 裁定更新：HyperMD-list-line 依既定裁定入樹——但僅限
     // 層位置對齊（translateX）＋嵌套線，懸掛 padding 佈局干預仍禁
     // （CM6 inline text-indent/padding-inline-start 不可 CSS 覆寫）。
     // 斷言只查 v0.3.162 新規則塊（lr 區既有 math 等規則含
@@ -1960,6 +1960,212 @@ test(`維吾爾輔音後 hamza：sün'iy 型隔音撇號往返無損`, () => {
         assert.ok(m[1].includes(`"${lang}"`), `${key} 缺 ${lang}`);
       }
     }
+  });
+}
+
+// ── 右起直排（vertical-rl）單測：flowFor onR 解析＋寫入端 rl 通路＋互斥與摘除 ──
+// 實作依提案 §9：真實打包 script-flow／apply-editor-mode（非源碼掃描），
+// 以 Node 原生 assert 驗證行為；DOM 以最小 stub 模擬（Obsidian 環境無 DOM 依賴）。
+{
+  const esbuildBin = path.join(ROOT, "node_modules", ".bin", "esbuild");
+  execFileSync(esbuildBin, [
+    path.join(ROOT, "src", "vertical", "script-flow.ts"),
+    "--bundle", "--format=esm", `--outfile=${path.join(TMP, "rl-script-flow.mjs")}`,
+  ], { stdio: "pipe" });
+  execFileSync(esbuildBin, [
+    path.join(ROOT, "src", "vertical", "apply-editor-mode.ts"),
+    "--bundle", "--format=esm", `--outfile=${path.join(TMP, "rl-apply-flow.mjs")}`,
+  ], { stdio: "pipe" });
+  const rlflow = await import(path.join(TMP, "rl-script-flow.mjs"));
+  const rlapply = await import(path.join(TMP, "rl-apply-flow.mjs"));
+
+  // 最小 DOM stub：class 布林集合＋樣式屬性表＋查無容器（querySelectorAll 空集）
+  function makeBodyStub() {
+    const classes = new Set();
+    const styles = new Map();
+    return {
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, force) => {
+          const on = force !== undefined ? force : !classes.has(c);
+          if (on) classes.add(c); else classes.delete(c);
+          return on;
+        },
+        contains: (c) => classes.has(c),
+      },
+      style: {
+        setProperty: (k, v) => styles.set(k, v),
+        removeProperty: (k) => styles.delete(k),
+        getPropertyValue: (k) => styles.get(k) ?? "",
+      },
+      ownerDocument: { querySelectorAll: () => [] },
+      _classes: classes,
+      _styles: styles,
+    };
+  }
+  /** 綁定 stub 為當前 document（applyEditorFlow 讀全域 document） */
+  function withDoc(body, fn) {
+    const g = globalThis;
+    const prev = g.document;
+    g.document = { body };
+    try { fn(); } finally { g.document = prev; }
+  }
+
+  test("rl：flowFor onR 解析 vertical-rl（真實打包行為）", () => {
+    assert.equal(rlflow.flowFor("han", "onR"), "vertical-rl");
+    assert.equal(rlflow.flowFor("mongolian", "onR"), "vertical-rl");
+  });
+  test("rl：flowFor 三態回歸——on/off/auto 語義不被 onR 影響", () => {
+    assert.equal(rlflow.flowFor("han", "on"), "vertical-lr");
+    assert.equal(rlflow.flowFor("han", "off"), "horizontal-tb");
+    assert.equal(rlflow.flowFor("mongolian", "auto"), "vertical-lr");
+    assert.equal(rlflow.flowFor("han", "auto"), "horizontal-tb");
+    // onR 與 on 不得混淆：同一文種兩態解析值必異
+    assert.notEqual(rlflow.flowFor("han", "on"), rlflow.flowFor("han", "onR"));
+  });
+  test("rl：applyEditorFlow(vertical-rl) 直排閘＋lr 閘＋變數寫入", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => rlapply.applyEditorFlow("vertical-rl"));
+    assert.ok(body._classes.has("li-editor-vertical-active"), "直排閘命中");
+    assert.ok(body._classes.has("li-vert-rl"), "方向閘＝rl 專屬 class（雙 class 互斥契約）");
+    assert.ok(!body._classes.has("li-vert-lr"), "rl 態不得誤掛 li-vert-lr");
+    assert.ok(!body._classes.has("li-editor-horizontal-active"), "橫排閘不命中");
+    assert.equal(body._styles.get("--li-editor-writing-mode"), "vertical-rl", "寫入模式變數＝rl");
+  });
+  test("rl：雙 class 互斥——lr↔rl↔橫排切換從不雙掛", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => {
+      rlapply.applyEditorFlow("vertical-rl");
+      assert.ok(body._classes.has("li-editor-vertical-active") && !body._classes.has("li-editor-horizontal-active"));
+      rlapply.applyEditorFlow("horizontal-tb");
+      assert.ok(!body._classes.has("li-editor-vertical-active") && body._classes.has("li-editor-horizontal-active"));
+      assert.ok(!body._classes.has("li-vert-lr"), "切橫排摘除方向閘");
+      assert.ok(!body._styles.has("--li-editor-writing-mode"), "切橫排摘除變數");
+      rlapply.applyEditorFlow("vertical-lr");
+      assert.ok(body._classes.has("li-editor-vertical-active") && !body._classes.has("li-editor-horizontal-active"));
+      assert.equal(body._styles.get("--li-editor-writing-mode"), "vertical-lr");
+    });
+  });
+  test("rl：teardownEditorFlow 摘除全部直排標記（冪等）", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => {
+      rlapply.applyEditorFlow("vertical-rl");
+      assert.ok(body._classes.has("li-editor-vertical-active"));
+      rlapply.teardownEditorFlow();
+      for (const c of ["li-editor-vertical-active", "li-vert-lr", "li-editor-horizontal-active"]) {
+        assert.ok(!body._classes.has(c), `摘除 ${c}`);
+      }
+      assert.ok(!body._styles.has("--li-editor-writing-mode"), "摘除變數");
+      // 冪等：重複呼叫無副作用
+      rlapply.teardownEditorFlow();
+      for (const c of ["li-editor-vertical-active", "li-vert-lr", "li-editor-horizontal-active"]) {
+        assert.ok(!body._classes.has(c), `重複摘除 ${c}`);
+      }
+    });
+  });
+}
+
+// ── 右起直排（vertical-rl）單測：flowFor onR 解析＋寫入端 rl 通路＋互斥與摘除 ──
+// 實作依提案 §9：真實打包 script-flow／apply-editor-mode（非源碼掃描），
+// 以 Node 原生 assert 驗證行為；DOM 以最小 stub 模擬（Obsidian 環境無 DOM 依賴）。
+{
+  const esbuildBin = path.join(ROOT, "node_modules", ".bin", "esbuild");
+  execFileSync(esbuildBin, [
+    path.join(ROOT, "src", "vertical", "script-flow.ts"),
+    "--bundle", "--format=esm", `--outfile=${path.join(TMP, "rl-script-flow.mjs")}`,
+  ], { stdio: "pipe" });
+  execFileSync(esbuildBin, [
+    path.join(ROOT, "src", "vertical", "apply-editor-mode.ts"),
+    "--bundle", "--format=esm", `--outfile=${path.join(TMP, "rl-apply-flow.mjs")}`,
+  ], { stdio: "pipe" });
+  const rlflow = await import(path.join(TMP, "rl-script-flow.mjs"));
+  const rlapply = await import(path.join(TMP, "rl-apply-flow.mjs"));
+
+  // 最小 DOM stub：class 布林集合＋樣式屬性表＋查無容器（querySelectorAll 空集）
+  function makeBodyStub() {
+    const classes = new Set();
+    const styles = new Map();
+    return {
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, force) => {
+          const on = force !== undefined ? force : !classes.has(c);
+          if (on) classes.add(c); else classes.delete(c);
+          return on;
+        },
+        contains: (c) => classes.has(c),
+      },
+      style: {
+        setProperty: (k, v) => styles.set(k, v),
+        removeProperty: (k) => styles.delete(k),
+        getPropertyValue: (k) => styles.get(k) ?? "",
+      },
+      ownerDocument: { querySelectorAll: () => [] },
+      _classes: classes,
+      _styles: styles,
+    };
+  }
+  /** 綁定 stub 為當前 document（applyEditorFlow 讀全域 document） */
+  function withDoc(body, fn) {
+    const g = globalThis;
+    const prev = g.document;
+    g.document = { body };
+    try { fn(); } finally { g.document = prev; }
+  }
+
+  test("rl：flowFor onR 解析 vertical-rl（真實打包行為）", () => {
+    assert.equal(rlflow.flowFor("han", "onR"), "vertical-rl");
+    assert.equal(rlflow.flowFor("mongolian", "onR"), "vertical-rl");
+  });
+  test("rl：flowFor 三態回歸——on/off/auto 語義不被 onR 影響", () => {
+    assert.equal(rlflow.flowFor("han", "on"), "vertical-lr");
+    assert.equal(rlflow.flowFor("han", "off"), "horizontal-tb");
+    assert.equal(rlflow.flowFor("mongolian", "auto"), "vertical-lr");
+    assert.equal(rlflow.flowFor("han", "auto"), "horizontal-tb");
+    // onR 與 on 不得混淆：同一文種兩態解析值必異
+    assert.notEqual(rlflow.flowFor("han", "on"), rlflow.flowFor("han", "onR"));
+  });
+  test("rl：applyEditorFlow(vertical-rl) 直排閘＋lr 閘＋變數寫入", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => rlapply.applyEditorFlow("vertical-rl"));
+    assert.ok(body._classes.has("li-editor-vertical-active"), "直排閘命中");
+    assert.ok(body._classes.has("li-vert-rl"), "方向閘＝rl 專屬 class（雙 class 互斥契約）");
+    assert.ok(!body._classes.has("li-vert-lr"), "rl 態不得誤掛 li-vert-lr");
+    assert.ok(!body._classes.has("li-editor-horizontal-active"), "橫排閘不命中");
+    assert.equal(body._styles.get("--li-editor-writing-mode"), "vertical-rl", "寫入模式變數＝rl");
+  });
+  test("rl：雙 class 互斥——rl↔橫排↔lr 切換從不雙掛", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => {
+      rlapply.applyEditorFlow("vertical-rl");
+      assert.ok(body._classes.has("li-editor-vertical-active") && !body._classes.has("li-editor-horizontal-active"));
+      rlapply.applyEditorFlow("horizontal-tb");
+      assert.ok(!body._classes.has("li-editor-vertical-active") && body._classes.has("li-editor-horizontal-active"));
+      assert.ok(!body._classes.has("li-vert-lr"), "切橫排摘除方向閘");
+      assert.ok(!body._styles.has("--li-editor-writing-mode"), "切橫排摘除變數");
+      rlapply.applyEditorFlow("vertical-lr");
+      assert.ok(body._classes.has("li-editor-vertical-active") && !body._classes.has("li-editor-horizontal-active"));
+      assert.equal(body._styles.get("--li-editor-writing-mode"), "vertical-lr");
+    });
+  });
+  test("rl：teardownEditorFlow 摘除全部直排標記（冪等）", () => {
+    const body = makeBodyStub();
+    withDoc(body, () => {
+      rlapply.applyEditorFlow("vertical-rl");
+      assert.ok(body._classes.has("li-editor-vertical-active"));
+      rlapply.teardownEditorFlow();
+      for (const c of ["li-editor-vertical-active", "li-vert-lr", "li-editor-horizontal-active"]) {
+        assert.ok(!body._classes.has(c), `摘除 ${c}`);
+      }
+      assert.ok(!body._styles.has("--li-editor-writing-mode"), "摘除變數");
+      // 冪等：重複呼叫無副作用
+      rlapply.teardownEditorFlow();
+      for (const c of ["li-editor-vertical-active", "li-vert-lr", "li-editor-horizontal-active"]) {
+        assert.ok(!body._classes.has(c), `重複摘除 ${c}`);
+      }
+    });
   });
 }
 

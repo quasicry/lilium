@@ -79,3 +79,28 @@ export function neighborHeading(
 	}
 	return null;
 }
+
+/**
+ * 直排塊軸幾何的方向因子（v0.3.209 rl 鏡像基建，提案 §4.1/§4.2 共享）。
+ *
+ * 病根：直排下 preview 沿塊軸＝物理 x 軸推進，但 vertical-rl 下列從右往左推進——
+ * ① rect 相對 sizer 的 x 語義反轉（x 越小＝越靠後的列）；② Chrome 規範行為：
+ * rl 容器 scrollLeft 為負（起始 0→越捲越負）。lr/rl 共享一套虛擬化/跳轉幾何，
+ * 用 dirSign 統一化成「從前緣起算的正推進量」：
+ * - lr：dirSign=1，所有公式退化為現值（數學等價→lr 零回歸）；
+ * - rl：dirSign=-1，px = dirSign * (el.left - szRect.left)＝從右緣起的推進距離，
+ *   docLeft = dirSign * scrollLeft（負值乘 -1 得正推進量）。
+ *
+ * 判定來源優先序：body `li-vert-rl` class（任務② apply-editor-mode 寫入端契約）
+ * → fallback 讀容器 getComputedStyle().writingMode。兩者皆不可得時按 lr（dirSign=1）。
+ * @param bodyEl 文檔 body（activeDocument.body）；不可得時傳 null 走 fallback
+ * @param container 直排容器（preview-view / sizer 等），供 writingMode fallback
+ */
+export function verticalDirSign(bodyEl: HTMLElement | null, container: HTMLElement | null): 1 | -1 {
+	try {
+		if (bodyEl?.classList?.contains("li-vert-rl")) return -1;
+		const wm = container ? getComputedStyle(container).writingMode : "";
+		if (wm === "vertical-rl") return -1;
+	} catch { /* 隔離：判定失敗按 lr 處理 */ }
+	return 1;
+}

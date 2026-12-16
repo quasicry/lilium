@@ -57,7 +57,7 @@ import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
-import { extractHeadingsFromLines, neighborHeading } from "./vertical/vertical-navigate";
+import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
@@ -500,17 +500,24 @@ export default class VerticalWriterPlugin extends Plugin {
           mdv.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"),
         );
         if (!headings.length) return;
-        // 當前最接近視口前緣（直排塊軸＝x）的標題之後的第一個
+        // 當前最接近視口前緣（直排塊軸＝x）的標題之後的第一個。
+        // v0.3.209（提案 §4.2）：rl 下列從右往左推進——標題按 rect.left 降序
+        // （第一列在最右），前緣判定改「x >= pvRect.right - 1」。統一用 dirSign
+        // 把 x 轉成「從前緣起算的正推進量」（rl：dx = pvRect.right - rect.left；
+        // lr：dx = rect.left - pvRect.left）——排序升序＋前緣判定單一公式對 lr/rl
+        // 同構，lr 恆現值（數學等價→零回歸）。
         const pvRect = mdv.getBoundingClientRect();
+        const sign = verticalDirSign((typeof activeDocument !== "undefined" ? activeDocument : document)?.body ?? null, mdv);
+        const frontEdge = sign === -1 ? pvRect.right : pvRect.left;
         const front = headings
-          .map((h) => ({ h, x: h.getBoundingClientRect().left }))
-          .sort((a, b) => a.x - b.x);
+          .map((h) => ({ h, dx: sign === -1 ? frontEdge - h.getBoundingClientRect().left : h.getBoundingClientRect().left - frontEdge }))
+          .sort((a, b) => a.dx - b.dx);
         // 邊界修：視口前緣之前無標題（idx=-1）時 target＝front[0]（原誤取
         // front[1] 跳過首標題）；idx 已是最後一個標題時直接無操作返回
         //（原鉗制 min(idx+1, last) 導致重跳最後一個標題）。
         let idx = -1;
         for (let i = front.length - 1; i >= 0; i--) {
-          if (front[i].x <= pvRect.left + 1) { idx = i; break; }
+          if (front[i].dx <= 1) { idx = i; break; }
         }
         if (idx === front.length - 1) return;
         const target = (idx < 0 ? front[0] : front[idx + 1]).h;

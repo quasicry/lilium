@@ -7,7 +7,10 @@
  * 橫排滾動時節點數 40-519 波動）在直排 writing-mode 變換下失效——全文判「可見」，
  * 一次掛載 4419+ 節點（大文檔），首次載入延遲放大（真機 CPU 降速下 ~10s 級）。
  *
- * 原理：直排下 preview 沿塊軸＝物理 x 軸推進（scrollLeft）。
+ * 原理：直排下 preview 沿塊軸＝物理 x 軸推進（scrollLeft）。v0.3.209 rl 鏡像：
+ * vertical-rl 下列從右往左推進、scrollLeft 為負（Chrome 規範）——幾何全量 dirSign
+ * 化（x＝從前緣起算的正推進量；lr 恆 dirSign=1 數學等價＝零回歸，見 vertical-navigate
+ * 的 verticalDirSign 與提案 §4.1）。
  * ① snapshot：掛載完成後記錄每個頂層 el-* 段的 offsetLeft（x）與步進寬
  *    （到下一段的 offsetLeft 差；官方段間距 = 內部 p/h 的 margin-block 1rem，
  *    el-* 殼 offsetWidth 不含——步進寬才是真實佈局佔位）。
@@ -28,6 +31,7 @@ interface VirtEntry {
 /** 視口緩衝倍數：前後各 2 個視口寬 */
 import { applyVerticalLsFix } from "./vertical-ls-fix";
 import { applyGrasslandIslands } from "./grassland-islands";
+import { verticalDirSign } from "./vertical-navigate";
 
 const BUFFER_MULT = 2;
 
@@ -68,6 +72,11 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	let raf = 0;
 	// 拆除旗標：teardown 後 snapshot/poll 不得再對已 detach 的 sizer 查詢
 	let disposed = false;
+	// v0.3.209（提案 §4.1）：直排塊軸方向因子——rl 下 x 語義反轉＋scrollLeft 為負。
+	// dirSign 每輪 snapshot/sweep 時重讀（書向可切換，不得安裝時定死）。
+	// 快照 x 統一化：x = dirSign * (el.left - szRect.left)——lr 恆為現值（零回歸），
+	// rl＝從右緣起算的正推進距離（第一列在最右＝x≈0，越靠後越大）。
+	const dirSign = (): 1 | -1 => verticalDirSign(document.body, pv);
 
 	const snapshot = (): void => {
 		// 拆除/失效早退：teardown 後（或 leaf 復用重開檔致 sizer 已 detach）不再查詢
@@ -82,15 +91,18 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep
 		// off 判定恆真→全卸不插回。改用 getBoundingClientRect 相對 sizer 的 x——
 		// ph 佔位鏈保住佈局，rect 可靠。
+		// v0.3.209：rl 下 rect left 差語義反轉（x 越小＝越靠後）——乘 dirSign 統一
+		// 成「從前緣（rl＝右緣）起算的正推進量」；步進寬取差值絕對值（寬恆正）。
+		const sign = dirSign();
 		const szRect = sz.getBoundingClientRect();
 		const kids = Array.from(sz.children).filter(
 			(e) => !(e instanceof HTMLElement && (e.classList.contains("markdown-preview-pusher") || e.dataset.liVirtPh === "1")),
 		) as HTMLElement[];
 		kids.forEach((el, i) => {
-			const x = el.getBoundingClientRect().left - szRect.left;
-			// 步進寬 = 到下一段的 x 差（含段間距）；末段用自身寬＋段距常量 16px（--p-spacing 1rem）
+			const x = sign * (el.getBoundingClientRect().left - szRect.left);
+			// 步進寬 = 到下一段的推進量差（含段間距）；末段用自身寬＋段距常量 16px（--p-spacing 1rem）
 			const step = i < kids.length - 1
-				? (kids[i + 1].getBoundingClientRect().left - szRect.left) - x
+				? Math.abs(sign * (kids[i + 1].getBoundingClientRect().left - szRect.left) - x)
 				: el.getBoundingClientRect().width + 16;
 			merged.set(el, { x, w: step, h: el.getBoundingClientRect().height || 648 });
 		});
@@ -101,20 +113,28 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		if (!snap) return;
 		const snapMap = snap;
 		// 遲到段擴充：官方漸進掛載的晚到段（snapshot 後才出現的 el-*）自動納入快照。
-		// x 座標用當前 offsetLeft（新段掛在樹尾或對應位置，官方按順序掛）。
+		// x 座標用 dirSign 化 rect 差（與 snapshot 同公式——v0.3.209 rl 鏡像：晚到段
+		// 不論掛在樹尾或對應位置，統一按「從前緣起算的正推進量」記帳，lr 恆現值）。
+		const sign = dirSign();
+		const szRect = sz.getBoundingClientRect();
 		for (const kid of Array.from(sz.children)) {
 			if (!(kid instanceof HTMLElement)) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
 			if (!snapMap.has(kid)) {
 				snapMap.set(kid, {
-					x: kid.getBoundingClientRect().left - sz.getBoundingClientRect().left,
+					x: sign * (kid.getBoundingClientRect().left - szRect.left),
 					w: kid.getBoundingClientRect().width + 16,
 					h: kid.getBoundingClientRect().height || 648,
 				});
 			}
 		}
-		const vl = pv.scrollLeft - BUFFER_MULT * pv.clientWidth;
-		const vr = pv.scrollLeft + pv.clientWidth * (BUFFER_MULT + 1);
+		// v0.3.209（提案 §4.1）：視窗判定改 dirSign 化推進座標。Chrome 規範行為：
+		// rl 容器 scrollLeft 起始 0→越捲越負；docLeft = sign * scrollLeft（rl 下乘
+		// -1 得正推進量，lr 下＝現值 scrollLeft，數學等價→lr 零回歸）。視窗
+		// [docLeft - 緩衝, docLeft + clientWidth + 緩衝] 對 lr/rl 語義一致。
+		const docLeft = sign * pv.scrollLeft;
+		const vl = docLeft - BUFFER_MULT * pv.clientWidth;
+		const vr = docLeft + pv.clientWidth * (BUFFER_MULT + 1);
 		for (const [el, s] of snapMap) {
 			const off = s.x + s.w < vl || s.x > vr;
 			const cur = ph.get(el);
