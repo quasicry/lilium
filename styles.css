@@ -3455,6 +3455,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   border-radius: var(--radius-m);
   background-color: transparent;
 }
+/* v0.3.194b：直排行內軸解鎖——table/tr 的物理 height 在 vertical-lr 下
+   是行內方向，沿用橫排量測行高（tr→td 均分 69px）＝格內每列只容 3 字
+   ＋格內容被裁（「每列只有 3 個字」＋格內空白＋嵌套 CM 疊印同鏈）。
+   修＝height auto 由格內容重算（CDP 實證 td 69→470、文字單列完整）；
+   格內 wrapper 已有 max-height 100vh＋overflow-y auto 上限接管超長。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget tr {
+  height: auto !important;
+}
 /* 表體整片灰底 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
