@@ -4,7 +4,7 @@
  * export-vertical-html —— 直排內容導出鏈（v0.3.203）
  *
  * 病根：直排是 lilium 渲染層能力，導出（Pandoc/Obsidian 官方導出）後直排全失
- * （Faisceau Meditations 分析定讞：直排內容無任何導出路徑）。
+ * （導出鏈分析定讞：直排內容無任何導出路徑）。
  *
  * 方案：最小可移植導出——官方 MarkdownRenderer 渲染 → 包進獨立 HTML 外殼
  * （writing-mode 直排系統級 CSS，無插件依賴，任何瀏覽器可開）。
