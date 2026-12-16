@@ -3505,19 +3505,31 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-height: min(100vh, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
-  /* v0.3.193：移動端真機「格內左縫見字、右側空白＋上下滾動軸」實錘拆解
-     （用戶截圖 DeepSeek 格）：格內 wrapper 寬（塊向＝列厚）在移動 WebView
-     直排下解析塌縮（0.3.30 只修行內 height 軸）→文字剩一條縫、td 佔位
-     不變＝右側空白；overflow-y:auto＋內容超限＝格內滾動軸。寬軸同構
-     fallback（CDP 塌縮模擬重現：限寬→左窄條＋右側 td 空白）。 */
-  width: max-content;
-  width: fit-content;
+  /* v0.3.194：移動端真機「格內左縫見字、右側空白＋上下滾動軸」（用戶
+     截圖 DeepSeek 格）：格內 wrapper 寬（塊向＝列厚）塌縮。寬撐滿類值
+     （100%/fit/max-content）實證皆不可用——width:100% 桌面 CDP 實測
+     讓 table layout 按內容長爆列（widget 218→1675px 災難回歸）；
+     fit/max-content 移動 WebView 直排上下文宣告被丟棄。終案＝
+     min-width 2em 保底（塌縮時至少兩列厚可見）＋寬度不干預 table
+     layout（width 不設值）。 */
+  min-width: 2em;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content {
   writing-mode: vertical-lr !important;
   text-orientation: mixed !important;
   height: auto;
+}
+/* v0.3.194：格內嵌套 CM（官方 cell 編輯器，td > .table-cell-wrapper >
+   .markdown-source-view > .cm-editor）直排寬鏈塌縮（CDP 實錘 focused
+   嵌套 CM 寬 0＝多列直排文本疊印在同一 x＝「疊字疊印」；與「左縫右
+   空白」同根：塊向寬鏈在直排下斷）。修＝嵌套 CM 鏈 width:100%（相對
+   wrapper＝td 定寬，安全不爆列）＋min-width 2em 保底。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-scroller,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
+  width: 100%;
+  min-width: 2em;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller {
   height: max-content !important;
@@ -3536,8 +3548,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
   height: max-content;
   height: fit-content;
-  width: max-content;
-  width: fit-content;
 }
 /* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
    widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
@@ -3546,12 +3556,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
   height: max-content !important;
   height: fit-content !important;
-  /* v0.3.192：移動端真機「表格左邊一條縫見字、右側全空白」——寬軸同構
-     修復：移動 WebView 對 vertical 上下文的 fit-content 寬解析失敗
-     （官方 .table-wrapper width: fit-content 在直排下被丟棄＝wrapper
-     塌成窄縫、widget 剩全寬空盒），寬軸同 0.3.191 高軸 fallback 鏈。 */
-  width: max-content !important;
-  width: fit-content !important;
 }
 /* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
 body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
