@@ -264,6 +264,33 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             (this as unknown as { display(): void }).display();
           });
         });
+      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
+      // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
+      new Setting(containerEl)
+        .setName(this.T("set.showFlowToggle"))
+        .setDesc(this.T("set.showFlowToggle.desc"))
+        .addToggle((tg) => {
+          tg.setValue(this.plugin.settings.showFlowToggle !== false).onChange(async (v) => {
+            this.plugin.settings.showFlowToggle = v;
+            await this.plugin.saveSettings();
+            this.plugin.refreshDirectionToggle();
+          });
+        });
+      // 文檔書向（v0.3.206 四態：auto 跟隨文字屬性；橫排／左起直排／右起直排強制）
+      new Setting(containerEl)
+        .setName(this.T("set.verticalFlow"))
+        .setDesc(this.T("set.verticalFlow.desc"))
+        .addDropdown((dd) => {
+          dd.addOption("auto", this.T("set.verticalFlow.auto"));
+          dd.addOption("off", this.T("set.verticalFlow.off"));
+          dd.addOption("on", this.T("set.verticalFlow.on"));
+          dd.addOption("onR", this.T("set.verticalFlow.onR"));
+          dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
+            this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
+            await this.plugin.saveSettings();
+            this.plugin.refreshVerticalFlow();
+          });
+        });
       // 段落高亮開關（預設開）
       new Setting(containerEl)
         .setName(this.T("set.paraHighlight"))
@@ -298,18 +325,6 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         .addText((tx) => {
           tx.setValue(`${zoomPct}%`).setDisabled(true);
         });
-      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
-      // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
-      new Setting(containerEl)
-        .setName(this.T("set.showFlowToggle"))
-        .setDesc(this.T("set.showFlowToggle.desc"))
-        .addToggle((tg) => {
-          tg.setValue(this.plugin.settings.showFlowToggle !== false).onChange(async (v) => {
-            this.plugin.settings.showFlowToggle = v;
-            await this.plugin.saveSettings();
-            this.plugin.refreshDirectionToggle();
-          });
-        });
       // v0.3.79（審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
       // 強制覆蓋正文字體族（與 Custom Font/Style Settings 類插件共存）；
       // @font-face 注入保留，直排文種 fallback 仍由 applyVerticalLsFix 承接。
@@ -323,21 +338,6 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             // 即時生效：關閉＝摘 stack 樣式；開啟＝重跑 ensureBundledFonts 重建
             if (!v) disableFontStackOverride();
             else void ensureBundledFonts(this.plugin.app, true);
-            this.plugin.refreshVerticalFlow();
-          });
-        });
-      // 文檔書向（v0.3.206 四態：auto 跟隨文字屬性；橫排／左起直排／右起直排強制）
-      new Setting(containerEl)
-        .setName(this.T("set.verticalFlow"))
-        .setDesc(this.T("set.verticalFlow.desc"))
-        .addDropdown((dd) => {
-          dd.addOption("auto", this.T("set.verticalFlow.auto"));
-          dd.addOption("off", this.T("set.verticalFlow.off"));
-          dd.addOption("on", this.T("set.verticalFlow.on"));
-          dd.addOption("onR", this.T("set.verticalFlow.onR"));
-          dd.setValue(this.plugin.settings.verticalFlow ?? "auto").onChange(async (v) => {
-            this.plugin.settings.verticalFlow = v as VWSettings["verticalFlow"];
-            await this.plugin.saveSettings();
             this.plugin.refreshVerticalFlow();
           });
         });
