@@ -3526,6 +3526,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
   height: fit-content;
 }
+/* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
+   widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
+   實測「編輯表格內文本被空白遮住」根因）；fit-content 收縮至內容實體長
+   （CDP 實證 688.78→251＝207+padding32）。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
+  height: fit-content !important;
+}
 /* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
 body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
   inset-inline-end: auto;
