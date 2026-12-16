@@ -3593,8 +3593,14 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-height: none !important;
   overflow: visible !important;
 }
-/* 框頂留白修：cm-content 預設 padding-top（line 起始偏移）在框內放大留白 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+/* v0.3.200：右側裁切真根因＝wrapper overflow-x hidden（9294 實錘：框 384
+   寬被 32 寬 wrapper 的 hidden 裁掉右側）——focused 時 wrapper 釋放裁切；
+   框自身 overflow 四向 auto＝上下左右滾動軸。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper:has(.cm-editor.cm-focused) {
+  overflow: visible !important;
+}
+/* 框頂留白真根因＝cm-scroller 官方 padding-top 48px（9294 實錘）——歸零 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
