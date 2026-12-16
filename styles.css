@@ -3534,7 +3534,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    嵌套 CM 寬 0＝多列直排文本疊印在同一 x＝「疊字疊印」；與「左縫右
    空白」同根：塊向寬鏈在直排下斷）。修＝嵌套 CM 鏈 width:100%（相對
    wrapper＝td 定寬，安全不爆列）＋min-width 2em 保底。 */
-/* v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr 下
+/* /* v0.3.197：td/th font-family 淨化 CSS 化——0.3.80 inline 淨化被官方
+   table widget rebuild 清 style（dataset 標殘留＝永不補掛，fresh 實例
+   部分格 computed 棧頭 "??"＝疊字黑塊實錘 9287）。stylesheet 規則命中
+   所有 td/th 不可被清，與 inline 同權重後出覆蓋官方壞名棧。 */
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget td,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget th {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans CJK TC", "Noto Serif Tibetan", "Noto Sans Mongolian", sans-serif;
+}
+v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr 下
    字距全 0（CDP 實錘 text rect h=0＝整列字疊印同一 y＝「疊字疊印」、
    cm-content 行內塌 24px＝格內空白）；強制橫排後 text rect 1440×19
    行進恢復。格內編輯採橫排（單行水平輸入＋格內滾動），非編輯格顯示
@@ -3544,6 +3552,9 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
+  /* v0.3.194 寬鏈修復保留（0.3.196 輪誤刪致 nested 寬 0＝疊印回潮實錘）： */
+  width: 100%;
+  min-width: 2em;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
   max-height: 6em;

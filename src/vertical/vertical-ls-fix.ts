@@ -321,7 +321,11 @@ function applyTableFontFix(root: HTMLElement, fam: string): void {
 		const stack = `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`;
 		const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
 		for (const el of Array.from(scope.querySelectorAll<HTMLElement>("td, th"))) {
-			if (el.dataset.liTableFix) continue;
+			// v0.3.197：dataset 標不可靠——官方 table widget rebuild 會清 style
+			// 但殘留 dataset（9287 實錘：標在 inline 空＝疊字黑塊永不補掛）。
+			// 改驗 inline 是否真有 font-family，缺了就補掛。
+			const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
+			if (hasInlineFont && el.dataset.liTableFix) continue;
 			el.style.setProperty("font-family", stack, "important");
 			el.dataset.liTableFix = "1";
 		}
