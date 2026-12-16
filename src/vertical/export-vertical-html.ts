@@ -7,20 +7,26 @@
  * （Faisceau Meditations 分析定讞：直排內容無任何導出路徑）。
  *
  * 方案：最小可移植導出——官方 MarkdownRenderer 渲染 → 包進獨立 HTML 外殼
- * （writing-mode: vertical-rl 系統級 CSS，無插件依賴，任何瀏覽器可開）。
+ * （writing-mode 直排系統級 CSS，無插件依賴，任何瀏覽器可開）。
+ * 方向參數 mode：「vertical-rl」（從右往左，傳統中文直排）｜「vertical-lr」（從左往右）——
+ * 導出檔名帶方向後綴 `<檔名>.<mode>.html` 以區分；vertical-lr 為未來從左往右直排
+ * 模式預留（lilium 現行書向即 vertical-lr，導出側先行支援）。
  * 字體走系統 CJK 棧（Noto Sans CJK TC 優先），不內嵌字體檔（避免授權與體積——
- * 內嵌字體屬未來可選增強）。輸出 `<檔名>.vertical.html` 與源檔同目錄。
+ * 內嵌字體屬未來可選增強）。
  */
 import type { App as ObsidianApp } from "obsidian";
 import { MarkdownRenderer, Notice, TFile } from "obsidian";
 
 type App = ObsidianApp;
 
-const EXPORT_CSS = `
+/** 導出書向：vertical-rl＝從右往左（傳統中文直排）；vertical-lr＝從左往右（未來預留） */
+export type VerticalExportMode = "vertical-rl" | "vertical-lr";
+
+const EXPORT_CSS = (mode: VerticalExportMode) => `
 :root { font-size: 16px; }
 body {
   margin: 0;
-  writing-mode: vertical-rl;
+  writing-mode: ${mode};
   text-orientation: mixed;
   font-family: "Noto Sans CJK TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   background: #fff; color: #1f1f1f;
@@ -35,13 +41,13 @@ pre, code { font-family: ui-monospace, monospace; writing-mode: horizontal-tb; }
 img { max-block-size: 40vh; }
 `;
 
-const EXPORT_SHELL = (title: string, bodyHtml: string) =>
+const EXPORT_SHELL = (title: string, bodyHtml: string, mode: VerticalExportMode) =>
 `<!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-vertical-mode="${mode}">
 <head>
 <meta charset="utf-8">
 <title>${title}</title>
-<style>${EXPORT_CSS}</style>
+<style>${EXPORT_CSS(mode)}</style>
 </head>
 <body>
 <main class="vcontent">
@@ -53,12 +59,14 @@ ${bodyHtml}
 
 /**
  * 導出當前文檔為直排獨立 HTML。
+ * @param mode 導出書向：vertical-rl（從右往左）｜vertical-lr（從左往右）
  * @returns 導出檔案路徑；失敗拋出（呼叫端 catch）
  */
 export async function exportVerticalHtml(
   app: App,
   sourcePath: string,
   markdown: string,
+  mode: VerticalExportMode = "vertical-rl",
 ): Promise<string> {
   const el = document.createElement("div");
   el.style.display = "none";
@@ -68,8 +76,9 @@ export async function exportVerticalHtml(
     // 內部渲染容器 strip 掉 Obsidian 專屬類與事件掛點，保留純 HTML 結構
     const bodyHtml = el.innerHTML;
     const title = sourcePath.replace(/\.md$/, "");
-    const html = EXPORT_SHELL(title, bodyHtml);
-    const outPath = `${title}.vertical.html`;
+    const html = EXPORT_SHELL(title, bodyHtml, mode);
+    // 檔名帶方向後綴區分兩書向（同文檔可同時導出 rl/lr 兩版互不覆蓋）
+    const outPath = `${title}.${mode}.html`;
     const existing = app.vault.getAbstractFileByPath(outPath);
     if (existing instanceof TFile) {
       await app.vault.modify(existing as never, html);
@@ -88,9 +97,10 @@ export async function runExportVerticalHtml(
   sourcePath: string,
   markdown: string,
   notice: (msg: string) => Notice | void,
+  mode: VerticalExportMode = "vertical-rl",
 ): Promise<void> {
   try {
-    const out = await exportVerticalHtml(app, sourcePath, markdown);
+    const out = await exportVerticalHtml(app, sourcePath, markdown, mode);
     notice(out);
   } catch (e) {
     console.error("[lilium] export-vertical-html:", e);

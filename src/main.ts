@@ -523,7 +523,8 @@ export default class VerticalWriterPlugin extends Plugin {
       },
     });
     // v0.3.203 直排導出鏈：當前文檔導出為直排獨立 HTML（writing-mode 可移植，
-    // 無插件依賴任何瀏覽器可開）。橫排下同樣可用（導出語義與當前書向無關）。
+    // 無插件依賴任何瀏覽器可開）。雙命令：vertical-rl＝從右往左（傳統中文直排）、
+    // vertical-lr＝從左往右（未來 lr 直排模式預留）；檔名帶方向後綴區分互不覆蓋。
     this.addCommand({
       id: "export-vertical-html",
       name: Tc("cmd.exportVerticalHtml"),
@@ -534,9 +535,22 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!file) return;
         this.app.vault.read(file).then((md) =>
           runExportVerticalHtml(this.app, file.path, md, (out) =>
-            liNotice(`${Tc("cmd.exportDone")}: ${out}`, 6000),
-          ),
+            liNotice(`${Tc("cmd.exportDone")}: ${out}`, 6000), "vertical-rl"),
         ).catch((e) => console.error("[lilium] export-vertical-html:", e));
+      },
+    });
+    this.addCommand({
+      id: "export-vertical-lr-html",
+      name: Tc("cmd.exportVerticalLrHtml"),
+      checkCallback: (checking) => {
+        const leaf = this.app.workspace.getActiveViewOfType(require("obsidian").MarkdownView) as import("obsidian").MarkdownView | null;
+        const file = leaf?.file;
+        if (checking) return !!file;
+        if (!file) return;
+        this.app.vault.read(file).then((md) =>
+          runExportVerticalHtml(this.app, file.path, md, (out) =>
+            liNotice(`${Tc("cmd.exportDone")}: ${out}`, 6000), "vertical-lr"),
+        ).catch((e) => console.error("[lilium] export-vertical-lr-html:", e));
       },
     });
 
