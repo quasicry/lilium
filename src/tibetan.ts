@@ -1010,7 +1010,7 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
   const NTS_SENTINEL = 0xf0ff; // PUA 碼位——藏文區 0F76-0F79 分解產物含 U+0F80（reversed gi
   // gu），哨兵若落在藏文區內會與其碰撞（真 0F80 被誤還原成 0F0C＝deprecated 碼位出向殘留 ༌ 實錘）。
   input = input.replace(/\u0F0C/g, cp(NTS_SENTINEL));
-  // v0.3.147（用戶裁定 A）：出向預清洗 U+200B 零寬空格——藏文排版工具/網頁
+  // v0.3.147（既定裁定 A）：出向預清洗 U+200B 零寬空格——藏文排版工具/網頁
   // 複製常見「tsheg+200B」成對序列，200B 非語義字符（排版輔助）、不在分隔符
   // 正則內被原樣透傳，污染出向輸出（空格＋200B 混串、段尾 tsheg 誤觸 G-T1e
   // <ts>）。剝除後 tsheg 映射乾淨回空格；入向不受影響（200B 從未入 sep-run）。

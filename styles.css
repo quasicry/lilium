@@ -2530,7 +2530,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
      CSS transform 為靜態平移、不參與捲動/虛擬化佈局＝零閃跳
      （0.3.165-166 JS 實時補償因追補 CM 捲動重算而閃跳/疊印，
      已退役）。 */
-/* v0.3.171（用戶裁定：放棄分級懸掛）：各層懸掛同一高度——
+/* v0.3.171（既定裁定：放棄分級懸掛）：各層懸掛同一高度——
    回歸 0.3.163/167 定讞值 translateX(4px)（欄階均等化）。
    分級嘗試鏈歸檔 git 歷史（0.3.168-170：text-indent 被懸掛
    機制覆蓋＝假分級；transform 合一＝行盒階梯可達但文字首字
@@ -2787,7 +2787,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   overflow-x: auto !important;
   overflow-y: auto !important;
 }
-/* v0.3.86（用戶裁定回退）：0.3.83 的行框收縮（height:fit-content＋
+/* v0.3.86（既定裁定回退）：0.3.83 的行框收縮（height:fit-content＋
    align-self:flex-start＋max-height calc -130px）破壞整體方塊背景——行框各自
    收縮後 HyperMD-codeblock-bg 拼不出連續方塊。原恆拉伸是對的：整塊背景靠
    行框滿列高拼接。幾何上限恢復上組原規則（max-height min(vv,100vh)）；
@@ -2908,7 +2908,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   right: -9.6px;
   background: var(--blockquote-border-color, var(--background-modifier-border));
   pointer-events: none;
-  /* v0.3.109（用戶裁定 A）：改回原生 CSS 邊線畫法——JS 覆蓋層退役。代價＝亞像素
+  /* v0.3.109（既定裁定 A）：改回原生 CSS 邊線畫法——JS 覆蓋層退役。代價＝亞像素
      柵格化左右差 0.8~1.2px（cf15/18/29 實證，用戶知情接受）。v0.3.103 交界深帶
      「每交界一層」語義照搬：左列線右端溢出進右列 9.6px、右列線左端 left:0 起。 */
 }
@@ -2926,7 +2926,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 /* v0.3.37（既定裁定：編輯態邊線對齊閱讀態）：r75 收短 6px → lilium 閱讀態定讞 9.6px
    （CDP 實錘閱讀態 ::before left/right 9.6px 內縮）——first=左收 9.6、last=右收 9.6。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-first::after {
-  left: 9.6px;  /* r75 塊首起端對稱內縮（用戶裁定：邊線在灰底內左右對稱） */
+  left: 9.6px;  /* r75 塊首起端對稱內縮（既定裁定：邊線在灰底內左右對稱） */
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-content .cm-line.HyperMD-quote.li-quote-last::after {
   left: 0;       /* v0.3.103：塊尾左端不溢出（交界由左鄰右溢蓋） */
@@ -3835,7 +3835,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    vs title x120-139 僅 4px 交疊、svg 24px 被壓成 h10 變形）。修正：指示器
    與 title 列軸心對齊（left 對準 title 列起點）＋block 方向（直排=縱向）
    上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。
-   v0.3.96（用戶裁定）：撤徽章底（bg/border/shadow 全撤）；指示器錨列帶頂段
+   v0.3.96（既定裁定）：撤徽章底（bg/border/shadow 全撤）；指示器錨列帶頂段
    （top:0）水平居中，「屬性」詞下移 1.5em（margin-inline-start，豎排 inline 軸
    ＝縱向下移）——字起點恰在指示器下緣，零交疊。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
@@ -3882,7 +3882,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   max-block-size: none !important;
 }
 
-/* v0.3.51（用戶裁定方案 A）：直排島改「點擊彈窗」——官方 is-collapsed 路徑。
+/* v0.3.51（既定裁定方案 A）：直排島改「點擊彈窗」——官方 is-collapsed 路徑。
    常態：heading（Properties 按鈕）小標常顯（官方 w89×27）；展開：content 浮層
    疊在文檔上方（absolute 脫流，不擠佔直排列），零擠佔零污染。 */
 .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading {
@@ -3954,7 +3954,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    v0.3.91（切換性能優化）：fade-out 180→80ms、fade-in 240→160ms——切換本體
    僅 ~15ms（zr3/zr4 實證），體感瓶頸是人工等待；wm 重建（~220ms）落在
    fade-in 窗口（80~240ms）內仍被掩蓋。
-   v0.3.93（用戶裁定）：動畫時序還原原版 fade-out 180ms、fade-in 240ms——
+   v0.3.93（既定裁定）：動畫時序還原原版 fade-out 180ms、fade-in 240ms——
    節奏以用戶體感為準。 */
 .workspace-leaf-content.li-flow-fade-out {
   opacity: 0;
@@ -4085,7 +4085,7 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line
    45（目標 40 亦最近）；Obsidian 內建使 cm-hmd-list-indent 與
    indent-spacing 同源聯動（同值覆蓋，單把手）。**邊界披露**：
    逐行精確對齊（「> -」與「> 」同把手反向值、L4/L5 同類名不可
-   分）＝唯 JS 可達——用戶裁定 B（CSS 近似），JS 逐行方案未解禁。
+   分）＝唯 JS 可達——既定裁定 B（CSS 近似），JS 逐行方案未解禁。
    v0.3.180-181（用戶回報「引用1 與 无序2 距離太大」連令續收）：
    45→38→30。**30＝CSS 可達下限**（debug295 實驗 27/24/22px 皆
    語法字元「>」「.」露出＝破版回潮；30 及以上乾淨）。引用內列

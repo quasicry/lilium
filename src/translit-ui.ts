@@ -258,7 +258,7 @@ export function renderCharTableInto(
       const nativeTd = tr.createEl("td", { text: row.native });
       // v0.3.70（既定裁定）：八思巴等草地文種檢字表 native cell 明示直立書向
       // ——鎖 horizontal-tb/mixed，防直排態繼承污染（八思巴 Unicode 字形按
-      // 直立繪製，橫排表格中直立顯示即用戶裁定的終態）。
+      // 直立繪製，橫排表格中直立顯示即既定裁定的終態）。
       if (tableScript === "phagspa") {
         nativeTd.style.setProperty("writing-mode", "horizontal-tb");
         nativeTd.style.setProperty("text-orientation", "mixed");

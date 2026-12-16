@@ -107,7 +107,7 @@ function splitGrasslandRuns(node: Text): void {
 }
 
 /** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack）
- *  v0.3.70（既定裁定）曾將八思巴改 upright——v0.3.146（用戶裁定 A）回退：
+ *  v0.3.70（既定裁定）曾將八思巴改 upright——v0.3.146（既定裁定 A）回退：
  *  languages.ts phagspa profile 註釋明載「同蒙古文版式，字形側立」＝sideways，
  *  且 Noto Sans PhagsPa 字形按側立書寫設計（Unicode 官方豎排側立方案），
  *  upright 疊加旋轉致字形躺倒方向錯誤。蒙/滿/回鶻/八思巴全 sideways 對齊。 */
@@ -158,7 +158,7 @@ const activeObserverRoots = new Set<HTMLElement>();
 export function applyGrasslandIslands(root: HTMLElement): void {
 	if (tornDownRoots.has(root)) return; // 已拆除：不重掃不重掛（防卸載後復活）
 	try {
-		// v0.3.145（用戶裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
+		// v0.3.145（既定裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
 		// 外部 replaceChild 插島被立即回滾（cf228/229 實錘 1s 內島數歸 0），
 		// 掛了也是白掛還白付 TreeWalker 成本；編輯態字形由 cm-content 字體修復
 		// 內嵌族 fallback 供給。閱讀態（preview sizer）不受影響。

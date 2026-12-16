@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * preview-snapshot-cache —— 直排閱讀模式渲染快照緩存（v0.3.55，用戶裁定方案 C＝快照緩存＋後台預熱）
+ * preview-snapshot-cache —— 直排閱讀模式渲染快照緩存（v0.3.55，既定裁定方案 C＝快照緩存＋後台預熱）
  *
  * 病根：直排首次開檔延遲＝官方全量解析＋掛載重子樹（0.3.40 虛擬化只治「掛載後滾動」，
  * 首屏解析沒繞過；CPU 降速真機 1-2s 級）。二次開同一檔時，解析結果（HTML）與上次完全

@@ -20,7 +20,7 @@
  *   · 控制器取得：`.cm-table-widget` 節點的 `cmTile.widget` expando
  *     （CDP 實測：widget.rows / alignments / moveRow / moveColumn 可達，
  *     官方 code 路徑 `moveColumn(r, f.index, 0)` / `moveRow(i, f.index, 0)`）。
- *   · 直排語義（用戶裁定）：md row ↔ 視覺垂直列（右→左堆疊，LR 反向）、
+ *   · 直排語義（既定裁定）：md row ↔ 視覺垂直列（右→左堆疊，LR 反向）、
  *     md col ↔ 視覺水平行（上→下）。
  *   · row 拖：沿**水平**軸取樣 pointer x，drop 區間＝各 md-row 視覺條的
  *     [left,right]（由該列所有 cell rect 聯集）。

@@ -361,7 +361,7 @@ export default class VerticalWriterPlugin extends Plugin {
       // 引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
-      // v0.3.109（用戶裁定 A）：JS 覆蓋層退役——邊線改回原生 CSS ::after/bg 畫法
+      // v0.3.109（既定裁定 A）：JS 覆蓋層退役——邊線改回原生 CSS ::after/bg 畫法
       // （代價＝亞像素左右差 0.8~1.2px，用戶知情接受）。模組檔保留（git 歷史可恢復）。
       // 表格直排互動層——
       // 嵌套格 ArrowUp/Down 列軸導航＋拖移把手直排語義接管（document 級捕獲）。
@@ -720,7 +720,7 @@ export default class VerticalWriterPlugin extends Plugin {
         // （zr3/zr4 實證 refreshVerticalFlow 2-3ms、applyEditorFlow ~10ms），
         // 體感瓶頸是人工等待；80ms 淡出後切換，wm 重建（~220ms）落在
         // fade-in 窗口（80~240ms）內仍被掩蓋。CSS 過渡同步 80ms。
-        // v0.3.93（用戶裁定）：動畫時序還原原版 180/240——性能收益保留在
+        // v0.3.93（既定裁定）：動畫時序還原原版 180/240——性能收益保留在
         // 切換本體（本來就僅 ~15ms），節奏以用戶體感為準。
         await new Promise((r) => setTimeout(r, 180));
       } catch { /* 隔離 */ }
