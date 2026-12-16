@@ -37,7 +37,7 @@ export interface VWSettings {
   uiLang: LangCode | "auto";
   /** 反饋郵箱。點擊「反饋」按鈕合打開郵件客戶端寄給此郵箱。默認 quasicry@gmail.com */
   feedbackEmail: string;
-  /** 贊助 */
+  /** 贊助（v0.3.206：設置頁按鈕退役，欄位保留供未來復用；官方入口＝manifest fundingUrl） */
   sponsorshipUrl: string;
   /** 多文種轉寫方案為常駐功能，恆為 true（欄位保留為兼容舊 data.json；UI 開關已移除） */
   enableTransliteration: boolean;
@@ -217,15 +217,8 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           const subject = encodeURIComponent(this.T("set.feedback.open"));
           window.open(`mailto:${email}?subject=${subject}`, "_blank");
         });
-        const sponsorBtn = tabBar.createEl("button", {
-          text: this.T("set.sponsorship.open"),
-          cls: "li-settings-tab li-settings-sponsor-inline",
-        });
-        sponsorBtn.type = "button";
-        sponsorBtn.addEventListener("click", () => {
-          const url = this.plugin.settings.sponsorshipUrl.trim();
-          if (url) window.open(url, "_blank");
-        });
+        // 贊助按鈕已退役（v0.3.206 用戶令）：捐贈入口改走官方 manifest
+        // fundingUrl（Obsidian 設置→第三方插件頁的官方捐贈連結）。
         const resetBtn = tabBar.createEl("button", {
           text: this.T("set.reset"),
           cls: "li-settings-tab li-settings-reset-inline",
