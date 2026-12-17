@@ -51,6 +51,7 @@ import { installPinchZoom, stepZoom, clampZoom, ZOOM_DEFAULT } from "./editor-pi
 import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
+import { installEditorScrollGuard } from "./vertical/editor-scroll-guard";
 import { quoteBlockExtension } from "./editor-quote-block";
 import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { applyPanguToDom } from "./pangu-dom";
@@ -432,6 +433,22 @@ export default class VerticalWriterPlugin extends Plugin {
         try { if (f && "path" in f) previewCacheDrop((f as { path: string }).path); } catch { /* 隔離 */ }
       }));
       this.refreshVerticalFlow();
+      // 直排編輯態滾動守衛（v0.3.221）：面板喚出／鍵盤彈出→官方佈局調整把
+      // scrollLeft 一幀歸零（跳文檔開頭，真機症狀回報）——事件視窗內攔截恢復。
+      try {
+        this.register(installEditorScrollGuard({
+          isVerticalEditor: () => (typeof activeDocument !== "undefined" ? activeDocument : document).body?.classList?.contains("li-editor-vertical-active") ?? false,
+          activeScroller: () => {
+            const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+            if (!view) return null;
+            return view.getMode() === "preview"
+              ? (view.contentEl.querySelector(".markdown-preview-view") as HTMLElement | null)
+              : (view.contentEl.querySelector(".cm-scroller") as HTMLElement | null);
+          },
+        }));
+      } catch (e) {
+        console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
+      }
     } catch (e) {
       console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);
     }
