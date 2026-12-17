@@ -4188,6 +4188,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
   position: relative;
   left: 0; /* 蓋掉 lr 段 left:-4.5px——rl 官方已貼列首（右），任何位移皆跑位 */
+  right: 2.5px; /* v0.3.218：CDP 實錘 cb 右緣 948 超文字右緣 945.5＝右偏 2.5px（用戶症狀「仍向右偏」）；right:+2.5 相對左移 2.5 對齊文字右緣（列首側） */
   top: -2px;
 }
 /* 公式橫排孤島：lr/rl 同值（L2681 複合選擇器 rl 對應） */
