@@ -1311,16 +1311,21 @@ export default class VerticalWriterPlugin extends Plugin {
                 try { virt.snapshot(); virt.sweep(); } catch { /* 隔離 */ }
               }, 1200);
               // v0.3.55 方案 C 預熱：掛載段數達標即存快照（渲染結果快取，二次開檔即時）
+              // v0.3.230 載入延遲修：原 `>=5` 過早——大檔掛載中（93→243→305 段實錘）
+              // 就存殘缺快照，二次開檔注入殘缺版＝延遲照舊。改兩輪段數穩定才存。
               if (warmPath && typeof mv2?.data === "function") {
+                let prevKids = -1;
                 this.warmTimer = window.setInterval(() => {
                   try {
-                    if (sz.childElementCount >= 5) {
+                    const kids = sz.childElementCount;
+                    if (kids >= 5 && kids === prevKids) {
                       window.clearInterval(this.warmTimer!);
                       this.warmTimer = null;
                       void mv2.data!().then((raw: string) => {
                         try { previewCachePut(previewCacheKey(warmPath, raw), sz); } catch { /* 隔離 */ }
                       });
                     }
+                    prevKids = kids;
                   } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; }
                 }, 900);
                 // 16s 兜底：超時停錶並同步置 null，與 onunload 清理一致

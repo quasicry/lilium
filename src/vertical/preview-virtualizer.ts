@@ -122,9 +122,18 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	const sweep = (): void => {
 		if (!snap) return;
 		const snapMap = snap;
-		// 遲到段擴充：官方漸進掛載的晚到段（snapshot 後才出現的 el-*）自動納入快照。
-		// x 座標用 dirSign 化 rect 差（與 snapshot 同公式——v0.3.209 rl 鏡像：晚到段
-		// 不論掛在樹尾或對應位置，統一按「從前緣起算的正推進量」記帳，lr 恆現值）。
+		// v0.3.230 閃跳定讞修（尾部拖動實錘）：佔位符寬（快照 step）與真實段
+		// 佔位不一致（live 段寬 1092 對應佔位符 706 實錘）→每次卸載/插回總寬漂移
+		// →scrollWidth 變→rl 尾部 scrollLeft 被 clamp 反彈（-38106↔-38090 每幀
+		// 實錘）→視窗判定反覆穿越→視口段每幀在 live↔佔位符翻轉＝閃跳本體。
+		// 修法①（終版裁定）：**佔位符寬恆用快照 step、禁止即時校正**——
+		// cdp-af45 閉環實錘：任何即時改寬都會 self-excited（改寬→總寬變→sl 補償
+		// →scroll 事件→sweep 再改寫→每幀振盪 488px 實錘）。快照 step 來自掛載
+		// 穩定後量測，靜態偏差可容忍；動態改寫必振盪。
+		// 修法②判定滯回：卸載邊界（3×clientWidth）比插回邊界（2×）寬——
+		// 邊界段不會因 ±1px 抖動在兩態間反覆 toggle。
+		const UNLOAD_MULT = BUFFER_MULT + 1;
+		const LOAD_MULT = BUFFER_MULT;
 		const sign = dirSign();
 		const szRect = sz.getBoundingClientRect();
 		for (const kid of Array.from(sz.children)) {
@@ -144,7 +153,8 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// [docLeft - 緩衝, docLeft + clientWidth + 緩衝] 對 lr/rl 語義一致。
 		const docLeft = sign * pv.scrollLeft;
 		const vl = docLeft - BUFFER_MULT * pv.clientWidth;
-		const vr = docLeft + pv.clientWidth * (BUFFER_MULT + 1);
+		const vrUnload = docLeft + pv.clientWidth * (UNLOAD_MULT + 1);
+		const vrLoad = docLeft + pv.clientWidth * (LOAD_MULT + 1);
 		for (const [el, s] of snapMap) {
 			const cur0 = ph.get(el);
 			// v0.3.215 快照座標錯位修：已卸載段的凍結 x 可能記於官方掛載早期
@@ -156,16 +166,18 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			if (cur0 && cur0.ph.parentNode === sz) {
 				x = advanceX(cur0.ph, szRect, sign);
 			}
-			const off = x + s.w < vl || x > vr;
+			const offUnload = x + s.w < vl || x > vrUnload;
+			const offLoad = x + s.w < vl || x > vrLoad;
 			const cur = ph.get(el);
-			if (off && !cur && el.parentNode === sz) {
+			if (offUnload && !cur && el.parentNode === sz) {
 				const placeholder = createDiv();
 				placeholder.dataset.liVirtPh = "1";
+				// v0.3.230 終版：寬恆快照 step（即時校正必 self-excited 振盪）
 				placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
 				el.parentNode.insertBefore(placeholder, el);
 				el.remove();
 				ph.set(el, { ph: placeholder });
-			} else if (!off && cur) {
+			} else if (!offLoad && cur) {
 				// 僵屍佔位符防漏：ph 被官方渲染清理脫離 sz 時仍須插回，否則該段
 				// 永久缺段且 reveal() 對其失效（v0.3.205 排查修復）
 				const anchor: ChildNode | null =
