@@ -372,12 +372,16 @@ export default class VerticalWriterPlugin extends Plugin {
         (typeof activeDocument !== "undefined" ? activeDocument : document).documentElement,
       ));
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
-      // 移動端 swipe 手勢阻斷（官方 data-ignore-swipe 開關）：右起直排正文列
-      // 自右向左推進——觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢同向
-      // 衝突（真機症狀回報）。直排閘＋移動端下掛 workspace.containerEl。
+      // 移動端 swipe 手勢阻斷（官方 data-ignore-swipe 開關）：**僅右起直排**——
+      // 正文列自右向左推進，觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢
+      // 同向衝突（真機症狀回報）。左起直排向左滑與滾動反向＝官方手勢天然無衝突、
+      // 滑到盡頭自然喚面板——0.3.213 一刀切把 lr 也阻斷＝症狀回報「左起滑到盡頭
+      // 無法喚面板」真根因（v0.3.219 收口：閘加 li-vert-rl 限定）。rl 慤滑到盡頭
+      // 喚面板的邊界感知方案 0.3.216 真機證死已回滚，rl 維持阻斷＋抽屜鈕。
       try {
         this.register(installSwipeBlocker({
-          enabled: () => Platform.isMobile && this.isDocVertical(),
+          enabled: () => Platform.isMobile && this.isDocVertical()
+            && (typeof activeDocument !== "undefined" ? activeDocument : document).body?.classList?.contains("li-vert-rl"),
           workspaceContainer: () => (this.app.workspace as unknown as { containerEl?: HTMLElement }).containerEl ?? null,
         }));
       } catch (e) {
