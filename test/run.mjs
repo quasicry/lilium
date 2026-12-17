@@ -2684,6 +2684,13 @@ test("scroll 守衛閘：跳開頭攔截＋零誤傷面 17 斷言（spawnSync �
   assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
 });
 
+// ── 模式切換滾動錨定門禁（v0.3.222：孤兒模組收口）──
+test("mode-scroll-sync 閘：接線完整性＋持續取樣 14 斷言（spawnSync 門禁）", async () => {
+  const { spawnSync: ss } = await import("node:child_process");
+  const g = ss(process.execPath, [path.join(path.dirname(import.meta.filename), "mode-scroll-sync-gate.mjs"), ROOT], { encoding: "utf8" });
+  assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
+});
+
 // ── 終局紅綠：檔尾區（彙總列印後註冊的測試與 spawnSync 門禁）失敗也須 exit 1 ──
 if (failures.length) {
   for (const f of failures) console.error(`FAIL(tail): ${f.name}\n${f.e.stack ?? f.e.message}`);

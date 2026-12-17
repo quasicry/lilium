@@ -11,7 +11,7 @@
  * 舊使用者遷移：data.json 的 dict / dictStore / dictLookupCache 命名空間照舊讀寫；
  * vw 命名空間保留不寫不刪（lilium 重新啟用時資料仍在）。
  */
-import { Plugin, addIcon, MarkdownView, Platform, setIcon, WorkspaceLeaf } from "obsidian";
+import { Plugin, addIcon, MarkdownView, Platform, setIcon, WorkspaceLeaf, debounce } from "obsidian";
 import { LILIUM_ICON_ID, LILIUM_ICON_SVG, LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG, LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG } from "./brand-lilium-icon";
 import { registerNumberIcons } from "./command-number-icons";
 import { liNotice } from "./ui-hig";
@@ -63,6 +63,7 @@ import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./ve
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
 import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
+import { createModeScrollSync, detectViewMode, viewModeOf, type ModeScrollSync } from "./mode-scroll-sync";
 
 export default class VerticalWriterPlugin extends Plugin {
   /** v0.3.77：toggle 重入閘 */
@@ -87,6 +88,30 @@ export default class VerticalWriterPlugin extends Plugin {
   private pvVirtTimer: number | null = null;
   // 預熱輪詢錶：須記錄到實例欄位，onunload 才能清（否則卸載窗口內殘留）
   private warmTimer: number | null = null;
+  /** v0.3.222（lilith v3.1.9 修法移植）：模式切換滾動錨定——孤兒模組接線。
+   *  症狀＝模式切換/面板喚出後跳文檔開頭；錨定（beforeSwitch/afterSwitch）為正統通路，
+   *  與 editor-scroll-guard（事件視窗守衛）並行補覆蓋。 */
+  private modeScrollSync: ModeScrollSync = createModeScrollSync({
+    isEnabled: () => true,
+    getView: (leaf) => {
+      const v = (leaf as { view?: unknown }).view;
+      if (!v || typeof (v as { getMode?: unknown }).getMode !== "function") {
+        // getMode 缺失仍允許（viewModeOf 兼容讀法處理 1.14 API 變更）
+        if (!v || typeof (v as { currentMode?: unknown }).currentMode === "undefined") return null;
+      }
+      return {
+        view: {
+          getMode: () => viewModeOf(v) ?? "source",
+          containerEl: (v as { containerEl?: HTMLElement }).containerEl ?? null,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- CM6 內部 API 動態訪問（型別化需自寫 .d.ts，另行立項）——審計批次四。
+          editor: (v as { editor?: any }).editor ?? null,
+        },
+      };
+    },
+    getPagedGoto: () => null, // lilium 無分頁接管
+  });
+  /** 每個 markdown leaf 上次見到的檢視模式（mode 變化＝切換發生，r72 W2 契約） */
+  private modeLeaves = new WeakMap<object, string>();
   dataMutex!: DataMutex;
   /** 命令 id → 行動工具列序號圖示 id（registerNumberIcons 產物）。 */
   commandIconMap?: Record<string, string>;
@@ -400,11 +425,13 @@ export default class VerticalWriterPlugin extends Plugin {
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
         this.refreshVerticalFlow();
         this.updateDirectionIndicator();
+        this.debouncedTickModeScrollSync();
       }));
       this.registerEvent(this.app.workspace.on("layout-change", () => {
         this.refreshVerticalFlow();
         this.ensureDirectionHeaderButtons();
         this.updateDirectionIndicator();
+        this.debouncedTickModeScrollSync();
         // 空殼 leaf 清理：view.file 無者＝歷次 openFile/分屏累積殘留，
         // 疊多了拖慢直排切換（CM6 對每 leaf 重排）。layout-change 收口自動 detach。
         try {
@@ -433,6 +460,31 @@ export default class VerticalWriterPlugin extends Plugin {
         try { if (f && "path" in f) previewCacheDrop((f as { path: string }).path); } catch { /* 隔離 */ }
       }));
       this.refreshVerticalFlow();
+      // v0.3.222（lilith v3.1.9 修法移植②持續取樣）：錨只在事件輪取樣會過期——
+      // 捲動後若無新事件，pending 錨停留在進入那一刻（捲動前位置）→ 切回必跳開頭。
+      // 補「持續取樣」：捕獲層監聽 scroll，對發生源所在 markdown leaf 節流刷新錨
+      // （beforeSwitch）。原生捲動事件不攔不阻（capture 僅讀），行為零副作用。
+      const syncThrottle = new WeakMap<object, number>();
+      this.registerDomEvent(activeDocument ?? document, "scroll", (ev: Event) => {
+        try {
+          const t = ev.target as HTMLElement | null;
+          if (!t || !t.isConnected) return;
+          const viewEl = t.closest(".workspace-leaf");
+          if (!viewEl) return;
+          let hitLeaf: WorkspaceLeaf | null = null;
+          this.app.workspace.iterateAllLeaves((l) => {
+            if (hitLeaf) return;
+            const ce = (l as WorkspaceLeaf & { containerEl?: HTMLElement }).containerEl;
+            if (ce && (ce === viewEl || ce.contains(viewEl))) hitLeaf = l;
+          });
+          if (!hitLeaf) return;
+          const now = Date.now();
+          const last = syncThrottle.get(hitLeaf) ?? 0;
+          if (now - last < 150) return; // 150ms 節流
+          syncThrottle.set(hitLeaf, now);
+          this.modeScrollSync.beforeSwitch(hitLeaf);
+        } catch { /* 取樣失敗零副作用 */ }
+      }, { capture: true, passive: true } as AddEventListenerOptions);
       // 直排編輯態滾動守衛（v0.3.221）：面板喚出／鍵盤彈出→官方佈局調整把
       // scrollLeft 一幀歸零（跳文檔開頭，真機症狀回報）——事件視窗內攔截恢復。
       try {
@@ -982,6 +1034,42 @@ export default class VerticalWriterPlugin extends Plugin {
     }
   }
 
+
+  /**
+   * v0.3.222（lilith v3.1.9 修法移植）：模式切換滾動同步的模式對比鉤。
+   * 逐 leaf 對比前後模式：模式不變 → beforeSwitch 刷新錨；模式變化 → afterSwitch 輪詢恢復。
+   * 保守性：只對「同一 leaf 的模式變化」觸發；跨檔案切換模式不變 → 不觸發。
+   */
+  private tickModeScrollSync(): void {
+    try {
+      let leaves;
+      try {
+        leaves = this.app.workspace.getLeavesOfType("markdown");
+      } catch {
+        return;
+      }
+      for (const leaf of leaves) {
+        try {
+          const view = (leaf as { view?: unknown }).view as { getMode?: () => string; currentMode?: unknown } | null;
+          if (!view) continue;
+          const mode = detectViewMode(view);
+          if (!mode) continue;
+          const prev = this.modeLeaves.get(leaf);
+          if (prev === mode) {
+            this.modeScrollSync.beforeSwitch(leaf);
+          } else {
+            this.modeLeaves.set(leaf, mode);
+            if (prev !== undefined) {
+              this.modeScrollSync.afterSwitch(leaf);
+            }
+          }
+        } catch { /* 單 leaf 失敗不影響其餘 */ }
+      }
+    } catch { /* 同步偵測失敗不影響既有行為 */ }
+  }
+
+  /** 80ms debounce（切換後 layout-change 連發合併成一輪） */
+  private debouncedTickModeScrollSync = debounce(() => this.tickModeScrollSync(), 80, true);
 
   /**
    * 應用書向（核心）：文種偵測→flowFor 解析→DOM 寫入。
