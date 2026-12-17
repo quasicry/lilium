@@ -70,8 +70,14 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	// 高度用段快照 h 還原。
 	let snap: Map<HTMLElement, { x: number; w: number; h: number }> | null = null;
 	let raf = 0;
-	// 拆除旗標：teardown 後 snapshot/poll 不得再對已 detach 的 sizer 查詢
+	// 拆除旗標：teardown 後（或 leaf 復用重開檔致 sizer 已 detach）不再查詢
 	let disposed = false;
+	// v0.3.231 震盪修（真機「震盪、彈幀」定讞）：掛載期（snap.size 仍在成長）
+	// sweep 卸載會與官方漸進掛載拉鋸——官方掛段→sweep 卸段→官方再掛→視覺
+	// 震盪彈幀（cdp-b21 實錘掛載期末 sweep 即啟動卸載 42 段）。掛載穩定前
+	// sweep 只採樣不卸載（mountStable 翻真後放行）。宣告須在 sweep 之前
+	//（B42 TDZ 實錘：sweep 首調早於後置 let＝ReferenceError 全滅）。
+	let mountStable = false;
 	// v0.3.209（提案 §4.1）：直排塊軸方向因子——rl 下 x 語義反轉＋scrollLeft 為負。
 	// dirSign 每輪 snapshot/sweep 時重讀（書向可切換，不得安裝時定死）。
 	// 快照 x 統一化：x = dirSign * (el.left - szRect.left)——lr 恆為現值（零回歸），
@@ -121,6 +127,9 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 
 	const sweep = (): void => {
 		if (!snap) return;
+		// v0.3.231 掛載穩定前禁卸載（見 pollTimer 註釋）——snapshot 自身會把
+		// 樹上新段納帳，卸載放行由 mountStable 閘控制。
+		if (!mountStable) return;
 		const snapMap = snap;
 		// v0.3.230 閃跳定讞修（尾部拖動實錘）：佔位符寬（快照 step）與真實段
 		// 佔位不一致（live 段寬 1092 對應佔位符 706 實錘）→每次卸載/插回總寬漂移
@@ -219,16 +228,14 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		try {
 			snapshot();
 			sweep();
-			// v0.3.68：掛載輪詢每輪補跑草地文種直排島——官方漸進掛載遲到段
-			// 含蒙/滿/回鶻/八思巴文本時，首掛輪抓不到（x01 實證：szTag 已掛、
-			// 島 0）。dataset 標＋碼位快篩防重入，未命中成本≈一次 TreeWalker。
-			applyGrasslandIslands(sz);
 			const n = snap ? snap.size : 0;
 			if ((n === lastCount && n >= 5) || pollCount >= 15) {
+				mountStable = true;
 				window.clearInterval(pollTimer);
 			}
 			lastCount = n;
 		} catch {
+			mountStable = true;
 			window.clearInterval(pollTimer);
 		}
 	}, 800);

@@ -1104,6 +1104,54 @@ export default class VerticalWriterPlugin extends Plugin {
               if (cm) applyVerticalLsFix(cm);
             });
           } catch { /* 隔離 */ }
+          // v0.3.231 同步快照注入通道（cdp-b11/b12/b24 定讞）：原注入點躲在
+          // schedulePreviewVirtualizer 500ms debounce 後——hook 跑到時官方漸進
+          // 掛載已掛 13~50 段，`childElementCount <= 2` 條件永不滿足＝緩存
+          // 永不命中＝每次開檔 1.4s+ 官方慢掛載（真機「不能照常加載」根因）。
+          // b24 實證窗口：sizer 首現 265ms（kids=0）、layout-change 412ms、
+          // 500ms hook 更晚——全部錯過 kids<=2 窗口。本通道用 sizer 首現
+          // 即時注入：observe preview container（subtree）首見 sizer 且
+          // kids<=2 時命中注入；一次性（注入或首輪 sweep 後斷開）。
+          try {
+            this.app.workspace.iterateAllLeaves((leaf) => {
+              const leafEl = leaf.view?.containerEl?.closest?.(".workspace-leaf") as HTMLElement | null;
+              const pvEl = leafEl?.querySelector?.(".markdown-preview-view") as HTMLElement | null;
+              const szEl = leafEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
+              if (!leafEl || !pvEl) return;
+              if (pvEl.getBoundingClientRect().width <= 0) return;
+              const mv = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
+              const path = mv?.file?.path;
+              if (!path || typeof mv?.data !== "function") return;
+              // v0.3.231 熱修（B42 console 實錘）：tryInject 引用後宣告的 mo＝TDZ
+              // ReferenceError→每輪 hook 整段 try 斷掉→虛擬化器/warm/注入全滅。
+              // mo 提前宣告、tryInject 後置。
+              const mo = new MutationObserver(() => {
+                const pvNow = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
+                if (!pvNow || pvNow.getBoundingClientRect().width <= 0) return;
+                const szNow = pvNow.querySelector(":scope > .markdown-preview-sizer") as HTMLElement | null;
+                if (szNow && szNow.childElementCount > 2) { mo.disconnect(); return; }
+                if (szNow && szNow.childElementCount <= 2) {
+                  void mv.data!().then((raw: string) => {
+                    try {
+                      const key = previewCacheKey(path, raw);
+                      if (previewCacheHas(key) && szNow.childElementCount <= 2) {
+                        previewCacheInject(key, szNow);
+                        window.setTimeout(() => {
+                          try {
+                            const virt = this.pvVirts.get(leafEl);
+                            if (virt) { virt.snapshot(); virt.sweep(); }
+                          } catch { /* 隔離 */ }
+                        }, 100);
+                      }
+                    } catch { /* 隔離 */ }
+                    finally { mo.disconnect(); }
+                  });
+                }
+              });
+              mo.observe(document.body, {childList: true, subtree: true});
+              window.setTimeout(() => mo.disconnect(), 8000);
+            });
+          } catch { /* 隔離 */ }
         };
         window.requestAnimationFrame(() => window.requestAnimationFrame(fastFix));
         window.setTimeout(() => {
