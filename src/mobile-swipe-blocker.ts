@@ -10,61 +10,94 @@
  * DOM 攔截證死的真因：手勢不用滾動，registerCallback move 直接寫
  * drawer.style.transform——preventDefault 無效；touchstart 起點記錄先於攔截意圖。
  *
- * ## 症狀與修法
+ * ## 症狀與修法（v0.3.220 同步判定通路）
  * 右起直排（vertical-rl）正文列自右向左推進——觸屏向左滑＝內容滾動方向，
- * 與官方「向左滑喚出左面板」手勢同向衝突，手勢吃掉滾動。
- * 直排閘＋移動端下，給 workspace 根容器掛 `data-ignore-swipe="true"`
- * → 全 app 左右滑手勢不觸發（touchstart target 祖先鏈必過 workspace 容器）；
- * 橫排時移除。屬性在祖先鏈上即生效——無需攔事件，手勢根本不開始。
+ * 與官方「向左滑喚出左面板」手勢同向衝突，手勢吃掉滾動（真機症狀回報）。
+ * 0.3.216 邊界感知用 scroll 事件預掛/預摘屬性＝屬性切換跟不上手勢起點判定
+ * （時序競態）真機證死已回滾。本版改 **touchstart 捕獲階段同步判定**：
+ * 捕獲監聽掛 window（capture 先於 containerEl 的手勢 handler），同一個
+ * touchstart 內當場量活動編輯器滾動位置、當場掛/摘屬性——官方祖先鏈判定
+ * 在其後執行時屬性已正確，零時序競態：
+ * - 未到盡頭 → 掛屬性＝手勢放棄，滾動自然進行（保滾動）；
+ * - 已到盡頭（或不可橫滾） → 摘屬性＝手勢喚出面板；
+ * - touchend/touchcancel 一律摘除復位（不留殘留）。
+ * 左起直排向左滑與滾動反向＝官方手勢天然無衝突，不干預（0.3.219）。
  *
  * ## 副作用控制
- * 僅移動端＋直排閘；橫排/桌面零影響；官方屬性；直排態側欄走抽屜鈕。
+ * 僅移動端＋右起直排閘；橫排/左起/桌面零影響；官方屬性；判定取不到
+ * 滾動容器＝保守掛屬性（保滾動優先）。
  */
 
 /** 官方 swipe 豁免屬性 */
 export const IGNORE_SWIPE_ATTR = "data-ignore-swipe";
 
+/** 盡頭判定容差（px） */
+const EDGE_TOLERANCE_PX = 2;
+
 export interface SwipeBlockerOptions {
-  /** 是否啟用（移動端＋直排閘） */
+  /** 是否啟用（移動端＋右起直排閘） */
   enabled: () => boolean;
   /** 取得 workspace 根容器 */
   workspaceContainer: () => HTMLElement | null;
+  /** 取得活動編輯器的橫向滾動容器（編輯態 .cm-scroller／閱讀態 .markdown-preview-view） */
+  activeScroller: () => HTMLElement | null;
+}
+
+interface ScrollEdge {
+  /** 是否已到推進盡頭（或不可橫滾） */
+  atEdge: boolean;
+  /** 是否取得到有效容器 */
+  valid: boolean;
 }
 
 /**
- * 安裝 swipe 手勢阻斷（data-ignore-swipe 官方開關）。@returns disposer
+ * 右起直排盡頭判定：起點 scrollLeft≈0，推進為負，盡頭≈−max。
+ * max≤0＝不可橫滾＝視同盡頭（放行手勢）。
+ */
+export function judgeScrollEdge(sc: HTMLElement | null): ScrollEdge {
+  if (!sc) return { atEdge: false, valid: false };
+  const max = sc.scrollWidth - sc.clientWidth;
+  if (max <= 0) return { atEdge: true, valid: true };
+  const sl = sc.scrollLeft;
+  return { atEdge: sl <= -max + EDGE_TOLERANCE_PX, valid: true };
+}
+
+/**
+ * 安裝右起直排 swipe 邊界感知守衛（同步判定通路）。
+ * @returns disposer
  */
 export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
   if (typeof document === "undefined") return () => {};
-  let lastApplied: boolean | null = null;
+  const el = (): HTMLElement | null => opts.workspaceContainer();
 
-  const apply = (): void => {
-    const want = opts.enabled();
-    if (want === lastApplied) return;
-    lastApplied = want;
-    const el = opts.workspaceContainer();
-    if (!el) return;
-    if (want) {
-      el.setAttribute(IGNORE_SWIPE_ATTR, "true");
-    } else {
-      el.removeAttribute(IGNORE_SWIPE_ATTR);
-    }
+  const attach = (on: boolean): void => {
+    const c = el();
+    if (!c) return;
+    if (on) c.setAttribute(IGNORE_SWIPE_ATTR, "true");
+    else c.removeAttribute(IGNORE_SWIPE_ATTR);
   };
 
-  // 初始＋佈局變化時重申（workspace 容器可能重建）
-  apply();
-  const mo = new MutationObserver(() => apply());
-  mo.observe(document.body, { childList: true, subtree: false });
-  const onLayout = (): void => apply();
-  document.addEventListener("layout-change", onLayout);
-  window.addEventListener("resize", onLayout);
+  const onTouchStart = (ev: TouchEvent): void => {
+    if (!opts.enabled()) return;
+    const edge = judgeScrollEdge(opts.activeScroller());
+    // 取不到容器＝保守掛屬性（保滾動優先）；到盡頭＝摘屬性放手勢
+    attach(!(edge.valid && edge.atEdge));
+  };
+
+  const release = (): void => {
+    if (!opts.enabled()) return;
+    attach(false);
+  };
+
+  // window 捕獲階段：先於 workspace.containerEl 手勢 handler，同步判定
+  document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+  document.addEventListener("touchend", release, { capture: true, passive: true });
+  document.addEventListener("touchcancel", release, { capture: true, passive: true });
 
   return () => {
-    mo.disconnect();
-    document.removeEventListener("layout-change", onLayout);
-    window.removeEventListener("resize", onLayout);
-    const el = opts.workspaceContainer();
-    if (el && lastApplied) el.removeAttribute(IGNORE_SWIPE_ATTR);
-    lastApplied = null;
+    document.removeEventListener("touchstart", onTouchStart, { capture: true } as EventListenerOptions);
+    document.removeEventListener("touchend", release, { capture: true } as EventListenerOptions);
+    document.removeEventListener("touchcancel", release, { capture: true } as EventListenerOptions);
+    attach(false);
   };
 }

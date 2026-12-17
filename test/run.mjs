@@ -2653,12 +2653,11 @@ test("G-T1：藏文空格→tsheg 規則（恰 1 空格映射；≥2 空格/換�
   assert.equal(s.nativeToRoman(s.romanToNative("ma tri\nyis ge")), "ma tri\nyis ge", "多行往返");
 });
 
-// ── 移動端 swipe 手勢阻斷（data-ignore-swipe 官方開關）──
-test("swipe 阻斷：直排閘＋移動端掛 workspace.containerEl，橫排摘除", () => {
+// ── 移動端 swipe 手勢抑制（data-ignore-swipe 官方開關）──
+test("swipe 抑制：官方屬性＋接線（直排閘＋移動端）", () => {
   const src = fs.readFileSync(path.join(ROOT, "src", "mobile-swipe-blocker.ts"), "utf8");
   assert.ok(src.includes('data-ignore-swipe'), "官方豁免屬性常量");
-  assert.ok(src.includes("MutationObserver"), "workspace 容器重建重申");
-  assert.ok(src.includes('removeAttribute'), "橫排摘除");
+  assert.ok(src.includes('removeAttribute'), "屬性摘除通路");
   const main = fs.readFileSync(path.join(ROOT, "src", "main.ts"), "utf8");
   assert.ok(main.includes("installSwipeBlocker") && main.includes("Platform.isMobile") && main.includes("isDocVertical()"), "main.ts 接線＝移動端＋直排閘");
   assert.ok(!main.includes("disposeDrawerGuard"), "lilith drawer guard 未誤移植");
@@ -2668,6 +2667,13 @@ test("swipe 阻斷：直排閘＋移動端掛 workspace.containerEl，橫排摘�
 test("vertical 模組閘：6 模組 12 斷言（spawnSync 門禁）", async () => {
   const { spawnSync: ss } = await import("node:child_process");
   const g = ss(process.execPath, [path.join(path.dirname(import.meta.filename), "vertical-modules-gate.mjs")], { encoding: "utf8" });
+  assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
+});
+
+// ── 右起直排 swipe 邊界感知門禁（v0.3.220：同步判定通路）──
+test("swipe 邊界感知閘：同步判定 13 斷言（spawnSync 門禁）", async () => {
+  const { spawnSync: ss } = await import("node:child_process");
+  const g = ss(process.execPath, [path.join(path.dirname(import.meta.filename), "swipe-edge-gate.mjs"), ROOT], { encoding: "utf8" });
   assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
 });
 

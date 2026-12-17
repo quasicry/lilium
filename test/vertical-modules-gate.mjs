@@ -21,7 +21,9 @@ fs.mkdirSync(TMP, { recursive: true });
 // 最小 DOM stub：previewCacheKey 讀 document.body 的書向 class（Node 無 DOM）。
 // 僅需 classList 三方法——沿 obsidian-mock.cjs 體例。
 const bodyCls = new Set();
-class FakeEl {}
+class FakeEl {
+  instanceOf(cls) { return this instanceof cls || cls === FakeEl; } // obsidian 元素慣例 stub
+}
 globalThis.HTMLElement = FakeEl;
 globalThis.document = {
   body: {

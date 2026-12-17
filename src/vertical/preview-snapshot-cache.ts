@@ -79,6 +79,7 @@ export function previewCachePut(key: string, sizer: HTMLElement): void {
 			let oldest: string | null = null;
 			let ots = Infinity;
 			for (const [k, v] of cache) if (v.ts < ots) { ots = v.ts; oldest = k; }
+			if (oldest === null) oldest = cache.keys().next().value ?? null; // 同毫秒 ts＝Map 插入序首鍵（LRU 語義）
 			if (oldest) cache.delete(oldest);
 		}
 	} catch { /* 隔離：緩存失敗不影響渲染主路徑 */ }

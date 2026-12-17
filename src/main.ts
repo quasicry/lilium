@@ -372,17 +372,26 @@ export default class VerticalWriterPlugin extends Plugin {
         (typeof activeDocument !== "undefined" ? activeDocument : document).documentElement,
       ));
       this.registerEditorExtension(buildVerticalSelectExtension(() => this.isDocVertical()));
-      // 移動端 swipe 手勢阻斷（官方 data-ignore-swipe 開關）：**僅右起直排**——
+      // 移動端 swipe 手勢抑制（官方 data-ignore-swipe 開關）：**僅右起直排**——
       // 正文列自右向左推進，觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢
       // 同向衝突（真機症狀回報）。左起直排向左滑與滾動反向＝官方手勢天然無衝突、
       // 滑到盡頭自然喚面板——0.3.213 一刀切把 lr 也阻斷＝症狀回報「左起滑到盡頭
-      // 無法喚面板」真根因（v0.3.219 收口：閘加 li-vert-rl 限定）。rl 慤滑到盡頭
-      // 喚面板的邊界感知方案 0.3.216 真機證死已回滚，rl 維持阻斷＋抽屜鈕。
+      // 無法喚面板」真根因（v0.3.219 收口：閘加 li-vert-rl 限定）。
+      // v0.3.220：rl 也解除常掛阻斷，改 touchstart 捕獲階段同步判定（0.3.216
+      // scroll 預掛通路時序競態真機證死已回滾）——未到盡頭掛屬性保滾動、
+      // 到盡頭摘屬性放手勢喚面板、touchend 復位；取不到容器保守保滾動。
       try {
         this.register(installSwipeBlocker({
           enabled: () => Platform.isMobile && this.isDocVertical()
             && (typeof activeDocument !== "undefined" ? activeDocument : document).body?.classList?.contains("li-vert-rl"),
           workspaceContainer: () => (this.app.workspace as unknown as { containerEl?: HTMLElement }).containerEl ?? null,
+          activeScroller: () => {
+            const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+            if (!view) return null;
+            return view.getMode() === "preview"
+              ? (view.contentEl.querySelector(".markdown-preview-view") as HTMLElement | null)
+              : (view.contentEl.querySelector(".cm-scroller") as HTMLElement | null);
+          },
         }));
       } catch (e) {
         console.warn("[lilium] swipe blocker 安裝失敗（已隔離）:", e);
