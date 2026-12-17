@@ -61,7 +61,7 @@ import { installSwipeBlocker } from "./mobile-swipe-blocker";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
-import { previewCacheKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop } from "./vertical/preview-snapshot-cache";
+import { previewCacheKey, previewCacheFlowKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop, previewCacheSetStat, previewCacheStatMatch } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 import { createModeScrollSync, detectViewMode, viewModeOf, type ModeScrollSync } from "./mode-scroll-sync";
 
@@ -88,6 +88,11 @@ export default class VerticalWriterPlugin extends Plugin {
   private pvVirtTimer: number | null = null;
   // 預熱輪詢錶：須記錄到實例欄位，onunload 才能清（否則卸載窗口內殘留）
   private warmTimer: number | null = null;
+  // v0.3.234（e68 定讞）：warm 與 install 解耦——leaf 復用重開新檔時
+  // install 塊跳過＝新檔快照永不 put。記正在 warm 的 path 防重掛。
+  private warmPath: string | null = null;
+  // v0.3.234 常駐快照注入 observer（onload 一次建立、插件生命週期常駐）
+  private injectMo: MutationObserver | null = null;
   /** v0.3.222（lilith v3.1.9 修法移植）：模式切換滾動錨定——孤兒模組接線。
    *  症狀＝模式切換/面板喚出後跳文檔開頭；錨定（beforeSwitch/afterSwitch）為正統通路，
    *  與 editor-scroll-guard（事件視窗守衛）並行補覆蓋。 */
@@ -699,6 +704,9 @@ export default class VerticalWriterPlugin extends Plugin {
         window.clearInterval(this.warmTimer);
         this.warmTimer = null;
       }
+      // v0.3.234 常駐注入 observer 斷開
+      this.injectMo?.disconnect();
+      this.injectMo = null;
     });
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
@@ -1135,45 +1143,76 @@ export default class VerticalWriterPlugin extends Plugin {
           // 500ms hook 更晚——全部錯過 kids<=2 窗口。本通道用 sizer 首現
           // 即時注入：observe preview container（subtree）首見 sizer 且
           // kids<=2 時命中注入；一次性（注入或首輪 sweep 後斷開）。
+          // v0.3.234 常駐注入 observer（e31/e32 定讞）：rAF×2 後建的 mo 在
+          // 6× 節流真機上晚於官方 batch1（1194ms vs mo ~1335ms）＝窗口
+          // 永遠錯過。改為 onload 常駐（observe document.body 一次性建立），
+          // 回調輕量化＋50ms 節流，命中 kids<=2 即注入；WeakSet 防重注入。
           try {
-            this.app.workspace.iterateAllLeaves((leaf) => {
-              const leafEl = leaf.view?.containerEl?.closest?.(".workspace-leaf") as HTMLElement | null;
-              const pvEl = leafEl?.querySelector?.(".markdown-preview-view") as HTMLElement | null;
-              const szEl = leafEl?.querySelector?.(".markdown-preview-sizer") as HTMLElement | null;
-              if (!leafEl || !pvEl) return;
-              if (pvEl.getBoundingClientRect().width <= 0) return;
-              const mv = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
-              const path = mv?.file?.path;
-              if (!path || typeof mv?.data !== "function") return;
-              // v0.3.231 熱修（B42 console 實錘）：tryInject 引用後宣告的 mo＝TDZ
-              // ReferenceError→每輪 hook 整段 try 斷掉→虛擬化器/warm/注入全滅。
-              // mo 提前宣告、tryInject 後置。
-              const mo = new MutationObserver(() => {
-                const pvNow = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
-                if (!pvNow || pvNow.getBoundingClientRect().width <= 0) return;
-                const szNow = pvNow.querySelector(":scope > .markdown-preview-sizer") as HTMLElement | null;
-                if (szNow && szNow.childElementCount > 2) { mo.disconnect(); return; }
-                if (szNow && szNow.childElementCount <= 2) {
-                  void mv.data!().then((raw: string) => {
-                    try {
-                      const key = previewCacheKey(path, raw);
-                      if (previewCacheHas(key) && szNow.childElementCount <= 2) {
-                        previewCacheInject(key, szNow);
+            if (!this.injectMo) {
+              const tried = new WeakSet<Element>();
+              let pend = false;
+              this.injectMo = new MutationObserver(() => {
+                if (pend) return;
+                pend = true;
+                window.setTimeout(() => {
+                  pend = false;
+                  try {
+                    this.app.workspace.iterateAllLeaves((leaf) => {
+                      const leafEl = leaf.view?.containerEl?.closest?.(".workspace-leaf") as HTMLElement | null;
+                      if (!leafEl || tried.has(leafEl)) return;
+                      const pvEl = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
+                      if (!pvEl || pvEl.getBoundingClientRect().width <= 0) return;
+                      // v0.3.234 條件放寬（e39/e40 定讞）：真實時序官方首 batch 一次
+                      // 插 13 段，kids<=2 在 DOM 觀測粒度上不存在——條件改為
+                      // renderer.sections 齊備且有未渲染段（e30 實證：kids=103 時
+                      // 清段＋重建＋sections.el 全換＋rendered=true，官方後續
+                      // append 全跳過＝注入段存活，無需 kids<=2 窗口）。
+                      const mv = leaf.view as unknown as {
+                        file?: { path?: string; stat?: { mtime: number; size: number } } | null;
+                        previewMode?: { renderer?: { sections?: Array<{ el?: unknown; rendered?: boolean }> } };
+                      } | null;
+                      const path = mv?.file?.path;
+                      if (!path) return;
+                      const secs = mv.previewMode?.renderer?.sections;
+                      if (!secs || secs.length === 0) return;
+                      if (!secs.some((s) => !s.rendered)) return;
+                      tried.add(leafEl);
+                      try {
+                        // v0.3.234 stat 核對（e55 定讞）：掛載期間 view.data 不可用
+                        //（TypeError），改 flowKey＋TFile.stat 同步核對新鮮度。
+                        const key = previewCacheFlowKey(path);
+                        if (!previewCacheHas(key) || !previewCacheStatMatch(key, mv.file?.stat)) {
+                          tried.delete(leafEl);
+                          return;
+                        }
+                        const szNow = pvEl.querySelector(":scope > .markdown-preview-sizer") as HTMLElement | null;
+                        if (!szNow) { tried.delete(leafEl); return; }
+                        const snapEls = previewCacheInject(key, szNow);
+                        if (!snapEls || snapEls.length !== secs.length) { tried.delete(leafEl); return; }
+                        // v0.3.234 sections 對齊注入（e28~e30 定讞）：官方 renderer
+                        // 持 sections 段隊列漸進掛載，單純清段注入會被後續 batch
+                        // replace（e20 實錘）。把 sections[i].el 換成快照段＋
+                        // rendered=true——官方認可替換、跳過重掛＝注入段存活。
+                        try {
+                          for (let i = 0; i < secs.length; i++) {
+                            secs[i].el = snapEls[i];
+                            secs[i].rendered = true;
+                          }
+                        } catch { /* 對齊失敗＝官方照舊掛載，快照段被 replace（零回歸） */ }
                         window.setTimeout(() => {
                           try {
                             const virt = this.pvVirts.get(leafEl);
                             if (virt) { virt.snapshot(); virt.sweep(); }
+                            else tried.delete(leafEl);
                           } catch { /* 隔離 */ }
                         }, 100);
-                      }
-                    } catch { /* 隔離 */ }
-                    finally { mo.disconnect(); }
-                  });
-                }
+                      } catch { tried.delete(leafEl); }
+                    });
+                  } catch { /* 隔離 */ }
+                }, 50);
               });
-              mo.observe(document.body, {childList: true, subtree: true});
-              window.setTimeout(() => mo.disconnect(), 8000);
-            });
+              this.injectMo.observe(document.body, {childList: true, subtree: true});
+            }
           } catch { /* 隔離 */ }
         };
         window.requestAnimationFrame(() => window.requestAnimationFrame(fastFix));
@@ -1283,6 +1322,63 @@ export default class VerticalWriterPlugin extends Plugin {
    * 條件＝body 直排閘＋leaf 是 markdown preview（.markdown-preview-sizer 存在且無 .cm-editor）。
    * 橫排態或編輯態 leaf 一律拆除（官方原生漸進已在橫排生效，不干預）。
    */
+  /**
+   * v0.3.234 預熱（warm put）：與 install 解耦。完成信號＝renderer.sections
+   * 全 rendered（官方權威；e59/e60 定讞「兩輪 kids 相等」在節流真機永不成立）。
+   * 鍵＝flowKey（無 hash，e55：掛載期間 view.data 不可用）＋stat 對核對新鮮度。
+   * 每 900ms 輪詢一次，put 成功或 16s 兜底停錶。
+   */
+  private ensureWarm(leaf: unknown, _leafEl: HTMLElement, _sz: HTMLElement): void {
+    // v0.3.234（e81 定讞）：mv2/閉包 view 物件在官方開檔流程中整個換新——
+    // 閉包捕獲的舊 view.data 恆不是函數、舊 sections 恆不全 rendered＝
+    // 輪詢 16s 空轉。改每輪動態讀 leaf.view。
+    const view0 = (leaf as { view?: { file?: { path?: string } | null } } | null)?.view;
+    const path = view0?.file?.path;
+    if (!path) return;
+    if (this.warmPath === path) return; // 已在輪詢同檔
+    if (this.warmTimer !== null) { window.clearInterval(this.warmTimer); this.warmTimer = null; }
+    this.warmPath = path;
+    this.warmTimer = window.setInterval(() => {
+      try {
+        const view = (leaf as {
+          view?: {
+            containerEl?: HTMLElement | null;
+            file?: { path?: string; stat?: { mtime: number; size: number } } | null;
+            data?: string | (() => Promise<string>);
+            previewMode?: { renderer?: { sections?: Array<{ rendered?: boolean }> } };
+          } | null;
+        })?.view;
+        // v0.3.234（e88 定讞）：本 Obsidian 版本 view.data 是**檔案內容字串**
+        // （快取屬性，非函數）——0.3.231 的 mv.data() 假設在此版恆失敗。
+        // 兩態兼容：string 直接取值；函數則調用。
+        const dataVal = view?.data;
+        const rawReady = typeof dataVal === "string" ? dataVal : typeof dataVal === "function";
+        if (!view || !rawReady) return; // 掛載中 data 尚不可用——續輪詢
+        const secs = view.previewMode?.renderer?.sections;
+        if (secs && secs.length > 0 && secs.every((s) => s.rendered)) {
+          window.clearInterval(this.warmTimer!);
+          this.warmTimer = null;
+          this.warmPath = null;
+          const key = previewCacheFlowKey(path);
+          previewCacheSetStat(key, view.file?.stat ?? { mtime: 0, size: 0 });
+          const szNow = view.containerEl?.querySelector?.(".markdown-preview-view > .markdown-preview-sizer") as HTMLElement | null;
+          if (!szNow) return;
+          const doPut = (): void => { try { previewCachePut(key, szNow); } catch { /* 隔離 */ } };
+          if (typeof dataVal === "string") doPut();
+          else void (dataVal as () => Promise<string>)().then(doPut);
+        }
+      } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; this.warmPath = null; }
+    }, 900);
+    // 16s 兜底：超時停錶並同步置 null，與 onunload 清理一致
+    window.setTimeout(() => {
+      if (this.warmTimer !== null) {
+        window.clearInterval(this.warmTimer);
+        this.warmTimer = null;
+        this.warmPath = null;
+      }
+    }, 16000);
+  }
+
   private schedulePreviewVirtualizer(): void {
     if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
     this.pvVirtTimer = window.setTimeout(() => {
@@ -1342,14 +1438,16 @@ export default class VerticalWriterPlugin extends Plugin {
           // 二次開檔（sizer 段未掛全／掛載中）時注入快照跳過解析渲染。
           // key＝檔案路徑＋原文 hash（編輯即失效）；僅直排態讀寫（橫排零污染）。
           try {
-            const mv = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
+            const mv = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: string | (() => Promise<string>) } | null;
             const path = mv?.file?.path;
-            if (path && typeof mv?.data === "function" && sz.childElementCount <= 2) {
+            const dval = mv?.data;
+            if (path && (typeof dval === "string" || typeof dval === "function") && sz.childElementCount <= 2) {
               // sizer 只剩 pusher（掛載剛開始）——此時機點才注入（晚了官方已掛完）
-              void mv.data().then((raw) => {
+              // v0.3.234（e88）：view.data 兩態兼容（string＝內容快取；function＝方法）
+              const onData = (): void => {
                 try {
-                  const key = previewCacheKey(path, raw);
-                  if (previewCacheHas(key)) {
+                  const key = previewCacheFlowKey(path);
+                  if (previewCacheHas(key) && previewCacheStatMatch(key, mv.file?.stat)) {
                     previewCacheInject(key, sz);
                     // v0.3.55 關鍵：注入改變 sizer 內容——虛擬化快照須重採，否則
                     // 舊快照 x（注入前）與實際佔位錯位→sweep 恆卸載不插回
@@ -1362,10 +1460,12 @@ export default class VerticalWriterPlugin extends Plugin {
                     }, 100);
                   }
                 } catch { /* 隔離 */ }
-              });
+              };
+              if (typeof dval === "string") onData();
+              else void (dval as () => Promise<string>)().then(onData);
             }
           } catch { /* 隔離 */ }
-          const mv2 = leaf.view as unknown as { file?: { path?: string } | null; data?: () => Promise<string> } | null;
+          const mv2 = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: () => Promise<string> } | null;
           const warmPath = mv2?.file?.path;
           if (!this.pvVirts.has(leafEl)) {
             const virt = installPreviewVirtualizer(leafEl);
@@ -1381,34 +1481,13 @@ export default class VerticalWriterPlugin extends Plugin {
               window.setTimeout(() => {
                 try { virt.snapshot(); virt.sweep(); } catch { /* 隔離 */ }
               }, 1200);
-              // v0.3.55 方案 C 預熱：掛載段數達標即存快照（渲染結果快取，二次開檔即時）
-              // v0.3.230 載入延遲修：原 `>=5` 過早——大檔掛載中（93→243→305 段實錘）
-              // 就存殘缺快照，二次開檔注入殘缺版＝延遲照舊。改兩輪段數穩定才存。
-              if (warmPath && typeof mv2?.data === "function") {
-                let prevKids = -1;
-                this.warmTimer = window.setInterval(() => {
-                  try {
-                    const kids = sz.childElementCount;
-                    if (kids >= 5 && kids === prevKids) {
-                      window.clearInterval(this.warmTimer!);
-                      this.warmTimer = null;
-                      void mv2.data!().then((raw: string) => {
-                        try { previewCachePut(previewCacheKey(warmPath, raw), sz); } catch { /* 隔離 */ }
-                      });
-                    }
-                    prevKids = kids;
-                  } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; }
-                }, 900);
-                // 16s 兜底：超時停錶並同步置 null，與 onunload 清理一致
-                window.setTimeout(() => {
-                  if (this.warmTimer !== null) {
-                    window.clearInterval(this.warmTimer);
-                    this.warmTimer = null;
-                  }
-                }, 16000);
-              }
             }
-          } else {
+          }
+          // v0.3.234（e68 定讞）：warm 與 install 解耦——leaf 復用（已裝）重開
+          // 新檔時 install 塊跳過＝新檔快照永不 put（「兩輪穩定」時代的
+          // 首開-only 假設崩塌）。每次 schedule 輪詢對當前檔案 ensureWarm。
+          this.ensureWarm(leaf, leafEl, sz);
+          if (this.pvVirts.has(leafEl)) {
             const virt = this.pvVirts.get(leafEl)!;
             if (virt.isStale()) {
               // leaf 復用重開檔：舊實例捕獲的 sizer 已換新——拆除重裝

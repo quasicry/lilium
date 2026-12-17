@@ -42,6 +42,10 @@ const hashStr = (s: string): string => {
 /**
  * 內容簽名：檔案路徑＋原文。直排橫排共用（快照本身是橫排語義 HTML，
  * 注入目標容器由調用方保證同書向）。
+ * v0.3.234 起緩存鍵改用 previewCacheFlowKey（path@flow，無 hash）——
+ * 注入時刻 view.data 不可用（e55），hash 無法計算；新鮮度由
+ * previewCacheSetStat/previewCacheStatMatch（mtime/size）核對。
+ * 本函數保留供舊調用點兼容。
  */
 export function previewCacheKey(path: string, raw: string): string {
 	// 書向維度（lr/rl 隔離裁定）：同一檔案的 lr 快照（x 座標語義）不得被 rl 態
@@ -52,9 +56,34 @@ export function previewCacheKey(path: string, raw: string): string {
 	return `${path}@${flow}#${hashStr(raw)}`;
 }
 
-/** 是否有緩存可命中 */
+/** v0.3.234 緩存鍵（無內容 hash 版）：書向維度同 previewCacheKey。 */
+export function previewCacheFlowKey(path: string): string {
+	const flow = document.body.classList.contains("li-vert-rl")
+		? "rl"
+		: document.body.classList.contains("li-vert-lr") ? "lr" : "tb";
+	return `${path}@${flow}`;
+}
+
+/** 是否有緩存可命中（v0.3.234 stat 版：key 不含內容 hash，新鮮度由調用方以 mtime/size 核對） */
 export function previewCacheHas(key: string): boolean {
 	return cache.has(key);
+}
+
+/**
+ * v0.3.234 stat 對（e55 定讞）：官方漸進掛載期間 view.data 不可用
+ * （TypeError: mv.data is not a function）——內容 hash 無法在注入時刻算出。
+ * 改為 put 時記 stat（mtime/size），注入時同步讀 TFile.stat 核對一致才注入。
+ */
+const statMap = new Map<string, { mtime: number; size: number }>();
+
+export function previewCacheSetStat(key: string, stat: { mtime: number; size: number }): void {
+	statMap.set(key, stat);
+}
+
+export function previewCacheStatMatch(key: string, stat: { mtime: number; size: number } | null | undefined): boolean {
+	const s = statMap.get(key);
+	if (!s || !stat) return false;
+	return s.mtime === stat.mtime && s.size === stat.size;
 }
 
 /** 命中取快照（LRU 觸碰） */
@@ -68,6 +97,16 @@ function take(key: string): CacheEntry | null {
 /** 存快照（LRU 淘汰最舊） */
 export function previewCachePut(key: string, sizer: HTMLElement): void {
 	try {
+		// v0.3.234 sections 對齊注入（e28~e30 定讞）：快照須含佔位符段——
+		// 虛擬化器卸載後 sizer children = live 段 + ph 佔位符（305 全量），
+		// 注入時與官方 renderer.sections 一一對齊（sections[i].el=快照段[i]、
+		// rendered=true）——官方認可替換、不再重掛＝無重疊衝突（e20 教訓：
+		// 舊注入不含 ph、203 段對 304 sections 錯位；e17 教訓：清段注入被
+		// 官方 batch replace）。佔位符在注入態由虛擬化器正常接管。
+		// v0.3.234 佔位符保留：sizer children 全量（live + ph 佔位符）入快照，
+		// 供注入時與官方 renderer.sections 逐位對齊（e28~e30 實驗定讞——
+		// 官方 sections[i].el 替換＋rendered=true 後不再重掛＝無重疊衝突）。
+		// 僅排除 pusher（官方自身高度墊片，注入態由官方維護）。
 		const kids = Array.from(sizer.children).filter(
 			(e) => e.instanceOf(HTMLElement) && !e.classList.contains("markdown-preview-pusher"),
 		) as HTMLElement[];
@@ -101,30 +140,33 @@ function htmlToEl(html: string): Element | null {
 
 /**
  * 快照注入：把緩存段重建為元素插進 sizer（清掉官方已掛段落）。
- * 返回動態段元素清單（交回官方重掛——實作上交由渲染管線自然處理，
- * 這裡僅標記 data-li-snap-dynamic 供診斷）。
+ * v0.3.234 返回注入元素陣列（與官方 renderer.sections 逐位對齊用——
+ * 調用方將 sections[i].el 換為本陣列元素＋rendered=true，官方即認可
+ * 替換不再重掛＝e20 舊方案被 batch replace 的教訓根除）。
  * 注入後不主動觸發虛擬化——調用方（schedulePreviewVirtualizer 輪詢）會接管。
  */
-export function previewCacheInject(key: string, sizer: HTMLElement): boolean {
+export function previewCacheInject(key: string, sizer: HTMLElement): HTMLElement[] | null {
 	const e = take(key);
-	if (!e) return false;
+	if (!e) return null;
 	try {
 		// 清官方已掛段（保留 pusher）
 		for (const kid of Array.from(sizer.children)) {
 			if (kid.instanceOf(HTMLElement) && !kid.classList.contains("markdown-preview-pusher")) kid.remove();
 		}
 		const frag = createFragment();
+		const els: HTMLElement[] = [];
 		for (const seg of e.segments) {
 			const el = htmlToEl(seg.html);
 			// eslint-disable-next-line obsidianmd/prefer-instanceof -- htmlToEl 產物恆主窗 Element（內存快照非彈窗節點）
 			if (el instanceof HTMLElement) {
 				if (seg.dynamic) el.dataset.liSnapDynamic = "1";
+				els.push(el);
 				frag.appendChild(el);
 			}
 		}
 		sizer.appendChild(frag);
-		return true;
+		return els;
 	} catch {
-		return false;
+		return null;
 	}
 }

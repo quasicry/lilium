@@ -167,11 +167,15 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 					h: kid.getBoundingClientRect().height || 648,
 				});
 			} else {
-				const x0 = advanceX(kid, szRect, sign);
-				// 視窗±緩衝帶外＝不重採（rect 都不量）
+				// v0.3.234（e100/e101 定讞）：帶外預判提前——用快照帳 s0.x/s0.w
+				// 先判帶內外，帶外直接 continue（零 rect）。原實現 advanceX 即時
+				// rect 在預判前＝每段 1~4 rect × 305 段 × 每幀 sweep＝8k+ rect/s
+				// （注入態 305 live 全在樹時實錘）＝0.3.232 rect 風暴規模復活。
+				// 帳面 x 漂移由帶寬（BUFFER_MULT=2×cw）容錯＋帶內重採修正。
 				const cw0 = pv.clientWidth;
 				const docL0 = sign * pv.scrollLeft;
-				if (x0 + s0.w < docL0 - BUFFER_MULT * cw0 || x0 > docL0 + cw0 * (UNLOAD_MULT + 1)) continue;
+				if (s0.x + s0.w < docL0 - BUFFER_MULT * cw0 || s0.x > docL0 + cw0 * (UNLOAD_MULT + 1)) continue;
+				const x0 = advanceX(kid, szRect, sign);
 				const sib = kid.nextElementSibling;
 				const sibLive = sib?.instanceOf(HTMLElement) && sib.dataset.liVirtPh !== "1" && !sib.classList.contains("markdown-preview-pusher");
 				const prev = kid.previousElementSibling;
