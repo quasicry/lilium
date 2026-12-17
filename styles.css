@@ -3958,6 +3958,18 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-property {
   width: 100% !important;
 }
+/* v0.3.227：彈窗內部恢復原生——0.3.224/225 的 mc text-align:right 被彈窗內容
+   繼承（值文字右對齊貼正文列＝CDP meta34/35 實錘）、0.3.52 的 Add property
+   vertical-rl 規則命中彈窗內按鈕（29×123.5 豎排＝非原生）。
+   rl 彈窗（.metadata-content 內部）＝原生橫排樣式（與 lr 同）：text-align 覆回
+   start＋Add property 恢復 horizontal-tb（CDP meta36 原型驗證：Add 橫排 123.5×29、
+   行左對齊與 lr 原生一致）。 */
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
+  text-align: start !important;
+}
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content .metadata-add-button {
+  writing-mode: horizontal-tb !important;
+}
 
 /* v0.3.75（既定裁定）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
    改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow

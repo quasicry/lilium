@@ -28,10 +28,15 @@ assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*min-width:\s*260px\
   "rl content min-width 260px（對齊 lr 實測展開寬）");
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-property\s*\{[^}]*width:\s*100%\s*!important/.test(css),
   "rl 屬性行撐滿 content");
+// ⑤彈窗內部恢復原生（v0.3.227）：text-align start＋Add property 橫排
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*text-align:\s*start\s*!important/.test(css),
+  "rl 彈窗內 text-align 覆回 start（撤 right 繼承污染）");
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content \.metadata-add-button\s*\{[^}]*writing-mode:\s*horizontal-tb\s*!important/.test(css),
+  "rl 彈窗內 Add property 恢復橫排原生");
 // 零誤傷：兩條規則必帶 li-vert-rl 限定（lr 幾何不動）
 const mcBlock = css.slice(css.indexOf("v0.3.224"));
 assert.ok(!/^body\.li-vert-lr/m.test(mcBlock.split("/* v0.3.")[1] ? mcBlock : ""), "lr 幾何未被本段觸及");
 assert.ok(css.includes(".metadata-container.is-collapsed {") || css.includes(".metadata-container.is-collapsed{"),
   "collapsed 態既有壓縮（0.3.54）仍在");
 
-console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，9 斷言）");
+console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，11 斷言）");
