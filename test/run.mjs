@@ -2691,6 +2691,13 @@ test("mode-scroll-sync 閘：接線完整性＋持續取樣 14 斷言（spawnSyn
   assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
 });
 
+// ── rl 屬性面板適配門禁（v0.3.224）──
+test("metadata-rl 閘：rl 屬性欄壓佔位＋彈窗右錨 5 斷言（spawnSync 門禁）", async () => {
+  const { spawnSync: ss } = await import("node:child_process");
+  const g = ss(process.execPath, [path.join(path.dirname(import.meta.filename), "metadata-rl-gate.mjs"), ROOT], { encoding: "utf8" });
+  assert.strictEqual(g.status, 0, `gate exit 0\n${g.stdout ?? ""}\n${g.stderr ?? ""}`);
+});
+
 // ── 終局紅綠：檔尾區（彙總列印後註冊的測試與 spawnSync 門禁）失敗也須 exit 1 ──
 if (failures.length) {
   for (const f of failures) console.error(`FAIL(tail): ${f.name}\n${f.e.stack ?? f.e.message}`);

@@ -3928,6 +3928,25 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   block-size: auto !important;
 }
 
+/* v0.3.224：rl（右起直排）屬性面板適配——症狀回報兩項：
+   ①屬性與文檔標題之間大片空白＝常態 mc width:100% !important 佔位一整欄寬
+     （CDP 實錘 mc w1024 x-80，正文列被推遠）——collapsed 態 0.3.54 已壓 96px，
+     常態（not-collapsed，heading 常顯方案 0.3.51）漏壓。
+   ②折疊指示器彈窗開向＝content absolute 浮層未設 left，static 位置左對齊 mc
+     往左延伸＝「向左開」；rl 裁定彈窗錨 mc 右緣向右下展開（right:8px＋left:auto）。
+   兩條均 body.li-vert-rl 限定（lr 幾何 0.3.51~96 裁定值不動＝零誤傷）。
+   CDP 原型驗證（meta22~24）：mc x848 w96 貼標題（title x960.9）；彈窗右緣貼
+   mc 右緣內縮 8px。 */
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) {
+  width: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+}
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
+  left: auto !important;
+  right: 8px !important;
+}
+
 /* v0.3.75（既定裁定）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
    改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow
    加 .li-flow-fade-out（淡出下滑）、書向切換後移除並掛 .li-flow-fade-in
