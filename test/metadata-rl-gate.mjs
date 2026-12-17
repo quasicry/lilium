@@ -13,15 +13,20 @@ const css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
 // ①rl 常態屬性欄壓佔位 96px（症狀：屬性與標題間大片空白＝mc w1024 佔位）
 assert.ok(css.includes('body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed)'),
   "rl 常態壓縮規則存在（body.li-vert-rl 限定）");
-// ②rl 彈窗向右開（錨 mc 右緣 right:8 + left:auto）
+// ②rl 彈窗向左開（錨 mc 右緣 right:104＝mc 96px 寬＋8px 間距，整體在 mc 左側展開，與 lr 區分）
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*left:\s*auto\s*!important/.test(css),
   "rl 彈窗 left:auto（撤 static 左錨）");
-assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*right:\s*8px\s*!important/.test(css),
-  "rl 彈窗 right:8px（錨右緣向右下展開）");
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*right:\s*104px\s*!important/.test(css),
+  "rl 彈窗 right:104px（整體在 mc 左側＝向左開）");
+// ③「屬性」詞（heading）推到屬性面板欄右緣
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container:not\(\.is-collapsed\)\s*\{[^}]*text-align:\s*right\s*!important/.test(css),
+  "rl heading 推欄右（text-align:right）");
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container\.is-collapsed\s*\{[^}]*text-align:\s*right\s*!important/.test(css),
+  "rl collapsed 態 heading 同步右移");
 // 零誤傷：兩條規則必帶 li-vert-rl 限定（lr 幾何不動）
 const mcBlock = css.slice(css.indexOf("v0.3.224"));
 assert.ok(!/^body\.li-vert-lr/m.test(mcBlock.split("/* v0.3.")[1] ? mcBlock : ""), "lr 幾何未被本段觸及");
 assert.ok(css.includes(".metadata-container.is-collapsed {") || css.includes(".metadata-container.is-collapsed{"),
   "collapsed 態既有壓縮（0.3.54）仍在");
 
-console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，5 斷言）");
+console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，7 斷言）");
