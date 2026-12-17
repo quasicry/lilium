@@ -23,10 +23,15 @@ assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container:not\(\.is-collapsed\)\s*\{
   "rl heading 推欄右（text-align:right）");
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container\.is-collapsed\s*\{[^}]*text-align:\s*right\s*!important/.test(css),
   "rl collapsed 態 heading 同步右移");
+// ④面板大小對齊 lr（v0.3.226）：content min-width 260＋屬性行撐滿
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*min-width:\s*260px\s*!important/.test(css),
+  "rl content min-width 260px（對齊 lr 實測展開寬）");
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-property\s*\{[^}]*width:\s*100%\s*!important/.test(css),
+  "rl 屬性行撐滿 content");
 // 零誤傷：兩條規則必帶 li-vert-rl 限定（lr 幾何不動）
 const mcBlock = css.slice(css.indexOf("v0.3.224"));
 assert.ok(!/^body\.li-vert-lr/m.test(mcBlock.split("/* v0.3.")[1] ? mcBlock : ""), "lr 幾何未被本段觸及");
 assert.ok(css.includes(".metadata-container.is-collapsed {") || css.includes(".metadata-container.is-collapsed{"),
   "collapsed 態既有壓縮（0.3.54）仍在");
 
-console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，7 斷言）");
+console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，9 斷言）");

@@ -3951,6 +3951,12 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
   left: auto !important;
   right: 104px !important;
+  /* v0.3.226：面板大小對齊 lr——rl 島繼承下屬性行 grid 值欄塌縮（row w144 vs
+     lr 實測 234，content 170 vs 260）。min-width 260 對齊 lr 展開寬＋row 撐滿。 */
+  min-width: 260px !important;
+}
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-property {
+  width: 100% !important;
 }
 
 /* v0.3.75（既定裁定）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
