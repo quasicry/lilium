@@ -148,12 +148,40 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		for (const kid of Array.from(sz.children)) {
 			if (!(kid.instanceOf(HTMLElement))) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
-			if (!snapMap.has(kid)) {
+			// v0.3.233 v3 漂移修（cdp-d13/d17 實錘）：快照 step 是掛載穩定期量測，
+			// 字體後載/pangu 後處理後真實推進已變（遠滾回滾淨漂移 +219px）——
+			// 佔位寬與真實推進的系統差在滾動中每次卸載/插回瞬時改變總寬→rl 尾
+			// clamp→列位移＝「加載錯位」。v2（自身寬+16）在直下列寬語義下嚴重
+			// 不足（佔位鏈塌縮→總寬爆塌→sl 彈回 -4582 實錘）＝廢棄。
+			// v3：**視口附近 live 段每次 sweep 重採推進差**（先推進量預判，僅對
+			// 視窗±緩衝帶內的段做 rect 重採——d22 實錘：無預判對樹上 304 段全量
+			// 重採＝rect 風暴復活 long task 21 個 ltMax 340）。掛載期過時 step
+			// 隨滾動覆蓋逐步被當下真值取代——佔位寬（=s.w）隨之精確。
+			// 無即時改寫已插出佔位符＝不自激（af45 教訓保持：改的是快照帳，
+			// 佔位符 DOM 寫一次終身不動）。
+			const s0 = snapMap.get(kid);
+			if (!s0) {
 				snapMap.set(kid, {
 					x: advanceX(kid, szRect, sign),
 					w: kid.getBoundingClientRect().width + 16,
 					h: kid.getBoundingClientRect().height || 648,
 				});
+			} else {
+				const x0 = advanceX(kid, szRect, sign);
+				// 視窗±緩衝帶外＝不重採（rect 都不量）
+				const cw0 = pv.clientWidth;
+				const docL0 = sign * pv.scrollLeft;
+				if (x0 + s0.w < docL0 - BUFFER_MULT * cw0 || x0 > docL0 + cw0 * (UNLOAD_MULT + 1)) continue;
+				const sib = kid.nextElementSibling;
+				const sibLive = sib?.instanceOf(HTMLElement) && sib.dataset.liVirtPh !== "1" && !sib.classList.contains("markdown-preview-pusher");
+				const prev = kid.previousElementSibling;
+				const prevLive = prev?.instanceOf(HTMLElement) && prev.dataset.liVirtPh !== "1" && !prev.classList.contains("markdown-preview-pusher");
+				let w0 = s0.w;
+				if (sibLive) w0 = Math.abs(advanceX(sib as HTMLElement, szRect, sign) - x0);
+				else if (prevLive) w0 = Math.abs(x0 - advanceX(prev as HTMLElement, szRect, sign));
+				if (w0 > 0 && w0 < 4096) {
+					snapMap.set(kid, { x: x0, w: w0, h: kid.getBoundingClientRect().height || s0.h || 648 });
+				}
 			}
 		}
 		// v0.3.209（提案 §4.1）：視窗判定改 dirSign 化推進座標。Chrome 規範行為：
@@ -181,7 +209,17 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			if (offUnload && !cur && el.parentNode === sz) {
 				const placeholder = createDiv();
 				placeholder.dataset.liVirtPh = "1";
-				// v0.3.230 終版：寬恆快照 step（即時校正必 self-excited 振盪）
+				// v0.3.233 漂移修（cdp-d12/d13 實錘）：v0.3.230 佔位寬恆用掛載期
+				// 快照 step——但真實段推進在字體後載/pangu 後處理後已變（一輪遠滾
+				// 回滾淨漂移 +219px），滾動中每次卸載/插回集合變化都瞬時改變總寬
+				// →rl 尾 clamp→整體列位移＝「加載錯位」。
+				// 修（v2，d14 教訓）：佔位寬 = **本段自身真實 rect 寬＋段距 16**。
+				// 兄弟推進差方案（v1）在佔位鏈區放大誤差滾雪球（總寬爆 126930px）
+				// ＝廢棄。自身寬是單段量測無鏈式誤差；與真實推進的差僅段間距
+				// 一項，且寫一次終身不動＝無即時校正不自激（af45 教訓保持）。
+				// v0.3.233 v3：佔位寬回歸快照 step（s.w）——快照由上方 v3 重採邏輯
+				// 保持新鮮（視口附近 live 段每次 sweep 重採推進差）。v2 自身寬+16
+				// 在直下列寬語義下嚴重不足＝廢棄（d17 佔位鏈塌縮實錘）。
 				placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
 				el.parentNode.insertBefore(placeholder, el);
 				el.remove();
