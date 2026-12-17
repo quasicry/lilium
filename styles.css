@@ -3970,6 +3970,12 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content .metadata-add-button {
   writing-mode: horizontal-tb !important;
 }
+/* v0.3.228（用戶裁定）：rl 屬性折疊指示器朝左‹——原生 chevron-down（V 尖朝下）
+   在 rl 屬性欄語義應鏡像為尖朝左（列展開方向反向）。rotate(90deg) 順時針＝尖朝左
+   （CDP meta41 實測 ‹ 形）。lr 指示器不動。 */
+body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator svg.svg-icon {
+  transform: rotate(90deg) !important;
+}
 
 /* v0.3.75（既定裁定）：橫排↔直排切換滑動過渡動畫——writing-mode 不可 CSS 過渡，
    改「淡出→切換→淡入＋輕微滑移」編排掩蓋重建閃變：JS 在 toggleVerticalFlow

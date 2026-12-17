@@ -33,10 +33,13 @@ assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*text-align:\s*start
   "rl 彈窗內 text-align 覆回 start（撤 right 繼承污染）");
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content \.metadata-add-button\s*\{[^}]*writing-mode:\s*horizontal-tb\s*!important/.test(css),
   "rl 彈窗內 Add property 恢復橫排原生");
+// ⑥rl 屬性折疊指示器朝左‹（v0.3.228 用戶裁定）
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-properties-heading \.collapse-indicator svg\.svg-icon\s*\{[^}]*transform:\s*rotate\(90deg\)\s*!important/.test(css),
+  "rl 屬性指示器 chevron 尖朝左（rotate 90deg）");
 // 零誤傷：兩條規則必帶 li-vert-rl 限定（lr 幾何不動）
 const mcBlock = css.slice(css.indexOf("v0.3.224"));
 assert.ok(!/^body\.li-vert-lr/m.test(mcBlock.split("/* v0.3.")[1] ? mcBlock : ""), "lr 幾何未被本段觸及");
 assert.ok(css.includes(".metadata-container.is-collapsed {") || css.includes(".metadata-container.is-collapsed{"),
   "collapsed 態既有壓縮（0.3.54）仍在");
 
-console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，11 斷言）");
+console.log("[metadata-rl-gate] 門禁通過（rl 屬性面板適配，12 斷言）");
