@@ -97,20 +97,17 @@ function take(key: string): CacheEntry | null {
 /** 存快照（LRU 淘汰最舊） */
 export function previewCachePut(key: string, sizer: HTMLElement): void {
 	try {
-		// v0.3.234 sections 對齊注入（e28~e30 定讞）：快照須含佔位符段——
-		// 虛擬化器卸載後 sizer children = live 段 + ph 佔位符（305 全量），
-		// 注入時與官方 renderer.sections 一一對齊（sections[i].el=快照段[i]、
-		// rendered=true）——官方認可替換、不再重掛＝無重疊衝突（e20 教訓：
-		// 舊注入不含 ph、203 段對 304 sections 錯位；e17 教訓：清段注入被
-		// 官方 batch replace）。佔位符在注入態由虛擬化器正常接管。
-		// v0.3.234 佔位符保留：sizer children 全量（live + ph 佔位符）入快照，
-		// 供注入時與官方 renderer.sections 逐位對齊（e28~e30 實驗定讞——
-		// 官方 sections[i].el 替換＋rendered=true 後不再重掛＝無重疊衝突）。
-		// 僅排除 pusher（官方自身高度墊片，注入態由官方維護）。
+		// v0.3.235 警示（真機症狀「加載到中途後面內容沒有」定讞）：本函數以
+		// sizer children 為源——虛擬化器卸載過後 sizer 內是 ph 空殼，存進快照
+		// ＝注入態後半文檔空白。改用 previewCachePutFromSections（官方 sections
+		// el 為源，卸載段 el 仍在記憶體、outerHTML 完整且與 sections 1:1 對齊）。
+		// 本函數保留供兼容，不再被 warm 主鏈調用。
 		const kids = Array.from(sizer.children).filter(
 			(e) => e.instanceOf(HTMLElement) && !e.classList.contains("markdown-preview-pusher"),
 		) as HTMLElement[];
 		if (kids.length < 3) return; // 過小文檔不值得緩存（渲染本來就快）
+		// v0.3.235 防污閘：含 ph 空殼＝快照殘缺，拒存（寧可 cache miss 走慢路）
+		if (kids.some((el) => el.dataset.liVirtPh === "1")) return;
 		const segments = kids.map((el) => ({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) }));
 		cache.set(key, { hash: key, segments, count: kids.length, ts: Date.now() });
 		// LRU 淘汰
@@ -122,6 +119,40 @@ export function previewCachePut(key: string, sizer: HTMLElement): void {
 			if (oldest) cache.delete(oldest);
 		}
 	} catch { /* 隔離：緩存失敗不影響渲染主路徑 */ }
+}
+
+/**
+ * v0.3.235 sections 源快照（真機「加載到中途後面內容沒有」定讞）：
+ * sizer children 源受虛擬化卸載污染（遠段已換 ph 空殼）——改從官方
+ * renderer.sections[i].el 取 outerHTML：卸載段 el 仍被官方持有（detached
+ * 但內容完整）、天然與 sections 1:1 對齊、不受滾動卸載時序影響。
+ * 任一段 el 缺失／非 HTMLElement 即拒存（寧可 miss 走官方慢路）。
+ */
+export function previewCachePutFromSections(
+	key: string,
+	sections: Array<{ el?: unknown; rendered?: boolean }>,
+): boolean {
+	try {
+		if (!sections || sections.length < 3) return false;
+		const segments: Array<{ html: string; dynamic: boolean }> = [];
+		for (const s of sections) {
+			const el = s?.el;
+			if (!(el instanceof HTMLElement)) return false;
+			segments.push({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) });
+		}
+		cache.set(key, { hash: key, segments, count: segments.length, ts: Date.now() });
+		// LRU 淘汰
+		while (cache.size > MAX_ENTRIES) {
+			let oldest: string | null = null;
+			let ots = Infinity;
+			for (const [k, v] of cache) if (v.ts < ots) { ots = v.ts; oldest = k; }
+			if (oldest === null) oldest = cache.keys().next().value ?? null;
+			if (oldest) cache.delete(oldest);
+		}
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /** 淘汰指定 key（檔案編輯／切書向時調用） */

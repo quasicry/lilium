@@ -102,7 +102,19 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// 時看不到它們→插回分支永不觸發（0.3.40-0.3.42 紅燈定讞：滾動後視口段
 		// 停在佔位符、live 段恆 0-2）。合併式：先繼承舊快照全部條目，再更新樹上段
 		// 的最新幾何（掛載中官方漸進新段自動納入）。
-		const merged = new Map<HTMLElement, { x: number; w: number; h: number }>(snap ?? []);
+		// v0.3.235 排污修（真機「加載到中途後面內容沒有」f21 定讞）：繼承條目
+		// 剔除已脫離本 sizer 的 el——leaf 復用重開檔時 pv/sz 元素不換新（isStale
+		// false）＝舊實例連同舊 snapMap/ph 記錄被帶入新檔；注入清段後舊 el 全部
+		// detach，殘留條目在 sweep 插回分支走「僵屍 ph」路徑被 appendChild 到
+		// sizer 尾部＝重複段＋佔位鏈重複累加（f21 實錘 kids 611／scrollWidth
+		// -71545 兩代鏈共存）。舊 el 重開後永不會以合法途徑回到樹上（新檔段全
+		// 是新 el）＝剔除零風險；樹上卸載段（本檔虛擬化正常態）el 雖 detach 但
+		// 有 ph 記錄在樹——須保留（0.3.43 修的語義不變），以 ph 記錄存在為準。
+		const inherited = new Map<HTMLElement, { x: number; w: number; h: number }>();
+		if (snap) for (const [el, s] of snap) {
+			if (el.isConnected && (el.parentNode === sz || ph.has(el))) inherited.set(el, s);
+		}
+		const merged = new Map<HTMLElement, { x: number; w: number; h: number }>(inherited);
 		// v0.3.43 關鍵修：直排下 offsetLeft 語義失真（CDP 實錘 mod-header offL=33 vs
 		// rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep
 		// off 判定恆真→全卸不插回。改用 getBoundingClientRect 相對 sizer 的 x——
@@ -239,7 +251,11 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 				if (anchor) {
 					sz.insertBefore(el, anchor);
 				} else {
-					sz.appendChild(el);
+					// v0.3.235（f21 定讞）：無錨位＝ph 記錄已失效（重開檔排污場景）
+					// ——append 到 sizer 尾部會造成重複段＋佈局錯位，拒插（下輪
+					// snapshot 排污繼承會把此 el 條目剔除，el 交由 GC）。
+					ph.delete(el);
+					continue;
 				}
 				cur.ph.remove();
 				ph.delete(el);
@@ -293,8 +309,9 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 					entry.ph.parentNode.insertBefore(el, entry.ph);
 					entry.ph.remove();
 				} else if (sz.isConnected) {
-					// 僵屍佔位符：ph 隨官方子樹重建已 detach——el 直接插回 sizer 尾部防缺段
-					sz.appendChild(el);
+					// v0.3.235（f21 定讞）：僵屍 ph 的 el 不再 append 回 sizer——teardown
+					// 場景（leaf 關閉／重開檔重裝）sizer 已屬新內容，舊 el append＝重複段
+					// ＋佈局錯位。直接丟棄記錄，el 交由 GC。
 				}
 			}
 			ph.clear();

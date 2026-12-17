@@ -134,7 +134,7 @@ test("preview-snapshot-cache：put/has/drop 生命週期＋LRU 上限 5", () => 
   document.body.classList.remove("li-vert-rl", "li-vert-lr");
   const sizer = () => {
     const kids = [];
-    const mk = () => Object.assign(new FakeEl(), { outerHTML: "<p></p>", querySelector: () => null, classList: { contains: () => false } });
+    const mk = () => Object.assign(new FakeEl(), { outerHTML: "<p></p>", querySelector: () => null, classList: { contains: () => false }, dataset: {} });
     const el = {
       children: kids,
       appendChild: (c) => kids.push(c),

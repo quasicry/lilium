@@ -61,7 +61,7 @@ import { installSwipeBlocker } from "./mobile-swipe-blocker";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
-import { previewCacheKey, previewCacheFlowKey, previewCacheHas, previewCachePut, previewCacheInject, previewCacheDrop, previewCacheSetStat, previewCacheStatMatch } from "./vertical/preview-snapshot-cache";
+import { previewCacheKey, previewCacheFlowKey, previewCacheHas, previewCachePut, previewCachePutFromSections, previewCacheInject, previewCacheDrop, previewCacheSetStat, previewCacheStatMatch } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 import { createModeScrollSync, detectViewMode, viewModeOf, type ModeScrollSync } from "./mode-scroll-sync";
 
@@ -1361,11 +1361,10 @@ export default class VerticalWriterPlugin extends Plugin {
           this.warmPath = null;
           const key = previewCacheFlowKey(path);
           previewCacheSetStat(key, view.file?.stat ?? { mtime: 0, size: 0 });
-          const szNow = view.containerEl?.querySelector?.(".markdown-preview-view > .markdown-preview-sizer") as HTMLElement | null;
-          if (!szNow) return;
-          const doPut = (): void => { try { previewCachePut(key, szNow); } catch { /* 隔離 */ } };
-          if (typeof dataVal === "string") doPut();
-          else void (dataVal as () => Promise<string>)().then(doPut);
+          // v0.3.235（真機「加載到中途後面內容沒有」定讞）：sizer children 源
+          // 受虛擬化卸載污染（遠段已換 ph 空殼）→ 改官方 sections el 為源
+          // （卸載段 el 仍被官方持有、內容完整、天然 1:1 對齊）。
+          previewCachePutFromSections(key, secs);
         }
       } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; this.warmPath = null; }
     }, 900);
