@@ -485,8 +485,10 @@ export default class VerticalWriterPlugin extends Plugin {
           this.modeScrollSync.beforeSwitch(hitLeaf);
         } catch { /* 取樣失敗零副作用 */ }
       }, { capture: true, passive: true } as AddEventListenerOptions);
-      // 直排編輯態滾動守衛（v0.3.221）：面板喚出／鍵盤彈出→官方佈局調整把
-      // scrollLeft 一幀歸零（跳文檔開頭，真機症狀回報）——事件視窗內攔截恢復。
+      // 直排編輯態滾動守衛（v0.3.221 事件視窗版真機無效，v0.3.222 常駐化）：
+      // 面板 drawer 開合不發 layout-change/active-leaf-change/vv resize——
+      // 改為常駐物理簽名判定（一幀 |Δ|>2000 且落到近原點＝非慣性，撤銷），
+      // 合法歸零操作（書向切換／檔案切換）走豁免視窗。
       try {
         this.register(installEditorScrollGuard({
           isVerticalEditor: () => (typeof activeDocument !== "undefined" ? activeDocument : document).body?.classList?.contains("li-editor-vertical-active") ?? false,

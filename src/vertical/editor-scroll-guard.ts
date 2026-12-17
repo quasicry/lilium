@@ -12,31 +12,40 @@
  * 把 scroll 寫到「行 0」位置＝scrollLeft 歸 0。桌面 CDP 無鍵盤/無面板動畫
  * 全不復現——純移動端佈局鏈症狀。
  *
- * ## 修法（事件視窗守衛）
+ * ## 修法（v0.3.222 常駐物理簽名守衛；0.3.221 事件視窗版真機無效已廢）
  * 直排編輯態（body.li-editor-vertical-active）對活動 scroller 掛 scroll 監聽：
- * 平時記錄 lastStable（|sl|>閾值的最近值）；「外部事件視窗」內
- * （active-leaf-change／visualViewport resize 後 GUARD_WINDOW_MS）若 sl 一幀
- * 從遠離原點跳到近原點（|Δ|>JUMP_PX 且 |sl|<NEAR_ZERO_PX）→ 恢復 lastStable。
- * 視窗外的正常滾動（含用戶慣性甩回開頭）零干預；無事件視窗＝純記錄零成本。
- * 不可誤傷面：恢復只在視窗內且位置接近原點才觸發——用戶主動操作發生在
- * 視窗內的機率低（點擊/喚面板後立刻甩滾），且甩動中間值會先刷新 lastStable。
+ * 平時記錄 lastStable（|sl|>閾值的最近值）；任何時刻若 sl 一幀從遠離原點
+ * 跳到近原點（|Δ|>JUMP_PX 且 |sl|<NEAR_ZERO_PX）→ 恢復 lastStable。
+ * 0.3.221 教訓：事件視窗 arm 依賴三通道事件，但面板 drawer 開合可能不發
+ * layout-change/active-leaf-change/vv resize，跳變也可能晚於視窗——改為常駐判定，
+ * 事件只負責豁免刷新與綁定跟隨。物理依據：用戶慣性甩動每幀 ≤200px，
+ * 永不命中 JUMP_PX=2000；官方佈局調整則一幀清零——精確區分。
+ * 合法歸零操作（書向切換／檔案切換）走 EXEMPT_WINDOW_MS 豁免視窗。
  */
 
-/** 守衛視窗：外部佈局事件後的保護時長（ms） */
-export const GUARD_WINDOW_MS = 600;
 /** 近原點閾值：|sl| 低於此視為「跳到開頭」 */
 export const NEAR_ZERO_PX = 60;
-/** 跳變閾值：與 lastStable 差超過此＝非漸變（用戶慣性不會一幀跳這麼遠到大於此） */
+/** 跳變閾值：與 lastStable 差超過此＝非漸變。常駐守衛的物理依據：
+ *  用戶慣性甩動每幀最大位移約 100–200px（60fps 動量上限），永不會一幀 2000+px；
+ *  官方佈局調整（面板動畫收尾／鍵盤讓位重排）則是把 scroll 一幀清零——精確命中。 */
 export const JUMP_PX = 2000;
+/** 豁免視窗：合法歸零操作（書向切換／檔案切換）後暫停守衛的時長（ms） */
+export const EXEMPT_WINDOW_MS = 700;
 
 export interface GuardState {
   lastStable: number;
-  guardUntil: number;
+  /** 豁免截止（合法歸零操作——書向切換／檔案切換——後暫停守衛） */
+  exemptUntil: number;
 }
 
-/** 純函式：是否觸發恢復（Node 可直測） */
+/**
+ * 純函式：是否觸發恢復（Node 可直測）。v0.3.222 常駐化：
+ * 0.3.221 事件視窗版（arm 於三通道）真機無效——面板 drawer 開合不發 layout-change/
+ * active-leaf-change/vv resize，或跳變發生在視窗之外。常駐判定只認物理簽名：
+ * 「一幀從 |sl|>JUMP_PX 遠處跳到近原點」——慣性甩動每幀 ≤200px 永不誤命中。
+ */
 export function shouldRestore(state: GuardState, sl: number, now: number): boolean {
-  if (now > state.guardUntil) return false;
+  if (now < state.exemptUntil) return false;
   if (Math.abs(sl) >= NEAR_ZERO_PX) return false;
   return Math.abs(state.lastStable - sl) > JUMP_PX && Math.abs(state.lastStable) > NEAR_ZERO_PX;
 }
@@ -55,21 +64,21 @@ export function installEditorScrollGuard(opts: {
   activeScroller: () => HTMLElement | null;
 }): () => void {
   if (typeof document === "undefined") return () => {};
-  const state: GuardState = { lastStable: 0, guardUntil: 0 };
+  const state: GuardState = { lastStable: 0, exemptUntil: 0 };
   let curEl: HTMLElement | null = null;
   let curHandler: (() => void) | null = null;
 
-  const arm = (): void => {
-    if (!opts.isVerticalEditor()) return;
-    state.guardUntil = Date.now() + GUARD_WINDOW_MS;
-    // 立即記錄事件當下的位置（守衛起點基準）
+  /** 合法歸零操作（書向切換／檔案切換）後豁免一拍：摘守衛＋重錨基準 */
+  const exempt = (): void => {
+    state.exemptUntil = Date.now() + EXEMPT_WINDOW_MS;
     const sc = opts.activeScroller();
-    if (sc) trackStable(state, sc.scrollLeft);
+    if (sc) state.lastStable = sc.scrollLeft;
   };
 
   const onScroll = (): void => {
+    if (!opts.isVerticalEditor()) return;
     const sc = opts.activeScroller();
-    if (!sc) return;
+    if (!sc || sc !== curEl) return;
     const sl = sc.scrollLeft;
     if (shouldRestore(state, sl, Date.now())) {
       sc.scrollLeft = state.lastStable; // 恢復：跳開頭撤銷
@@ -86,24 +95,28 @@ export function installEditorScrollGuard(opts: {
     if (sc) {
       curHandler = onScroll;
       sc.addEventListener("scroll", onScroll, { passive: true });
+      // 換綁＝leaf／檔案切換（合法歸零場景）——豁免一拍＋重錨基準
+      exempt();
     }
   };
 
-  // ① 面板喚出／leaf 切換（症狀①）
-  document.addEventListener("active-leaf-change", () => { arm(); ensureBound(); });
-  // ② 佈局變化（面板動畫、分屏）
-  document.addEventListener("layout-change", () => { arm(); ensureBound(); });
-  // ③ 鍵盤彈出（症狀②）——visualViewport resize/scroll 即鍵盤讓位
+  // 綁定跟隨＋豁免刷新（v0.3.222 常駐化：事件只管 exempt/ensureBound，判定靠物理簽名）
   const vv = typeof window !== "undefined" ? window.visualViewport : undefined;
-  vv?.addEventListener("resize", () => { arm(); ensureBound(); });
-  vv?.addEventListener("scroll", () => { arm(); ensureBound(); });
-  // 綁定跟隨：scroll 事件綁活動 scroller；定期（每次 arm）刷新
+  const onLayoutChange = (): void => { exempt(); ensureBound(); };
+  const onWinResize = (): void => { exempt(); ensureBound(); };
+  const onVvResize = (): void => { exempt(); ensureBound(); };
+  document.addEventListener("active-leaf-change", ensureBound);
+  document.addEventListener("layout-change", onLayoutChange);
+  vv?.addEventListener("resize", onVvResize);
+  window.addEventListener("resize", onWinResize);
   document.addEventListener("selectionchange", ensureBound);
 
   return () => {
     if (curEl && curHandler) curEl.removeEventListener("scroll", curHandler);
-    document.removeEventListener("active-leaf-change", () => {});
-    document.removeEventListener("layout-change", () => {});
+    document.removeEventListener("active-leaf-change", ensureBound);
+    document.removeEventListener("layout-change", onLayoutChange);
+    vv?.removeEventListener("resize", onVvResize);
+    window.removeEventListener("resize", onWinResize);
     document.removeEventListener("selectionchange", ensureBound);
   };
 }
