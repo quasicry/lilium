@@ -4179,11 +4179,15 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line-5 {
   transform: translateX(-4px) !important;
 }
-/* 任務列表方框：lr left -4.5px 鏡像→right -4.5px（L3702 對照） */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
+/* 任務列表方框（rl）：v0.3.217 症狀回報「lr/rl 編輯態 checkbox 向右跑位」定讞——
+   0.3.208 本規則漏 .li-vert-rl 限定（同段其他規則皆有），與 lr 段 L3702 同選擇器、
+   源序在後恆勝＝lr/rl 兩態都吃到 right:-4.5px（CDP 實錘：lr 段 probe left -30px
+   無變化＝被蓋；兩態官方 leftRel 8.5 被右推至 13）。且位移方向反：rl 列首在右、
+   官方 checkbox 右緣已貼列右（rightRel 0＝貼列首）——right:-4.5px 是往列首外推
+   ＝跑位元凶。修＝刪位移，僅保留 top:-2px（塊軸修正與書向無關，lr 同款）。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .task-list-item-checkbox {
   position: relative;
-  left: auto;
-  right: -4.5px;
+  left: 0; /* 蓋掉 lr 段 left:-4.5px——rl 官方已貼列首（右），任何位移皆跑位 */
   top: -2px;
 }
 /* 公式橫排孤島：lr/rl 同值（L2681 複合選擇器 rl 對應） */
