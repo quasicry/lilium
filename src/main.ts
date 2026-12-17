@@ -464,7 +464,15 @@ export default class VerticalWriterPlugin extends Plugin {
       // 捲動後若無新事件，pending 錨停留在進入那一刻（捲動前位置）→ 切回必跳開頭。
       // 補「持續取樣」：捕獲層監聽 scroll，對發生源所在 markdown leaf 節流刷新錨
       // （beforeSwitch）。原生捲動事件不攔不阻（capture 僅讀），行為零副作用。
+      // v0.3.232 持續取樣修：150ms 節流在長文（305 段）直排下仍不夠——
+      // capturePreviewAnchor 直排分支 O(視窗塊) 量測單次 ~50ms（6× CPU 節流
+      // 手機實測），快速滑動中每 150ms 一次＝主線程持續被堵＝真機「震盪、
+      // 彈幀、閃跳」主兇（cdp-c10/c11 rect 9191 次/0.6s 實錘）。
+      // 修：①滾動速率閘——高速（>1200px/s）慣性滾動中錨必然過期，跳過捕獲；
+      // 滾動停止後首個低速 scroll 事件自然刷新。②節流改 300ms（錨本為
+      // 「模式切換前」快照，300ms 內的滾動終點偏差可由停點後刷新補正）。
       const syncThrottle = new WeakMap<object, number>();
+      const syncLastSl = new WeakMap<object, number>();
       this.registerDomEvent(activeDocument ?? document, "scroll", (ev: Event) => {
         try {
           const t = ev.target as HTMLElement | null;
@@ -478,10 +486,25 @@ export default class VerticalWriterPlugin extends Plugin {
             if (ce && (ce === viewEl || ce.contains(viewEl))) hitLeaf = l;
           });
           if (!hitLeaf) return;
+          // 滾動速率閘：同 leaf 記上次 scroll 事件的滾動位置，Δpx/Δms > 1.2
+          // ＝高速慣性滾動中，跳過錨捕獲（停止後低速事件補刷新）
+          const scrollEl = t;
           const now = Date.now();
           const last = syncThrottle.get(hitLeaf) ?? 0;
-          if (now - last < 150) return; // 150ms 節流
+          if (now - last < 300) return; // 300ms 節流
+          const slNow = typeof scrollEl.scrollLeft === "number" ? scrollEl.scrollLeft : 0;
+          const slLast = syncLastSl.get(hitLeaf);
+          const dt = now - last;
+          if (slLast !== undefined && dt > 0) {
+            const speed = Math.abs(slNow - slLast) / dt; // px per ms
+            if (speed > 1.2) {
+              syncThrottle.set(hitLeaf, now);
+              syncLastSl.set(hitLeaf, slNow);
+              return; // 高速滾動中——跳過
+            }
+          }
           syncThrottle.set(hitLeaf, now);
+          syncLastSl.set(hitLeaf, slNow);
           this.modeScrollSync.beforeSwitch(hitLeaf);
         } catch { /* 取樣失敗零副作用 */ }
       }, { capture: true, passive: true } as AddEventListenerOptions);

@@ -1,10 +1,10 @@
 {
-	"id": "lilium",
-	"name": "Lilium",
-	"version": "0.3.231",
-	"minAppVersion": "1.7.2",
-	"description": "Universal dictionary & transliteration — Sanskrit, Pali, Tibetan, Mongolian, Manchu, Uyghur, Siddham, 'Phags-pa and more.",
-	"author": "quasicry",
-	"fundingUrl": "https://buymeacoffee.com/quasicry",
-	"isDesktopOnly": false
+  "id": "lilium",
+  "name": "Lilium",
+  "version": "0.3.232",
+  "minAppVersion": "1.7.2",
+  "description": "Universal dictionary & transliteration — Sanskrit, Pali, Tibetan, Mongolian, Manchu, Uyghur, Siddham, 'Phags-pa and more.",
+  "author": "quasicry",
+  "fundingUrl": "https://buymeacoffee.com/quasicry",
+  "isDesktopOnly": false
 }

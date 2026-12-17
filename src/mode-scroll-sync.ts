@@ -187,17 +187,82 @@ export function capturePreviewAnchor(preview: HTMLElement | null | undefined): M
     // 在視野 X 範圍內的節點中取最靠起始側（vertical-rl 最右、vertical-lr 最左）者。
     const wm = win ? win.getComputedStyle(preview).writingMode : "";
     if (wm.startsWith("vertical")) {
+      // v0.3.232 熱修（真機震盪/彈幀/閃跳定讞，cdp-c10/c11 實錘）：直排分支每
+      // 150ms（scroll capture 節流週期）用 TreeWalker 遍歷全文 Text 節點＋每節點
+      // getBoundingClientRect——305 段長文數千節點，每次觸發都強制全量 reflow，
+      // 0.6s 內 9191 次 rect（6× CPU 節流下 long task 120~234ms）＝快速滑動時
+      // 主線程被堵死＝震盪、彈幀、閃跳、載入延遲的共同根因。af44 排除時只量
+      // mutation gap（P50 27ms）未量 rect 成本＝漏判。
+      // 修法：改 O(視口段數) 幾何近似——TreeWalker 限縮到「每個塊級祖先只探測
+      // 一個 Text 代表」（先走元素再取其首 Text），且逐塊提前剔除視窗外者；
+      // 無塊級命中才退回全文遍歷（舊路徑保留為 fallback，行為零回歸）。
       const rl = wm === "vertical-rl";
+      const doc = preview.ownerDocument ?? document;
+      const visibleX = (r: DOMRect): boolean => r.width > 0 && r.right > rect.left && r.left < rect.right;
+      const sizerEl = preview.querySelector(":scope > .markdown-preview-sizer");
+      const root: HTMLElement = sizerEl instanceof HTMLElement ? sizerEl : preview;
       let best: { text: string; edge: number } | null = null;
-      const walker2 = (preview.ownerDocument ?? document).createTreeWalker(preview, NodeFilter.SHOW_TEXT);
-      let n2 = walker2.nextNode() as Text | null;
-      while (n2) {
-        const t = n2.textContent ?? "";
-        if (t.trim()) {
+      // 塊級候選：sizer 直接子節點（live 段）＋段內塊級子孫兩層——rect 只對
+      // 視窗附近者計算（先以 sizer 子層 rect 過濾，內層才展開）
+      const cw = preview.clientWidth;
+      // rl 下 scrollLeft 為負推進量（終端裁定 0.3.209 語義）；lr 恆正
+      const docLeft = (rl ? -1 : 1) * preview.scrollLeft;
+      const winLo = docLeft - cw;
+      const winHi = docLeft + cw * 2;
+      const szRect0 = root.getBoundingClientRect();
+      const sign0 = rl ? -1 : 1;
+      const advance0 = (el: Element): number =>
+        rl ? szRect0.right - el.getBoundingClientRect().right : el.getBoundingClientRect().left - szRect0.left;
+      const blockCandidates: Element[] = [];
+      for (const kid of Array.from(root.children)) {
+        if (!(kid instanceof HTMLElement)) continue;
+        if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
+        // 推進量過濾：只保留視窗±緩衝附近的塊（其餘塊 rect 都不必展開）
+        let adv: number;
+        try { adv = advance0(kid); } catch { continue; }
+        const stepGuess = kid.getBoundingClientRect().width + 16;
+        if (adv + stepGuess < winLo || adv > winHi) continue;
+        blockCandidates.push(kid);
+        // 兩層展開：段內嵌塊（blockquote/li 内層）也要看，但同樣只對視窗內者
+        for (const inner of Array.from(kid.children)) {
+          if (inner instanceof HTMLElement && !inner.dataset.liVirtPh) blockCandidates.push(inner);
+        }
+      }
+      for (const block of blockCandidates) {
+        const r = block.getBoundingClientRect();
+        if (!visibleX(r)) continue;
+        // 每塊只探測首個非空 Text（代表錨文字）——成本 O(1) per block
+        const walker2 = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        let n2 = walker2.nextNode() as Text | null;
+        while (n2) {
+          const t = n2.textContent ?? "";
+          if (!t.trim()) { n2 = walker2.nextNode() as Text | null; continue; }
           const pel = n2.parentElement;
           if (pel && typeof pel.getBoundingClientRect === "function") {
+            const pr = pel.getBoundingClientRect();
+            if (visibleX(pr)) {
+              const edge = rl ? pr.right : pr.left;
+              const better = best === null || (rl ? edge > best.edge : edge < best.edge);
+              if (better) {
+                const a = pickAnchorText(t);
+                if (a) best = { text: a, edge };
+              }
+            }
+          }
+          break; // 每塊只探首 Text——塊級 anchor 已足夠定位
+        }
+      }
+      if (best) return { text: best.text };
+      // fallback：塊級候選未命中（罕見結構）→ 才走全文 Text 遍歷（舊路徑）
+      const walker3 = doc.createTreeWalker(preview, NodeFilter.SHOW_TEXT);
+      let n3 = walker3.nextNode() as Text | null;
+      while (n3) {
+        const t = n3.textContent ?? "";
+        if (t.trim()) {
+          const pel = n3.parentElement;
+          if (pel && typeof pel.getBoundingClientRect === "function") {
             const r = pel.getBoundingClientRect();
-            if (r.width > 0 && r.right > rect.left && r.left < rect.right) {
+            if (visibleX(r)) {
               const edge = rl ? r.right : r.left;
               const better = best === null || (rl ? edge > best.edge : edge < best.edge);
               if (better) {
@@ -207,7 +272,7 @@ export function capturePreviewAnchor(preview: HTMLElement | null | undefined): M
             }
           }
         }
-        n2 = walker2.nextNode() as Text | null;
+        n3 = walker3.nextNode() as Text | null;
       }
       return best ? { text: best.text } : null;
     }
