@@ -3933,19 +3933,26 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      （CDP 實錘 mc w1024 x-80，正文列被推遠）——collapsed 態 0.3.54 已壓 96px，
      常態（not-collapsed，heading 常顯方案 0.3.51）漏壓。
    兩條均 body.li-vert-rl 限定（lr 幾何 0.3.51~96 裁定值不動＝零誤傷）。
-   v0.3.225 裁定反轉＋新增（用戶更正前述開向）：彈窗「向左打開」＝content 錨
+   v0.3.226 裁定反轉＋新增（用戶更正前述開向）：彈窗「向左打開」＝content 錨
    mc 右緣內縮 8px、整體在 mc 左側展開（right:104px＝mc 96px 寬＋8px 間距，
    CDP meta28 實測 content x766 右緣 936＝mc 右緣 944-8）——與 lr（面板右側
    static 左錨）區分。「屬性」詞（heading 含指示器）移到屬性面板欄右邊＝
    mc text-align:right 推 inline-block heading 貼欄右緣（meta28 實測 heading
-   x924.8＝欄 x848+96-19.2）。 */
+   x924.8＝欄 x848+96-19.2）。
+   v0.3.229（用戶裁定）：mc 欄 96px 偏窄，往右延伸到接近「屬性」詞／標題列
+   ＝112px（右緣 960 貼標題列，CDP meta44 原型實測 mc x832 w112；兩態同步，
+   collapsed 態 0.3.54 的 96px 規則被後出同權重覆蓋）。彈窗錨 right:104px
+   保持（mc 右緣未變）。 */
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) {
-  width: 96px !important;
-  min-width: 96px !important;
-  max-width: 96px !important;
+  width: 112px !important;
+  min-width: 112px !important;
+  max-width: 112px !important;
   text-align: right !important;
 }
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed {
+  width: 112px !important;
+  min-width: 112px !important;
+  max-width: 112px !important;
   text-align: right !important;
 }
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
