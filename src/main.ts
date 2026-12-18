@@ -52,7 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { installEditorScrollGuard } from "./vertical/editor-scroll-guard";
-import { applyTableRowAlign, cleanupTableRowAlign } from "./vertical/table-row-align";
+import { cleanupTableRowAlign } from "./vertical/table-row-align";
 import { quoteBlockExtension } from "./editor-quote-block";
 import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { applyPanguToDom } from "./pangu-dom";
@@ -566,19 +566,14 @@ export default class VerticalWriterPlugin extends Plugin {
         console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
       }
 
-      // v0.3.265（用戶裁定 A）：rl 編輯態表格行帶厚度統一——掃描掛網＋
-      // 態切換/布局事件重掃（observer 已在 widget 級處理官方重建重入）。
+      // v0.3.266（用戶裁定 E）：撤行帶拉齊——直排表格＝行帶不等厚常態
+      //（各帶厚＝自身內容寬，零留白；橫向格線不對齊是直排表格本質形態，
+      // lr 表格行高亦隨內容不同；表頭帶在右起始側＝帶序語義正確）。
+      // 掃描掛網拆除；一次性 cleanup 撤 0.3.265 殘留 inline 樣式＋observer。
       try {
-        applyTableRowAlign();
-        this.registerEvent(
-          this.app.workspace.on("active-leaf-change", () => applyTableRowAlign()),
-        );
-        this.registerEvent(
-          this.app.workspace.on("layout-change", () => applyTableRowAlign()),
-        );
-        this.register(() => cleanupTableRowAlign());
+        cleanupTableRowAlign();
       } catch (e) {
-        console.warn("[lilium] 表格行帶對齊安裝失敗（已隔離）:", e);
+        console.warn("[lilium] 表格行帶 cleanup 失敗（已隔離）:", e);
       }
     } catch (e) {
       console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);

@@ -1,30 +1,23 @@
 /**
- * v0.3.265：rl 編輯態表格行帶厚度統一（用戶裁定 A）。
+ * v0.3.266：rl 編輯態表格「按欄寬同步」（用戶裁定修訂：窄內容的行不留白）。
  *
- * 根因（9452 實例 CDP 實測＋真機截圖取證）：vertical-rl 表格每一「行」
- * 是一條豎帶從右往左排，帶厚（物理寬）由該行內容自適應——表頭內容少
- * ＝窄帶、表體內容多＝厚帶，帶厚互不相同＝欄格線不對齊。真機三症狀
- * 同源：①表頭帶窄貼右＝「表頭不可見/窄條」②表體厚帶向左溢出＝「左側
- * 多空白列」③編輯時官方重建行帶重算＝表頭文字「疊到其他列」。
+ * 0.3.265「全 tr 拉齊最寬帶」被真機否決：欄間內容量差異大時，窄行被迫
+ * 撐到最寬＝大量留白，且總寬爆炸（861>420 視窗）。撤回。
  *
- * 修（用戶裁定 A：行帶厚度統一）：量測表格內最寬 tr 帶厚，全部 tr
- * （含 thead）設同寬＝格線全對齊。lilith §5「表格內部 lr 不鏡像」裁定
- * 的鏡像撤回（0.3.264①）已讓表格回穩定態；本修只拉齊帶厚，不改
- * writing-mode、不做間隙位移。
+ * 真機根因（9453 實例 CDP 實測）：vertical-rl 表格中同一欄的 th 帶厚與
+ * td 帶厚不相等（th 38~164 vs td 205）＝表頭欄與表體欄格線不對齊＝
+ * 表頭文字「疊到其他列」；各欄互不同步。
  *
- * 邊界（不能誤傷）：
- * - 僅命中 body.li-editor-vertical-active.li-vert-rl 下的
- *   .cm-table-widget（編輯態表格 widget）；閱讀態/lr 零接觸。
- * - 編輯時官方 table-editor 重建 DOM（editTableCell 嵌套容器）→
- *   MutationObserver 於 widget 內重入對齊；widget 級標記防重掛。
- * - 帶厚動態量測（隨內容/字體變化），不寫死數值。
- * - 窄內容行留白為用戶明示接受（裁定 A 代價）。
+ * 修（A 修訂版）：逐「欄」同步——對第 i 欄取 {thead th[i], tbody 各行
+ * td[i]} 的最寬 cell，整欄設同同寬。欄格線全對齊、窄欄寬＝自身內容寬
+ * （零留白）、總寬＝各欄自然寬之和（不爆）。編輯重建由 widget 級
+ * MutationObserver 重入。僅命中 rl 編輯直排，閱讀態/lr 零接觸。
  */
 
-/** 標記：tr 已被本模組對齊 */
-const ALIGN_MARK = "data-li-row-align";
+/** 標記：cell 已被本模組同步 */
+const ALIGN_MARK = "data-li-col-align";
 /** 標記：widget 已掛 observer（防重掛） */
-const OBS_MARK = "data-li-row-align-obs";
+const OBS_MARK = "data-li-col-align-obs";
 
 function isRlVerticalActive(): boolean {
 	try {
@@ -38,43 +31,60 @@ function isRlVerticalActive(): boolean {
 	}
 }
 
-/** 對單一表格：量最寬 tr 帶厚 → 全部 tr 拉齊。返回是否有改動。 */
+/** 對單一表格逐欄同步寬度。返回是否有改動。 */
 function alignTable(table: HTMLTableElement): boolean {
-	const trs = Array.from(table.querySelectorAll<HTMLTableRowElement>("tr"));
-	if (trs.length < 2) return false;
-	// 只量有渲染結果的帶（display:none 的 tr rect 為 0，須排除）
-	let max = 0;
-	for (const tr of trs) {
-		const w = tr.getBoundingClientRect().width;
-		if (w > max) max = w;
+	const headRows = Array.from(table.querySelectorAll<HTMLTableRowElement>("thead tr"));
+	const bodyRows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+	const allRows = [...headRows, ...bodyRows];
+	if (allRows.length < 1) return false;
+	// 欄數＝各行 cell 數最大值（容錯不齊行）
+	let nCols = 0;
+	for (const tr of allRows) nCols = Math.max(nCols, tr.children.length);
+	if (nCols < 1) return false;
+	let changed = false;
+	for (let i = 0; i < nCols; i++) {
+		// 該欄全部 cell（th+td）取最寬（display:none rect=0 自動排除）
+		let max = 0;
+		const cells: HTMLElement[] = [];
+		for (const tr of allRows) {
+			const cell = tr.children[i] as HTMLElement | undefined;
+			if (!cell) continue;
+			const w = cell.getBoundingClientRect().width;
+			if (w > max) max = w;
+			cells.push(cell);
+		}
+		if (max <= 1 || cells.length < 2) continue;
+		const px = `${Math.ceil(max)}px`;
+		for (const cell of cells) {
+			// 只在需要時寫入（減少無謂 style 抖動）
+			if (cell.style.width !== px) {
+				cell.style.setProperty("width", px, "important");
+				cell.style.setProperty("min-width", px, "important");
+				cell.setAttribute(ALIGN_MARK, "1");
+				changed = true;
+			}
+		}
 	}
-	if (max <= 1) return false;
-	const px = `${Math.ceil(max)}px`;
-	for (const tr of trs) {
-		tr.style.setProperty("width", px, "important");
-		tr.style.setProperty("min-width", px, "important");
-		tr.setAttribute(ALIGN_MARK, "1");
-	}
-	return true;
+	return changed;
 }
 
-/** 清理：撤銷對齊 inline 樣式＋斷 observer（cleanup 棧語義） */
+/** 清理：撤銷同步 inline 樣式＋斷 observer（cleanup 棧語義） */
 export function cleanupTableRowAlign(root?: ParentNode): void {
 	try {
 		const scope = root ?? document;
-		for (const tr of Array.from(
+		for (const cell of Array.from(
 			scope.querySelectorAll<HTMLElement>(`[${ALIGN_MARK}]`),
 		)) {
-			tr.style.removeProperty("width");
-			tr.style.removeProperty("min-width");
-			tr.removeAttribute(ALIGN_MARK);
+			cell.style.removeProperty("width");
+			cell.style.removeProperty("min-width");
+			cell.removeAttribute(ALIGN_MARK);
 		}
 		for (const widget of Array.from(
 			scope.querySelectorAll<HTMLElement>(`[${OBS_MARK}]`),
 		)) {
-			const obs = (widget as unknown as Record<string, unknown>).__liRowAlignObs;
+			const obs = (widget as unknown as Record<string, unknown>).__liColAlignObs;
 			if (obs instanceof MutationObserver) obs.disconnect();
-			delete (widget as unknown as Record<string, unknown>).__liRowAlignObs;
+			delete (widget as unknown as Record<string, unknown>).__liColAlignObs;
 			widget.removeAttribute(OBS_MARK);
 		}
 	} catch {
@@ -82,7 +92,7 @@ export function cleanupTableRowAlign(root?: ParentNode): void {
 	}
 }
 
-/** widget 內掛 observer：官方重建/編輯後重入對齊（debounce 60ms） */
+/** widget 內掛 observer：官方重建/編輯後重入同步（debounce 60ms） */
 function observeWidget(widget: HTMLElement): void {
 	if (widget.hasAttribute(OBS_MARK)) return;
 	widget.setAttribute(OBS_MARK, "1");
@@ -100,23 +110,18 @@ function observeWidget(widget: HTMLElement): void {
 		}, 60) as unknown as number;
 	});
 	obs.observe(widget, { childList: true, subtree: true });
-	(widget as unknown as Record<string, unknown>).__liRowAlignObs = obs;
+	(widget as unknown as Record<string, unknown>).__liColAlignObs = obs;
 }
 
-/** 對單一 widget 執行對齊（供掃描與 observer 復用） */
-function alignTableInWidget(widget: HTMLElement): void {
-	const table = widget.querySelector("table");
-	if (!table) return;
-	alignTable(table as HTMLTableElement);
-	observeWidget(widget);
-}
-
-/** 全文檔掃描入口：編輯態 rl 直排下全部表格 widget 對齊 */
+/** 全文檔掃描入口：編輯態 rl 直排下全部表格 widget 逐欄同步 */
 export function applyTableRowAlign(): void {
 	if (!isRlVerticalActive()) return;
 	for (const widget of Array.from(
 		document.querySelectorAll<HTMLElement>(".cm-table-widget"),
 	)) {
-		alignTableInWidget(widget);
+		const table = widget.querySelector("table");
+		if (!table) continue;
+		alignTable(table as HTMLTableElement);
+		observeWidget(widget);
 	}
 }
