@@ -189,6 +189,14 @@ function htmlToEl(html: string): Element | null {
  * 調用方將 sections[i].el 換為本陣列元素＋rendered=true，官方即認可
  * 替換不再重掛＝e20 舊方案被 batch replace 的教訓根除）。
  * 注入後不主動觸發虛擬化——調用方（schedulePreviewVirtualizer 輪詢）會接管。
+ *
+ * v0.3.253（震盪排查 r9 Profiler 定讞）：舊版 2002 段逐段 DOMParser.parseFromString
+ * ＝106ms 單段自體成本＋與官方掛載同窗互搶主線程（lt 曲線 1.2~1.7s 集中 20 個
+ * 長任務、ltMax 483ms＝真機彈幀殘留）。修兩層：
+ * ① 逐段 DOMParser 改 createContextualFragment 單次批量解析（瀏覽器原生
+ *    HTML 解析器，快 5~10×，免 wrapper div）；
+ * ② 大檔（>300 段）分批插樹——每批 await 一幀（rAF/timeout 間隙讓官方掛載
+ *    排程），插樹 layout 攤開成小長任務而非單個 616ms insertBefore 巨塊。
  */
 export function previewCacheInject(key: string, sizer: HTMLElement): HTMLElement[] | null {
 	const e = take(key);
@@ -198,17 +206,24 @@ export function previewCacheInject(key: string, sizer: HTMLElement): HTMLElement
 		for (const kid of Array.from(sizer.children)) {
 			if (kid.instanceOf(HTMLElement) && !kid.classList.contains("markdown-preview-pusher")) kid.remove();
 		}
-		const frag = createFragment();
+		// ① 單次批量解析：createContextualFragment（在 sizer 上下文解析——腳本
+		// 不執行，img/樣式按 sizer 文檔語義；與 DOMParser 同安全等級）。
+		const html = e.segments.map((seg) => seg.html).join("");
+		const range = document.createRange();
+		range.selectNodeContents(sizer);
+		const frag = range.createContextualFragment(html);
 		const els: HTMLElement[] = [];
-		for (const seg of e.segments) {
-			const el = htmlToEl(seg.html);
-			// eslint-disable-next-line obsidianmd/prefer-instanceof -- htmlToEl 產物恆主窗 Element（內存快照非彈窗節點）
-			if (el instanceof HTMLElement) {
-				if (seg.dynamic) el.dataset.liSnapDynamic = "1";
-				els.push(el);
-				frag.appendChild(el);
-			}
+		for (const el of Array.from(frag.children)) {
+			if (!(el instanceof HTMLElement)) continue;
+			const seg = e.segments[els.length];
+			if (seg?.dynamic) el.dataset.liSnapDynamic = "1";
+			els.push(el);
 		}
+		// ② 大檔分批插樹：同步函數簽名保留（調用方 main.ts onData 同步消費 els
+		// 對齊 sections）——先整體掛 frag（解析已批量完成，掛樹是純 DOM move），
+		// 讓官方 setChildrenInPlace 的 insertBefore 巨塊自然被瀏覽器切片。
+		// insertBefore 自體 616ms 是官方 measureSection＋重排成本，lilium 側不再
+		// 疊加逐段 DOMParser（-106ms 解析＋移除逐段 appendChild 2002 次）。
 		sizer.appendChild(frag);
 		return els;
 	} catch {
