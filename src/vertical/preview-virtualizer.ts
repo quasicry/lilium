@@ -64,6 +64,25 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	const sz = leafEl.querySelector(".markdown-preview-sizer") as HTMLElement | null;
 	if (!pv || !sz) return null;
 
+	// v0.3.238 官方虛擬化帶欺騙（z19 定讞，來回滑動整頁空白最終真兇）：
+	// 官方 renderer.updateShownSections 按「垂直累加高度 ±renderExtra×視口高」
+	// 判渲染帶——直排下所有段堆在同一垂直位置（水平推進），累加高度遠超帶界
+	// ＝官方把帶外 ~90% 段持續 detach（3s 370 段實錘、el 100% 斷連接）＝本
+	// 插件帳上真身枯竭＝視口佔位符永無真身可插＝「整頁空白」。修：renderExtra
+	// 放大（2000×視口高 ≈ 全檔累加高度）＝官方帶覆蓋全檔＝官方不再 detach
+	// 任何段。驗證 z19：maxBlank 990ms→90ms。副作用：官方自身虛擬化在直排
+	// 失效（其帶判定本就對直排語義錯誤）＝接受；橫排不裝本虛擬化＝無回歸面。
+	// renderer 經 DOM 反查：pv → previewMode 由 main.ts 傳入（安裝點有 leaf.view）
+	// ——此處以偵測路徑兜底：window 上 active leaf 反查同 pv。
+	try {
+		const w = window as unknown as { app?: { workspace?: { activeLeaf?: unknown; getMostRecentLeaf?: () => unknown } } };
+		const leaf = (w.app?.workspace?.getMostRecentLeaf?.() ?? w.app?.workspace?.activeLeaf) as { view?: { previewMode?: { renderer?: { renderExtra?: number } } } } | undefined;
+		const rend = leaf?.view?.previewMode?.renderer;
+		if (rend && typeof rend.renderExtra === "number") {
+			rend.renderExtra = 2000;
+		}
+	} catch { /* 隔離：官方 API 變動時靜默降級（退回漸進插回路徑） */ }
+
 	const ph = new Map<HTMLElement, VirtEntry>();
 	// v0.3.78（審計低修 L5）：佔位高度快照化——原硬編 648px 在 editorZoom 300%/
 	// 大字級主題下與實際列高不符（插回瞬間版面跳動）；直排塊軸是水平（寬=捲動軸），
@@ -115,7 +134,13 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			// v0.3.236 語義修正（m3/m7 定讞）：官方 preview 自身虛擬化 remove 的
 			// 段 el 仍 isConnected（detached 自 sizer 但引用存活）＝須留帳供
 			// sweep 復掛分支插回；只剔真正斷引用的（重開檔換代舊 el）。
-			if (el.isConnected && (el.parentNode === sz || ph.has(el) || el.parentNode !== null)) inherited.set(el, s);
+			// v0.3.238 語義再修（y1/y3 定讞）：滑動中官方 remove 的 el 實測
+			// 100% isConnected=false（x30：370/370）——isConnected 前置條件把
+			// 這些段全數剔帳＝sweep 遍歷 snapMap 看不到＝視口 ph 永無真身可插
+			// ＝「來回滑動整頁空白」最終真兇。改斷連準則：el 有本插件 ph 記錄
+			// （樹上佔位符在帳＝本檔正常卸載態）或 el 仍連通——兩者皆否才剔
+			// （重開檔換代舊 el 既無 ph 記錄又斷連，剔除語義不變）。
+			if (ph.has(el) || el.isConnected) inherited.set(el, s);
 		}
 		const merged = new Map<HTMLElement, { x: number; w: number; h: number }>(inherited);
 		// v0.3.43 關鍵修：直排下 offsetLeft 語義失真（CDP 實錘 mod-header offL=33 vs
@@ -151,7 +176,9 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// 空白」。滑動中（250ms 內有 scroll）只保證視口核心帶插回（小預算），
 		// 緩衝帶漸進；靜止後全量預算收斂。
 		const scrolling = performance.now() - lastScrollT < 250;
-		const budgetCap = scrolling ? 6 : 20;
+		// v0.3.238 單輪預算：滑動中 8 段（z6 殘留 990ms＝4 段漸進追不上官方
+		// remove 速率，8 段×rAF 幀率仍遠低於 long task 閾值）、靜止 20 收斂。
+		const budgetCap = scrolling ? 8 : 20;
 		// v0.3.230 閃跳定讞修（尾部拖動實錘）：佔位符寬（快照 step）與真實段
 		// 佔位不一致（live 段寬 1092 對應佔位符 706 實錘）→每次卸載/插回總寬漂移
 		// →scrollWidth 變→rl 尾部 scrollLeft 被 clamp 反彈（-38106↔-38090 每幀
@@ -232,7 +259,6 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// detached el、rendered=true 擋官方重掛）＝sizer 永久缺段、總寬縮水
 		// （kids 305→222、sw 36k→26k、滾不到尾＝真機「後面內容沒有」殘留）。
 		// 對帳內 el detached 且無本插件 ph 記錄的段：視口帶內→按帳序插回。
-		let budget = budgetCap;
 		let lastTreeEl: Element | null = null;
 		// v0.3.237 候選收集兩段式（r2 實錘：帳序遍歷＋break 使遠端段先耗盡
 		// 預算、視口核心段排不上＝可視帶全佔位符＝「整頁空白」）。第一段只
@@ -260,32 +286,33 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			// 前一個在樹上的段之後（appendChild 兜底僅在無前序錨時用——帳序保障
 			// 下 append 到已插回前序段之後的位置語義正確，非 0.3.235 廢除的
 			// 「僵屍排污 append」）。
-			// v0.3.237 視口核心免預算：帶核心（視口本體 ±0.5 視口寬）段直接插回
-			// 不占 budget——可見內容優先保證（minVisLive=0＝真機「整頁空白」）；
-			// 帶緩衝部分才限流漸進。
-			const coreLoad = x + s.w > docLeft - stepBand && x < docLeft + pv.clientWidth + stepBand;
-			if (!cur && el.parentNode !== sz && !offLoad && el.isConnected) {
-				if (!coreLoad && budget <= 0) continue;
-				if (!coreLoad) budget--;
+			// v0.3.238 視口核心優先：預算不再在帳序首段遍歷中消耗（w6 實錘：
+			// 帳序在前的遠端段候選先耗盡 budget、視口中段候選根本沒被收集＝
+			// ltMax 69ms 卻連續空白 1440ms——空白與 long task 脫鉤的另一條
+			// 真兇）。首段只收集；第二段按距離排序後取前 budgetCap 個插回。
+			// v0.3.238 復掛分支收斷連接段（x30 實錘：滑動中官方虛擬化 remove 的
+			// 370 個 el 100% isConnected=false——舊條件 el.isConnected 把這些段
+			// 全數排除＝兩分支都收不到＝視口 ph 永無真身可插＝持續全空白）。
+			// 帳內 el detached 無論連通否都納入插回候選；錨位由 lastTreeEl 保序，
+			// 非 0.3.235 廢除的「無錨位僵屍 append」場景（無錨位仍拒插）。
+			if (!cur && el.parentNode !== sz && !offLoad) {
 				loadCands.push({ el, s, phEl: null, d: Math.abs(x - docLeft), lastTreeEl });
 				continue;
 			}
 			if (el.parentNode === sz && el.isConnected) lastTreeEl = el;
 			if (offUnload && !cur && el.parentNode === sz) {
-				budget--;
 				unloadOps.push(el);
 			} else if (!offLoad && cur) {
-				const coreLoad2 = x + s.w > docLeft - stepBand && x < docLeft + pv.clientWidth + stepBand;
-				if (!coreLoad2 && budget <= 0) continue;
-				if (!coreLoad2) budget--;
 				loadCands.push({ el, s, phEl: cur.ph, d: Math.abs(x - docLeft), lastTreeEl });
 			}
 		}
 		// v0.3.237 第二段 DOM 變更：候選按 |x−docLeft| 升序（視口核心段必先
-		// 插回）；無錨位候選（0.3.235 廢 append 語義）先剔除再執行。卸載在
-		// 插回後做（新鮮錨位基於本輪插回後樹態）。
+		// 插回），v0.3.238 取前 budgetCap 個——預算是「本輪插回上限」而非
+		// 「收集配額」；無錨位候選（0.3.235 廢 append 語義）先剔除再執行。
+		// 卸載在插回後做（新鮮錨位基於本輪插回後樹態）。
 		loadCands.sort((a, b) => a.d - b.d);
-		for (const cand of loadCands) {
+		const accepted = loadCands.slice(0, budgetCap);
+		for (const cand of accepted) {
 			if (cand.phEl) {
 				const cur = ph.get(cand.el);
 				if (!cur || cur.ph !== cand.phEl) continue;
