@@ -243,8 +243,19 @@ export function installPreviewVirtualizer(
 		// 集合，收集/插回兩分支皆跳過、已插回者卸載——折疊隱藏交還官方語義。
 		const hiddenEls = new Set<HTMLElement>();
 		try {
-			const rend = (opts?.renderer ?? null) as { sections?: Array<{ shown?: boolean; el?: HTMLElement }> } | null;
-			if (rend?.sections) for (const sec of rend.sections) if (sec.shown === false && sec.el) hiddenEls.add(sec.el);
+			const rend = (opts?.renderer ?? null) as { sections?: Array<{ shown?: boolean; headingCollapsed?: boolean; el?: HTMLElement & { classList: DOMTokenList } }> | null };
+			if (rend?.sections) {
+				// v0.3.248 定讞勘誤：只收 shown===false（被折疊隱藏的「內容段」）。
+				// 0.3.248 初版曾把 headingCollapsed=true 的「折疊源標題段」也列入
+				// ——標題行被 sweep 卸載＝指示器從 DOM 消失＝用戶點不到展開
+				// （m28 實錘 pt4 null、c4 恆 true）＝「指示器按下去失效」本體。
+				// 官方語義：折疊源標題段 shown=true 恆可見可點（updateShownSections
+				// 只把 level>e 的後續段 shown=false）。headingCollapsed/is-collapsed
+				// 是同步信號但語義是「折疊源」非「被隱藏」——不採。
+				for (const sec of rend.sections) {
+					if (sec.el && sec.shown === false) hiddenEls.add(sec.el);
+				}
+			}
 		} catch { /* 隔離：官方 API 變動時靜默降級 */ }
 		for (const kid of Array.from(sz.children)) {
 			if (!(kid.instanceOf(HTMLElement))) continue;
