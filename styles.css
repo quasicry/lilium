@@ -2701,8 +2701,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    hover 鏈不斷；padding 14.75px 6px 佔位高 ≈39.5px（真機校準）。 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .heading-collapse-indicator {
   opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
+  /* v0.3.246（症狀回報：直排正文小標題折疊/展開操作失效，lr/rl 皆然）——
+     舊版 visibility:hidden＋pe:none：hit test 對 visibility:hidden 元素直接
+     跳過（h114/h116 實錘——inline !important visibility:visible 才可命中，
+     stylesheet !important 壓過 inline 非 important），移動端無 hover＝恆
+     hidden＝點擊穿透 H2 本體＝折疊/展開全死（h91/h92/h119 CDP 真滑鼠實錘
+     命中後 handler 條件全過仍不翻——h122 證 setCollapsed 通路有效）。
+     修：撤 visibility:hidden 改 opacity:0 純視覺隱形（hit test 參與）＋
+     pe:auto——隱形外觀不變、可命中可折疊。 */
+  pointer-events: auto !important;
 }
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] :is(h1,h2,h3,h4,h5,h6):hover .heading-collapse-indicator {
   opacity: 1 !important;
