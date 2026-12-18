@@ -84,18 +84,37 @@ export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
     attach(!(edge.valid && edge.atEdge));
   };
 
+  // v0.3.240（d8/官方 asar 定讞）：release 無條件摘除復位——舊版
+  // `if (!opts.enabled()) return` 在 enabled 瞬間翻假（切換態/視圖切換窗口）
+  // 時 touchend 不摘＝data-ignore-swipe 殘留＝之後所有側欄手勢被擋＝真機
+  // 「右起直排到底喚不出右面板」。摘除是復位語義，不該依賴閘狀態。
   const release = (): void => {
-    if (!opts.enabled()) return;
     attach(false);
+  };
+
+  // v0.3.240 第二缺陷：判定只做在 touchstart——rl 閱讀/編輯態的推進慣性
+  // （fling）在手指抬起後才把 sl 推到 −max；若 touchstart 當下未到盡頭即掛
+  // 屬性，官方手勢 handler 在 touchstart 起點已記錄豁免判定＝本手勢被吃
+  // ＝「滑到底（慣性）後繼續滑喚不出右面板」。touchmove 捕獲階段補判定：
+  // 一旦到盡頭即摘屬性（此時官方 handler 尚在 touchmove 鏈中，屬性掛摘
+  // 影響的是「下一次」手勢的起點判定——本手勢已無法救援，但屬性摘除讓
+  // 連續第二段手勢（真機用戶自然會再滑一次）立即放行；touchstart 極速
+  // 競態窗口被壓縮到「單手勢內」而非「永久殘留」。
+  const onTouchMove = (): void => {
+    if (!opts.enabled()) return;
+    const edge = judgeScrollEdge(opts.activeScroller());
+    if (edge.valid && edge.atEdge) attach(false);
   };
 
   // window 捕獲階段：先於 workspace.containerEl 手勢 handler，同步判定
   document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+  document.addEventListener("touchmove", onTouchMove, { capture: true, passive: true });
   document.addEventListener("touchend", release, { capture: true, passive: true });
   document.addEventListener("touchcancel", release, { capture: true, passive: true });
 
   return () => {
     document.removeEventListener("touchstart", onTouchStart, { capture: true } as EventListenerOptions);
+    document.removeEventListener("touchmove", onTouchMove, { capture: true } as EventListenerOptions);
     document.removeEventListener("touchend", release, { capture: true } as EventListenerOptions);
     document.removeEventListener("touchcancel", release, { capture: true } as EventListenerOptions);
     attach(false);
