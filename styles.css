@@ -3528,6 +3528,29 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
   text-orientation: mixed !important;
   height: auto;
 }
+/* v0.3.256（用戶裁定：rl 編輯態表格兩症狀）——rl 表格骨架已鏡像
+   vertical-rl（0.3.255），但格內 wrapper/嵌套 CM 恆 lr＝格內文字推進與
+   外殼反向，rl 下表頭字落在裁切區＝表頭不見文字；表頭 th 的
+   border-inline-end 透明間隙在 rl 下反轉到左側＝灰底左側多一列。
+   修：格內 wrapper／嵌套 CM rl 分支鏡像 vertical-rl＋表頭間隙改
+   inline-start（rl 下間隙回右側、與表體分離）。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget th .table-cell-wrapper {
+  writing-mode: vertical-rl;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-content {
+  writing-mode: vertical-rl !important;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
+  border-inline-end: 0;
+  border-inline-start: var(--size-4-3) solid transparent;
+}
 /* v0.3.194：格內嵌套 CM（官方 cell 編輯器，td > .table-cell-wrapper >
    .markdown-source-view > .cm-editor）直排寬鏈塌縮（CDP 實錘 focused
    嵌套 CM 寬 0＝多列直排文本疊印在同一 x＝「疊字疊印」；與「左縫右
