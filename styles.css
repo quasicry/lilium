@@ -3543,18 +3543,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    border-inline-end 透明間隙在 rl 下反轉到左側＝灰底左側多一列。
    修：格內 wrapper／嵌套 CM rl 分支鏡像 vertical-rl＋表頭間隙改
    inline-start（rl 下間隙回右側、與表體分離）。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td > .table-cell-wrapper:not(:last-child),
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget th > .table-cell-wrapper:not(:last-child),
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget td > .table-cell-wrapper:not(:last-child),
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget th > .table-cell-wrapper:not(:last-child) {
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget th .table-cell-wrapper {
   writing-mode: vertical-rl;
 }
-/* v0.3.262（真機聚焦態兩症狀定讞）：官方 editTableCell 在 td/th 內另建
-   div.table-cell-wrapper（嵌套編輯容器，append 到最後＝td 最後一個子節
-   點），原 contentEl hide——兩個同名 wrapper 並存。上方鏡像規則若命中
-   嵌套編輯容器＝嵌套 CM 文字方向強制錯亂＝「編輯時表頭文字嚴重跑位」＋
-   嵌套容器方向爆開＝「左側多一列」。修＝鏡像只套原內容層（:not(:last-
-   child) 排除官方編輯容器），編輯容器回歸官方自身方向。 */
+/* v0.3.263（0.3.262 紅燈撤回）：:not(:last-child) 排除法失效——重建後原
+   wrapper 可能即 last-child 被誤排除＝格內文字失去鏡像＝書寫方向錯位。
+   回歸全 wrapper 命中（嵌套編輯容器同向＝格內文字方向自洽，0.3.261 態）。 */
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-scroller,
