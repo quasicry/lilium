@@ -34,6 +34,39 @@ export const IGNORE_SWIPE_ATTR = "data-ignore-swipe";
 /** 盡頭判定容差（px） */
 const EDGE_TOLERANCE_PX = 2;
 
+/**
+ * v0.3.241（f1/f3 定讞，官方 asar 手勢閉包逆向）：官方 touchmove 對可滾
+ * 祖先鏈的取消判定寫死「正推進語義」——`x<0 && scrollLeft < max-1`＝向左滑
+ * 取消。rl 直推進用負 scrollLeft（起點 0、盡頭 −max），到盡頭時
+ * −max < max−1 恆真＝**即使到了盡頭官方仍取消向左滑手勢＝右面板喚不出**
+ * （data-ignore-swipe 摘除救不了——判定在官方 listener 內部）。
+ * 通路：官方 touchstart 用 `elementFromPoint(觸點)` 取目標並沿祖先鏈判可滾；
+ * 哨兵（fixed、蓋觸點、祖先鏈＝body/html 皆不可橫滾）令檢查全跳過＝手勢
+ * 放行。f3 桌面實證：命中哨兵→ancestorCancels false。
+ * 生命週期：touchstart capture 判「rl 已到盡頭」→插哨兵；touchend/cancel
+ * →移除（官方手勢確認於 touchmove，哨兵只須存活到手勢確認）。
+ */
+const SENTINEL_ID = "li-swipe-edge-sentinel";
+const ensureSentinel = (x: number, y: number): void => {
+  let s = document.getElementById(SENTINEL_ID) as HTMLElement | null;
+  if (!s) {
+    s = document.createElement("div");
+    s.id = SENTINEL_ID;
+    s.style.cssText =
+      "position:fixed;width:8px;height:8px;z-index:2147483647;pointer-events:none;contain:strict;";
+    document.body.appendChild(s);
+  }
+  s.style.left = `${x - 4}px`;
+  s.style.top = `${y - 4}px`;
+  // f2 教訓：pointer-events:none 令 elementFromPoint 穿透——哨兵不可帶。
+  // contain:strict 脫離佈局流；觸摸事件目標由 touchstart 的 target 決定
+  //（不受哨兵影響，官方照常收到手勢）。
+  s.style.display = "block";
+};
+const removeSentinel = (): void => {
+  document.getElementById(SENTINEL_ID)?.remove();
+};
+
 export interface SwipeBlockerOptions {
   /** 是否啟用（移動端＋右起直排閘） */
   enabled: () => boolean;
@@ -82,6 +115,14 @@ export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
     const edge = judgeScrollEdge(opts.activeScroller());
     // 取不到容器＝保守掛屬性（保滾動優先）；到盡頭＝摘屬性放手勢
     attach(!(edge.valid && edge.atEdge));
+    // v0.3.241：到盡頭→插哨兵（官方 elementFromPoint 祖先鏈可滾判定失配
+    // rl 負推進，見上方注釋）；未到盡頭→清哨兵（防殘留）
+    if (edge.valid && edge.atEdge) {
+      const t = ev.touches[0];
+      if (t) ensureSentinel(t.clientX, t.clientY);
+    } else {
+      removeSentinel();
+    }
   };
 
   // v0.3.240（d8/官方 asar 定讞）：release 無條件摘除復位——舊版
@@ -90,6 +131,9 @@ export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
   // 「右起直排到底喚不出右面板」。摘除是復位語義，不該依賴閘狀態。
   const release = (): void => {
     attach(false);
+    // v0.3.241：手勢結束移除哨兵（官方手勢確認於 touchmove——哨兵只須
+    // 存活到手勢確認；殘留會把正文觸點劫走＝點擊失效）
+    removeSentinel();
   };
 
   // v0.3.240 第二缺陷：判定只做在 touchstart——rl 閱讀/編輯態的推進慣性

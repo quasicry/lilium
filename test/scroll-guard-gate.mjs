@@ -32,12 +32,12 @@ const mShould = src.match(/export function shouldRestore[\s\S]*?\n}/);
 const mTrack = src.match(/export function trackStable[\s\S]*?\n}/);
 assert.ok(mShould && mTrack, "純函式可提取");
 const lib = new Function(
-  "NEAR_ZERO_PX", "JUMP_PX",
+  "NEAR_ZERO_PX", "JUMP_PX", "JUMP_FRACTION",
   "return {" +
-  mShould[0].replace("export function shouldRestore(state: GuardState, sl: number, now: number): boolean {", "shouldRestore: (state, sl, now) => {").replace(/\n}$/, "}") + "," +
+  mShould[0].replace("export function shouldRestore(state: GuardState, sl: number, now: number, scrollMax = 0): boolean {", "shouldRestore: (state, sl, now, scrollMax = 0) => {").replace(/\n}$/, "}") + "," +
   mTrack[0].replace("export function trackStable(state: GuardState, sl: number): void {", "trackStable: (state, sl) => {").replace(/\n}$/, "}") +
   "}",
-)(60, 2000);
+)(60, 2000, 0.8);
 const { shouldRestore, trackStable } = lib;
 
 // 症狀簽名：常駐——無視窗限制，任何時刻一幀從遠處跳近原點＝恢復
@@ -54,6 +54,9 @@ assert.strictEqual(shouldRestore(s2, 0, 800), false, "lastStable 近原點＝不
 // 慣性甩動：每幀 ≤200px，永不觸發
 const s3 = { lastStable: -500, exemptUntil: 0 };
 assert.strictEqual(shouldRestore(s3, 0, 800), false, "位移小於 JUMP_PX＝不恢復");
+// v0.3.241 小文檔比例閾：max<2000 文檔跳開頭也須恢復（f4 定讞）
+assert.strictEqual(shouldRestore({lastStable: -2377, exemptUntil: 0}, 0, 800, 2377), true, "小文檔（max 2377）跳開頭＝比例閾恢復");
+assert.strictEqual(shouldRestore({lastStable: -500, exemptUntil: 0}, 0, 800, 2377), false, "小文檔漸變（每幀 200px 級）＝不誤傷");
 // trackStable：遠值記錄、近零不記錄
 const s4 = { lastStable: 0, exemptUntil: 0 };
 trackStable(s4, -30000);

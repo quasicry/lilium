@@ -27,8 +27,15 @@
 export const NEAR_ZERO_PX = 60;
 /** 跳變閾值：與 lastStable 差超過此＝非漸變。常駐守衛的物理依據：
  *  用戶慣性甩動每幀最大位移約 100–200px（60fps 動量上限），永不會一幀 2000+px；
- *  官方佈局調整（面板動畫收尾／鍵盤讓位重排）則是把 scroll 一幀清零——精確命中。 */
+ *  官方佈局調整（面板動畫收尾／鍵盤讓位重排）則是把 scroll 一幀清零——精確命中。
+ *  v0.3.241（真機復測定讞）：JUMP_PX 絕對閾值對小文檔（max<2000）失效——
+ *  lastStable 最遠只到 −max，|lastStable−sl| 上限＝max＜2000＝shouldRestore
+ *  恆 false＝跳開頭不撤銷。改「絕對閾值或全文檔 80%」二擇一命中：
+ *  max 大時用絕對閾（防誤傷），max 小時按檔案比例閾（慣性每幀 ≤200px
+ *  仍永不會一幀跳 0.8×max，max≥250 時 0.8×max≥200 安全）。 */
 export const JUMP_PX = 2000;
+/** 比例閾係數：小文檔跳變判定用 max 的 80%（f4：max 2377 文檔 JUMP_PX 2000 命中邊緣） */
+export const JUMP_FRACTION = 0.8;
 /** 豁免視窗：合法歸零操作（書向切換／檔案切換）後暫停守衛的時長（ms） */
 export const EXEMPT_WINDOW_MS = 700;
 
@@ -44,10 +51,14 @@ export interface GuardState {
  * active-leaf-change/vv resize，或跳變發生在視窗之外。常駐判定只認物理簽名：
  * 「一幀從 |sl|>JUMP_PX 遠處跳到近原點」——慣性甩動每幀 ≤200px 永不誤命中。
  */
-export function shouldRestore(state: GuardState, sl: number, now: number): boolean {
+export function shouldRestore(state: GuardState, sl: number, now: number, scrollMax = 0): boolean {
   if (now < state.exemptUntil) return false;
   if (Math.abs(sl) >= NEAR_ZERO_PX) return false;
-  return Math.abs(state.lastStable - sl) > JUMP_PX && Math.abs(state.lastStable) > NEAR_ZERO_PX;
+  const delta = Math.abs(state.lastStable - sl);
+  // v0.3.241：絕對閾或比例閾二擇一（小文檔比例閾補位，見 JUMP_FRACTION 注釋）
+  const jumpAbs = delta > JUMP_PX;
+  const jumpFrac = scrollMax > 0 && delta > scrollMax * JUMP_FRACTION;
+  return (jumpAbs || jumpFrac) && Math.abs(state.lastStable) > NEAR_ZERO_PX;
 }
 
 /** 純函式：更新 lastStable（漸變滾動記錄） */
@@ -80,7 +91,8 @@ export function installEditorScrollGuard(opts: {
     const sc = opts.activeScroller();
     if (!sc || sc !== curEl) return;
     const sl = sc.scrollLeft;
-    if (shouldRestore(state, sl, Date.now())) {
+    // v0.3.241：傳入全文檔橫滾上限供比例閾（小文檔跳變判定，見 shouldRestore）
+    if (shouldRestore(state, sl, Date.now(), sc.scrollWidth - sc.clientWidth)) {
       sc.scrollLeft = state.lastStable; // 恢復：跳開頭撤銷
     } else {
       trackStable(state, sc.scrollLeft);
