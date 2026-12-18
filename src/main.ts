@@ -1343,7 +1343,10 @@ export default class VerticalWriterPlugin extends Plugin {
         // 直排下屬性面板改「點擊彈窗」——走官方
         // is-collapsed 路徑（heading 點擊 toggle 官方內建，a02/a03 實錘雙向）。
         // 僅首次摺疊（data 標防重入，用戶手動展開後不強制收回）；切回橫排即還原。
-        if (mode === "vertical-lr") {
+        // v0.3.245（既定裁定）：rl 同適配——0.3.224 只收 vertical-lr，rl 直排
+        // 屬性彈窗漏配預設展開（p48 實錘 collapsed=false once=null）＝彈窗佔位
+        // 蓋正文；rl/lr 同屬直排點擊彈窗語義，統一首次摺疊。
+        if (mode === "vertical-lr" || mode === "vertical-rl") {
           const mc = leafEl.querySelector<HTMLElement>(".metadata-container");
           if (mc && !mc.dataset.liCollapseOnce) {
             mc.dataset.liCollapseOnce = "1";
