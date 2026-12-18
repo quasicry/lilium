@@ -3948,6 +3948,12 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
   min-width: 112px !important;
   max-width: 112px !important;
   text-align: right !important;
+  /* v0.3.243：mc 自帶 transform（-4px 位移）＝自建 stacking context（z auto）
+     ——其內 .metadata-content z50 只在 context 局部生效；正文段（el-h1/el-h2/
+     el-pre 等 relative z auto）在 DOM 序上後於 mc＝同層繪製後者在上＝小標題與
+     代碼區塊透過彈窗（CDP p14/p15 實錘：彈窗區 30 命中 15 落正文 H2，mc 置
+     z60 後 35/0 全翻 MODAL）。mc 提層壓過正文段＝穿透根治。 */
+  z-index: 60 !important;
 }
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container.is-collapsed {
   width: 112px !important;
