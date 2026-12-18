@@ -52,6 +52,7 @@ import { flowFor } from "./vertical/script-flow";
 import { applyEditorFlow, teardownEditorFlow } from "./vertical/apply-editor-mode";
 import { buildVerticalViewportExtension, syncEditorViewport, unpatchAllEditorViews } from "./vertical/editor-vertical-viewport";
 import { installEditorScrollGuard } from "./vertical/editor-scroll-guard";
+import { applyTableRowAlign, cleanupTableRowAlign } from "./vertical/table-row-align";
 import { quoteBlockExtension } from "./editor-quote-block";
 import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { applyPanguToDom } from "./pangu-dom";
@@ -563,6 +564,21 @@ export default class VerticalWriterPlugin extends Plugin {
         }));
       } catch (e) {
         console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
+      }
+
+      // v0.3.265（用戶裁定 A）：rl 編輯態表格行帶厚度統一——掃描掛網＋
+      // 態切換/布局事件重掃（observer 已在 widget 級處理官方重建重入）。
+      try {
+        applyTableRowAlign();
+        this.registerEvent(
+          this.app.workspace.on("active-leaf-change", () => applyTableRowAlign()),
+        );
+        this.registerEvent(
+          this.app.workspace.on("layout-change", () => applyTableRowAlign()),
+        );
+        this.register(() => cleanupTableRowAlign());
+      } catch (e) {
+        console.warn("[lilium] 表格行帶對齊安裝失敗（已隔離）:", e);
       }
     } catch (e) {
       console.error("[lilium] 直排基建初始化失敗（已隔離）:", e);
