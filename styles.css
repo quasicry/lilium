@@ -3467,6 +3467,13 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
   background-color: var(--background-secondary);
+  /* v0.3.260 框底重合（用戶裁定：真機「表格框和背景底色分離」＋左側多一
+     列帶底色）：圓角原在 table 層、灰底在 tbody 矩形層——直排下兩層幾何
+     各自計算，真機 WebView 錯位＝底色矩形突出圓角框外（左側多列底色）。
+     修＝圓角與底色統一收進 tbody 層（clip 到自身圓角框內），table 層
+     背景恆透明不再畫框外底色；四角圓角隨表體矩形自洽。 */
+  border-radius: var(--radius-m);
+  background-clip: padding-box;
 }
 /* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th,

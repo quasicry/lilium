@@ -145,6 +145,23 @@ export function installEditorScrollGuard(opts: {
     }
   };
 
+  // v0.3.260 觸摸滑動豁免（0.3.259 真機復測紅燈定讞）：真機「編輯滑動
+  // 不了＋一直回開頭＋抖動」＝選字短窗撤銷在真機無法區分「官方 pan」與
+  // 「用戶滑動」——①反向滑回（|sl| 收縮>120px）被誤撤＝拉鋸抖動；②表格
+  // 上起滑必 arm＝每次滑動都被判。修＝touchstart 摘除短窗（觸摸會話期間
+  // 短窗不判定）：用戶手指在屏上＝必然是用戶操作，官方 selection pan 只
+  // 發生在 pointerup 之後的無觸摸時段。touchend 後短窗重新 arm（保選字
+  // 防禦）；桌面滑鼠點擊不受影響。
+  const onTouchStart = (): void => {
+    selectionArmUntil = 0;
+  };
+  document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+  const onTouchEnd = (): void => {
+    // 觸摸結束後由 onPointerUp 依終點是否落表格內重新 arm；此處清殘窗防串場
+    selectionArmUntil = 0;
+  };
+  document.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
+
   // 綁定跟隨＋豁免刷新（v0.3.222 常駐化：事件只管 exempt/ensureBound，判定靠物理簽名）
   const vv = typeof window !== "undefined" ? window.visualViewport : undefined;
   const onLayoutChange = (): void => { exempt(); ensureBound(); };
@@ -159,6 +176,8 @@ export function installEditorScrollGuard(opts: {
   return () => {
     if (curEl && curHandler) curEl.removeEventListener("scroll", curHandler);
     document.removeEventListener("pointerup", onPointerUp, { capture: true } as EventListenerOptions);
+    document.removeEventListener("touchstart", onTouchStart, { capture: true } as EventListenerOptions);
+    document.removeEventListener("touchend", onTouchEnd, { capture: true } as EventListenerOptions);
     document.removeEventListener("active-leaf-change", ensureBound);
     document.removeEventListener("layout-change", onLayoutChange);
     vv?.removeEventListener("resize", onVvResize);
