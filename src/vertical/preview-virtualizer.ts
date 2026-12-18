@@ -234,6 +234,18 @@ export function installPreviewVirtualizer(
 		const LOAD_MULT = BUFFER_MULT;
 		const sign = dirSign();
 		const szRect = sz.getBoundingClientRect();
+		// v0.3.247（症狀回報：多標題折疊下手動展開其一，其餘折疊標題連帶展開）
+		// ——帶欺騙 renderExtra=2000 下官方折疊靠 updateShownSections 把
+		// shown=false 段 detach 隱藏；本 sweep 帳（snap）無 shown 概念，
+		// 「官方清理段復掛」與佔位插回分支把 shown=false 段當普通段復掛＝
+		// 折疊段內容全數復活（k10/k11 實錘 headingCollapsed=true 而內容全在
+		// DOM）＝「其他小標題跟著自動展開」。修：sweep 建官方 shown=false 段
+		// 集合，收集/插回兩分支皆跳過、已插回者卸載——折疊隱藏交還官方語義。
+		const hiddenEls = new Set<HTMLElement>();
+		try {
+			const rend = (opts?.renderer ?? null) as { sections?: Array<{ shown?: boolean; el?: HTMLElement }> } | null;
+			if (rend?.sections) for (const sec of rend.sections) if (sec.shown === false && sec.el) hiddenEls.add(sec.el);
+		} catch { /* 隔離：官方 API 變動時靜默降級 */ }
 		for (const kid of Array.from(sz.children)) {
 			if (!(kid.instanceOf(HTMLElement))) continue;
 			if (kid.classList.contains("markdown-preview-pusher") || kid.dataset.liVirtPh === "1") continue;
@@ -349,15 +361,18 @@ export function installPreviewVirtualizer(
 			// 帳內 el detached 無論連通否都納入插回候選；錨位由 lastTreeEl 保序，
 			// 非 0.3.235 廢除的「無錨位僵屍 append」場景（無錨位仍拒插）。
 			if (!cur && el.parentNode !== sz && !offLoad) {
-				loadCands.push({ el, s, phEl: null, d: Math.abs(x - docLeft), lastTreeEl });
+				// v0.3.247：官方折疊隱藏段（shown=false）不得復掛——見上方 hiddenEls 註釋
+				if (!hiddenEls.has(el)) loadCands.push({ el, s, phEl: null, d: Math.abs(x - docLeft), lastTreeEl });
 				continue;
 			}
 			if (el.parentNode === sz && el.isConnected) lastTreeEl = el;
 			if (offUnload && !cur && el.parentNode === sz) {
 				// v0.3.242 D 項：靜止退讓閘——非滑動態跳過卸載（見上方 yieldUnload 註釋）
-				if (!yieldUnload) unloadOps.push(el);
+				// v0.3.247：折疊隱藏段例外——無論滑動與否一律卸載（隱藏語義優先）
+				if (!yieldUnload || hiddenEls.has(el)) unloadOps.push(el);
 			} else if (!offLoad && cur) {
-				loadCands.push({ el, s, phEl: cur.ph, d: Math.abs(x - docLeft), lastTreeEl });
+				// v0.3.247：折疊隱藏段不插回
+				if (!hiddenEls.has(el)) loadCands.push({ el, s, phEl: cur.ph, d: Math.abs(x - docLeft), lastTreeEl });
 			}
 		}
 		// v0.3.237 第二段 DOM 變更：候選按 |x−docLeft| 升序（視口核心段必先
