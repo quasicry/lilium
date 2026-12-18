@@ -3443,6 +3443,17 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   border-radius: var(--radius-m);
   background-color: transparent;
 }
+/* v0.3.254（用戶裁定）：rl 書向表格鏡像——骨架寫死 vertical-lr＝rl 文檔中
+   表頭落在左側（lr 語義殘留）。rl 下行應從右往左推進＝vertical-rl（表頭
+   在右起始側，與 rl 正文列推進方向一致）。閱讀態＋編輯態 widget 同構。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view table {
+  writing-mode: vertical-rl;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table {
+  writing-mode: vertical-rl;
+}
 /* v0.3.194b：直排行內軸解鎖——table/tr 的物理 height 在 vertical-lr 下
    是行內方向，沿用橫排量測行高（tr→td 均分 69px）＝格內每列只容 3 字
    ＋格內容被裁（「每列只有 3 個字」＋格內空白＋嵌套 CM 疊印同鏈）。
