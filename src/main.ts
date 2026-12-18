@@ -1497,7 +1497,8 @@ export default class VerticalWriterPlugin extends Plugin {
           const mv2 = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: () => Promise<string> } | null;
           const warmPath = mv2?.file?.path;
           if (!this.pvVirts.has(leafEl)) {
-            const virt = installPreviewVirtualizer(leafEl);
+            // v0.3.239：安裝時記錄出生檔案路徑（跨檔污染判定源）
+            const virt = installPreviewVirtualizer(leafEl, { bornPath: warmPath ?? null });
             if (virt) {
               this.pvVirts.set(leafEl, virt);
               // v0.3.57：直排正文 code/pre 漢字疊印校正（lilith 字體度量自適應
@@ -1518,11 +1519,17 @@ export default class VerticalWriterPlugin extends Plugin {
           this.ensureWarm(leaf, leafEl, sz);
           if (this.pvVirts.has(leafEl)) {
             const virt = this.pvVirts.get(leafEl)!;
-            if (virt.isStale()) {
-              // leaf 復用重開檔：舊實例捕獲的 sizer 已換新——拆除重裝
+            // v0.3.239（b6 實錘）：跨檔污染判定——leaf 復用重開檔時 pv/sz 元素
+            // 不換新＝isStale 恆 false＝舊實例（連同 ph 佔位鏈）跨檔存活。切檔
+            // 後舊 ph 佔位符留新檔 sizer（b6 實錘 39 個空殼、sw 3818→3850）
+            // ＝佔位鏈頂替內容＋sweep 座標錯亂＝震盪彈幀（真機「兩文檔內容
+            // 混到一起」同鏈）。出生路徑 ≠ 當前路徑即強制重裝。
+            const pathNow = mv2?.file?.path ?? null;
+            if (virt.isStale() || virt.bornPath() !== pathNow) {
+              // leaf 復用重開檔：舊實例捕獲的 sizer 已換新（或跨檔污染）——拆除重裝
               virt.teardown();
               this.pvVirts.delete(leafEl);
-              const fresh = installPreviewVirtualizer(leafEl);
+              const fresh = installPreviewVirtualizer(leafEl, { bornPath: pathNow });
               if (fresh) {
                 this.pvVirts.set(leafEl, fresh);
                 window.setTimeout(() => {

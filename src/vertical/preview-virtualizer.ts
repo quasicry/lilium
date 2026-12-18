@@ -47,6 +47,13 @@ export interface PreviewVirtualizer {
 	/** 實例是否失效（安裝時的 preview/sizer 已脫離 DOM） */
 	isStale(): boolean;
 	/**
+	 * v0.3.239（b6 實錘）：安裝時捕獲的檔案路徑。leaf 復用重開檔時 pv/sz
+	 * 元素不換新＝isStale 恆 false＝舊實例（連同 ph 佔位鏈）跨檔存活——切檔
+	 * 後舊 ph 佔位符留新檔 sizer（39 個空殼實錘、sw 3818→3850）＝佔位鏈
+	 * 頂替內容＋座標錯亂＝震盪彈幀。主鏈每輪輪詢對照此值，變化即強制重裝。
+	 */
+	bornPath(): string | null;
+	/**
 	 * 直排跳轉定位（v0.3.202）：確保目標段在樹上並滾動到視覺視口。
 	 * 目標段被卸載時先按快照強制插回，再 scrollIntoView（直排 writing-mode
 	 * 下走視覺座標）。目標不在快照（官方漸進尚未掛載）→ false。
@@ -59,10 +66,15 @@ export interface PreviewVirtualizer {
  * @param leafEl `.workspace-leaf` 元素（內含 .markdown-preview-view）
  * @returns 安裝成功返回 Virtualizer；容器不含 preview（編輯態等）返回 null
  */
-export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualizer | null {
+export function installPreviewVirtualizer(
+	leafEl: HTMLElement,
+	opts?: { bornPath?: string | null },
+): PreviewVirtualizer | null {
 	const pv = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
 	const sz = leafEl.querySelector(".markdown-preview-sizer") as HTMLElement | null;
 	if (!pv || !sz) return null;
+	// v0.3.239：出生檔案路徑（跨檔污染判定源，見下方 bornPath 注釋）
+	const bornPathIn = opts?.bornPath ?? null;
 
 	// v0.3.238 官方虛擬化帶欺騙（z19 定讞，來回滑動整頁空白最終真兇）：
 	// 官方 renderer.updateShownSections 按「垂直累加高度 ±renderExtra×視口高」
@@ -91,6 +103,12 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 	let raf = 0;
 	// 拆除旗標：teardown 後（或 leaf 復用重開檔致 sizer 已 detach）不再查詢
 	let disposed = false;
+	// v0.3.239（b6 實錘）：出生檔案路徑快照——leaf 復用重開檔時 pv/sz 不換新
+	//（isStale 恆 false），主鏈輪詢以「當前 view.file.path ≠ bornPath」判跨檔
+	// 污染（舊 ph 佔位鏈帶入新檔＝震盪彈幀）並強制重裝。安裝點 view 可得：
+	// leafEl 由 main.ts install 傳入，路徑經 containerEl 反查 view 不可靠，
+	// 改由 main.ts 以選項注入（installPreviewVirtualizer 第三參）。
+	let bornPath: string | null = bornPathIn;
 	// v0.3.231 震盪修（真機「震盪、彈幀」定讞）：掛載期（snap.size 仍在成長）
 	// sweep 卸載會與官方漸進掛載拉鋸——官方掛段→sweep 卸段→官方再掛→視覺
 	// 震盪彈幀（cdp-b21 實錘掛載期末 sweep 即啟動卸載 42 段）。掛載穩定前
@@ -420,6 +438,8 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		detached: () => ph.size,
 		/** 實例是否失效：安裝時捕獲的 preview/sizer 已脫離 DOM（leaf 復用重開檔場景） */
 		isStale: () => !pv.isConnected || !sz.isConnected || pv.getBoundingClientRect().width <= 0,
+		// v0.3.239（b6 實錘）：出生檔案路徑——主鏈輪詢對照用（見介面注釋）
+		bornPath: () => bornPath,
 		/** v0.3.202 直排跳轉定位：目標段強制插回＋滾動到視覺視口 */
 		reveal: (target: HTMLElement): boolean => {
 			if (disposed || !pv.isConnected || !sz.isConnected) return false;
