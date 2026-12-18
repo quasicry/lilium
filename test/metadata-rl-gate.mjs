@@ -15,11 +15,13 @@ assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container:not\(\.is-collapsed\)\s*\{
   "rl 常態欄寬 112px（往右延伸到接近「屬性」詞／標題列）");
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container\.is-collapsed\s*\{[^}]*width:\s*112px\s*!important/.test(css),
   "rl collapsed 態欄寬同步 112px");
-// ②rl 彈窗向左開（錨 mc 右緣 right:104＝mc 96px 寬＋8px 間距，整體在 mc 左側展開，與 lr 區分）
-assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*left:\s*auto\s*!important/.test(css),
+// ②rl 彈窗向左開（錨 mc 右緣，v0.3.244 right:27＝彈窗右緣距 mc 右緣 27px，
+//   與「屬性」詞左緣間距 8px——0.3.226 的 104px 是 mc 96px 時代幾何，0.3.229
+//   mc 加寬 112 後間距拉大到 85px，既定裁定收口）
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^\}]*left:\s*auto\s*!important/.test(css),
   "rl 彈窗 left:auto（撤 static 左錨）");
-assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^}]*right:\s*104px\s*!important/.test(css),
-  "rl 彈窗 right:104px（整體在 mc 左側＝向左開）");
+assert.ok(/body\.li-vert-rl[^\{]*\.metadata-content\s*\{[^\}]*right:\s*27px\s*!important/.test(css),
+  "rl 彈窗 right:27px（右緣貼「屬性」詞左側 8px＝向左開）");
 // ③「屬性」詞（heading）推到屬性面板欄右緣
 assert.ok(/body\.li-vert-rl[^\{]*\.metadata-container:not\(\.is-collapsed\)\s*\{[^}]*text-align:\s*right\s*!important/.test(css),
   "rl heading 推欄右（text-align:right）");

@@ -3963,7 +3963,11 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
 }
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content {
   left: auto !important;
-  right: 104px !important;
+  /* v0.3.244（既定裁定）：彈窗右移貼「屬性」詞——舊 right:104px 沿用 0.3.226
+     的 mc 96px+8 幾何，0.3.229 mc 加寬到 112 後彈窗右緣到「屬性」詞間距拉大
+     到 85px（CDP p40 實錘 heading.x1340 − content.right1255）。改 27px＝彈窗
+     右緣距 mc 右緣 27px，與「屬性」詞左緣間距 8px（p45 實錘 newGap 8）。 */
+  right: 27px !important;
   /* v0.3.226：面板大小對齊 lr——rl 島繼承下屬性行 grid 值欄塌縮（row w144 vs
      lr 實測 234，content 170 vs 260）。min-width 260 對齊 lr 展開寬＋row 撐滿。 */
   min-width: 260px !important;
