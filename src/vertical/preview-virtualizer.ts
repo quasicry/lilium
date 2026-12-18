@@ -146,6 +146,12 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// 樹上新段納帳，卸載放行由 mountStable 閘控制。
 		if (!mountStable) return;
 		const snapMap = snap;
+		// v0.3.237 滑動態輕量化（p10/r1 定讞）：來回滑動中每幀全量插回＝
+		// 巨型 long task 佔滿主執行緒、rAF 丟幀＝視口段插回排不上＝「整頁
+		// 空白」。滑動中（250ms 內有 scroll）只保證視口核心帶插回（小預算），
+		// 緩衝帶漸進；靜止後全量預算收斂。
+		const scrolling = performance.now() - lastScrollT < 250;
+		const budgetCap = scrolling ? 6 : 20;
 		// v0.3.230 閃跳定讞修（尾部拖動實錘）：佔位符寬（快照 step）與真實段
 		// 佔位不一致（live 段寬 1092 對應佔位符 706 實錘）→每次卸載/插回總寬漂移
 		// →scrollWidth 變→rl 尾部 scrollLeft 被 clamp 反彈（-38106↔-38090 每幀
@@ -207,15 +213,34 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// rl 容器 scrollLeft 起始 0→越捲越負；docLeft = sign * scrollLeft（rl 下乘
 		// -1 得正推進量，lr 下＝現值 scrollLeft，數學等價→lr 零回歸）。視窗
 		// [docLeft - 緩衝, docLeft + clientWidth + 緩衝] 對 lr/rl 語義一致。
+		// v0.3.237 大步滑動帶寬補償：滑動中帶寬納入上一輪步長（t2 實錘 1800px
+		// 步進＝4.9 視口寬，滯回 1cw 追不上＝插回/卸載抖動＋連續空白 1350ms）。
+		// 靜止後步長衰減不影響（scrolling=false 時 lastStep 不再更新、帶回常規）。
+		const stepBand = scrolling ? lastStep : 0;
 		const docLeft = sign * pv.scrollLeft;
-		const vl = docLeft - BUFFER_MULT * pv.clientWidth;
-		const vrUnload = docLeft + pv.clientWidth * (UNLOAD_MULT + 1);
-		const vrLoad = docLeft + pv.clientWidth * (LOAD_MULT + 1);
+		const vl = docLeft - (BUFFER_MULT * pv.clientWidth + stepBand);
+		const vrUnload = docLeft + pv.clientWidth * (UNLOAD_MULT + 1) + stepBand;
+		const vrLoad = docLeft + pv.clientWidth * (LOAD_MULT + 1) + stepBand;
+		// v0.3.237 漸進插回（p10 實錘：8s 來回滑動 45 long tasks 總 6.1s
+		// ltMax 476ms＝6× 真機視覺凍結數秒＝「來回滑動整頁空白」）：大距離跳
+		// 一次進帶 ~100 段，單幀全量復掛/插回＝巨型 long task。單輪上限
+		// SWEEP_BUDGET 段，超出留待下輪（scroll rAF 連續→數幀內補完）；本輪
+		// 優先插回最靠視口的段（帳序遍歷天然從頭——改為先把本輪候選收集後
+		// 按 |x−docLeft| 排序取最近者）。零預算輪（無候選）零成本。
 		// v0.3.236 官方清理段復掛（m3/m4/m7 定讞）：注入態下官方 preview 自身
 		// 虛擬化會在滾動時直接 remove 視口外段（無佔位符、sections.el 仍指向
 		// detached el、rendered=true 擋官方重掛）＝sizer 永久缺段、總寬縮水
 		// （kids 305→222、sw 36k→26k、滾不到尾＝真機「後面內容沒有」殘留）。
 		// 對帳內 el detached 且無本插件 ph 記錄的段：視口帶內→按帳序插回。
+		let budget = budgetCap;
+		let lastTreeEl: Element | null = null;
+		// v0.3.237 候選收集兩段式（r2 實錘：帳序遍歷＋break 使遠端段先耗盡
+		// 預算、視口核心段排不上＝可視帶全佔位符＝「整頁空白」）。第一段只
+		// 讀帳面/佔位符 rect 收集插回候選，按 |x−docLeft| 升序——核心段必先
+		// 插回；第二段才做 DOM 變更。
+		type LoadCand = { el: HTMLElement; s: { x: number; w: number; h: number }; phEl: HTMLElement | null; d: number; lastTreeEl: Element | null };
+		const loadCands: LoadCand[] = [];
+		const unloadOps: HTMLElement[] = [];
 		for (const [el, s] of snapMap) {
 			const cur0 = ph.get(el);
 			// v0.3.215 快照座標錯位修：已卸載段的凍結 x 可能記於官方掛載早期
@@ -235,63 +260,85 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			// 前一個在樹上的段之後（appendChild 兜底僅在無前序錨時用——帳序保障
 			// 下 append 到已插回前序段之後的位置語義正確，非 0.3.235 廢除的
 			// 「僵屍排污 append」）。
+			// v0.3.237 視口核心免預算：帶核心（視口本體 ±0.5 視口寬）段直接插回
+			// 不占 budget——可見內容優先保證（minVisLive=0＝真機「整頁空白」）；
+			// 帶緩衝部分才限流漸進。
+			const coreLoad = x + s.w > docLeft - stepBand && x < docLeft + pv.clientWidth + stepBand;
 			if (!cur && el.parentNode !== sz && !offLoad && el.isConnected) {
-				let anchor: Element | null = null;
-				for (const [prev] of snapMap) {
-					if (prev === el) break;
-					if (prev.parentNode === sz) anchor = prev;
-				}
-				const tail = anchor ? anchor.nextSibling : null;
-				if (tail) sz.insertBefore(el, tail);
-				else sz.appendChild(el);
-				try { applyVerticalLsFix(el); } catch { /* 隔離 */ }
+				if (!coreLoad && budget <= 0) continue;
+				if (!coreLoad) budget--;
+				loadCands.push({ el, s, phEl: null, d: Math.abs(x - docLeft), lastTreeEl });
 				continue;
 			}
+			if (el.parentNode === sz && el.isConnected) lastTreeEl = el;
 			if (offUnload && !cur && el.parentNode === sz) {
-				const placeholder = createDiv();
-				placeholder.dataset.liVirtPh = "1";
-				// v0.3.233 漂移修（cdp-d12/d13 實錘）：v0.3.230 佔位寬恆用掛載期
-				// 快照 step——但真實段推進在字體後載/pangu 後處理後已變（一輪遠滾
-				// 回滾淨漂移 +219px），滾動中每次卸載/插回集合變化都瞬時改變總寬
-				// →rl 尾 clamp→整體列位移＝「加載錯位」。
-				// 修（v2，d14 教訓）：佔位寬 = **本段自身真實 rect 寬＋段距 16**。
-				// 兄弟推進差方案（v1）在佔位鏈區放大誤差滾雪球（總寬爆 126930px）
-				// ＝廢棄。自身寬是單段量測無鏈式誤差；與真實推進的差僅段間距
-				// 一項，且寫一次終身不動＝無即時校正不自激（af45 教訓保持）。
-				// v0.3.233 v3：佔位寬回歸快照 step（s.w）——快照由上方 v3 重採邏輯
-				// 保持新鮮（視口附近 live 段每次 sweep 重採推進差）。v2 自身寬+16
-				// 在直下列寬語義下嚴重不足＝廢棄（d17 佔位鏈塌縮實錘）。
-				placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
-				el.parentNode.insertBefore(placeholder, el);
-				el.remove();
-				ph.set(el, { ph: placeholder });
+				budget--;
+				unloadOps.push(el);
 			} else if (!offLoad && cur) {
-				// 僵屍佔位符防漏：ph 被官方渲染清理脫離 sz 時仍須插回，否則該段
-				// 永久缺段且 reveal() 對其失效（v0.3.205 排查修復）
-				const anchor: ChildNode | null =
-					cur.ph.parentNode === sz ? cur.ph : null;
-				if (cur.ph.parentNode && cur.ph.parentNode !== sz) {
-					cur.ph.remove(); // 僵屍 ph 已不在 sizer——清掉，改插回 sz 尾部
-				}
-				if (anchor) {
-					sz.insertBefore(el, anchor);
-				} else {
+				const coreLoad2 = x + s.w > docLeft - stepBand && x < docLeft + pv.clientWidth + stepBand;
+				if (!coreLoad2 && budget <= 0) continue;
+				if (!coreLoad2) budget--;
+				loadCands.push({ el, s, phEl: cur.ph, d: Math.abs(x - docLeft), lastTreeEl });
+			}
+		}
+		// v0.3.237 第二段 DOM 變更：候選按 |x−docLeft| 升序（視口核心段必先
+		// 插回）；無錨位候選（0.3.235 廢 append 語義）先剔除再執行。卸載在
+		// 插回後做（新鮮錨位基於本輪插回後樹態）。
+		loadCands.sort((a, b) => a.d - b.d);
+		for (const cand of loadCands) {
+			if (cand.phEl) {
+				const cur = ph.get(cand.el);
+				if (!cur || cur.ph !== cand.phEl) continue;
+				const anchor: ChildNode | null = cand.phEl.parentNode === sz ? cand.phEl : null;
+				if (cand.phEl.parentNode && cand.phEl.parentNode !== sz) cand.phEl.remove();
+				if (!anchor) {
 					// v0.3.235（f21 定讞）：無錨位＝ph 記錄已失效（重開檔排污場景）
 					// ——append 到 sizer 尾部會造成重複段＋佈局錯位，拒插（下輪
 					// snapshot 排污繼承會把此 el 條目剔除，el 交由 GC）。
-					ph.delete(el);
+					ph.delete(cand.el);
 					continue;
 				}
-				cur.ph.remove();
-				ph.delete(el);
-				// v0.3.57：插回段內 code/pre 疊印校正——重掛元素是新插入（data 標
-				// 可能已在卸載前打過＝跳過；新掛元素無標＝此處補校正）
-				try { applyVerticalLsFix(el); } catch { /* 隔離 */ }
+				sz.insertBefore(cand.el, anchor);
+				cand.phEl.remove();
+				ph.delete(cand.el);
+			} else {
+				// 官方清理段復掛：錨位＝帳序中前一個在樹上的段之後。帳序遍歷
+				// 在第一段已完成（lastTreeEl 為本 el 的前序樹上段）。
+				let anchor = cand.lastTreeEl;
+				if (anchor === cand.el) anchor = null;
+				if (anchor && anchor.parentNode === sz) {
+					const tail = anchor.nextSibling;
+					if (tail) sz.insertBefore(cand.el, tail);
+					else sz.appendChild(cand.el);
+				} else {
+					// 無錨位拒插（v0.3.235 f21 定讞：append 尾部＝重複段排污）
+					continue;
+				}
 			}
+			try { applyVerticalLsFix(cand.el); } catch { /* 隔離 */ }
+		}
+		for (const el of unloadOps) {
+			const s = snapMap.get(el);
+			if (!s || el.parentNode !== sz) continue;
+			const placeholder = createDiv();
+			placeholder.dataset.liVirtPh = "1";
+			placeholder.style.cssText = `display:block;width:${s.w}px;height:${s.h || 648}px;margin:0;`;
+			el.parentNode!.insertBefore(placeholder, el);
+			el.remove();
+			ph.set(el, { ph: placeholder });
 		}
 	};
 
+	let lastScrollT = 0;
+	let lastStep = 0;
+	let lastSl = 0;
 	const onScroll = (): void => {
+		lastScrollT = performance.now();
+		// v0.3.237 大步滑動帶寬補償：每輪 jump 可達數個視口寬（1800px 實測），
+		// 滯回（1cw）遠小於步長→剛插回的段下一輪即判卸載＝插回/卸載抖動、
+		// 核心帶追不上＝連續空白 1350ms 實錘（t2）。帶寬動態納入上一輪步長。
+		lastStep = Math.min(Math.abs(pv.scrollLeft - lastSl), 8 * pv.clientWidth);
+		lastSl = pv.scrollLeft;
 		if (raf) return;
 		raf = window.requestAnimationFrame(() => {
 			raf = 0;
