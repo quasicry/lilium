@@ -295,6 +295,10 @@ export function installPreviewVirtualizer(
 				let w0 = s0.w;
 				if (sibLive) w0 = Math.abs(advanceX(sib as HTMLElement, szRect, sign) - x0);
 				else if (prevLive) w0 = Math.abs(x0 - advanceX(prev as HTMLElement, szRect, sign));
+				// v0.3.256 勘誤：曾試 64px 死區壓表格段步進寬微抖——u7 實錘放大
+				// （swJumps 0→53/280、swRange ±618px）＝死區鎖死真實漂移修正，
+				// 快照帳與真實推進背離→佔位寬錯位→總寬大幅漂移。撤（回 v3 即時
+				// 重採機制原樣——0.3.230 佔位寬恆快照＋帶內重採的既定裁定）。
 				if (w0 > 0 && w0 < 4096) {
 					snapMap.set(kid, { x: x0, w: w0, h: kid.getBoundingClientRect().height || s0.h || 648 });
 				}
