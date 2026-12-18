@@ -3549,7 +3549,11 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
   border-inline-end: 0;
-  border-inline-start: var(--size-4-3) solid transparent;
+  border-inline-start: 0;
+  /* v0.3.258：間隙改 margin——0.3.257 用透明 border 造間隙，主題 th/tr 底
+     色 background-clip: border-box 會把 bg 填進 border 區＝rl 側「左邊多一
+     列底色」（症狀回報實錘）。margin 不佔背景繪製區，同寬間隙無底色。 */
+  margin-inline-start: var(--size-4-3);
 }
 /* v0.3.194：格內嵌套 CM（官方 cell 編輯器，td > .table-cell-wrapper >
    .markdown-source-view > .cm-editor）直排寬鏈塌縮（CDP 實錘 focused

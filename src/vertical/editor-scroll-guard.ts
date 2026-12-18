@@ -86,11 +86,38 @@ export function installEditorScrollGuard(opts: {
     if (sc) state.lastStable = sc.scrollLeft;
   };
 
+  // v0.3.258 選字防禦（症狀：真機點表格內文字選字→官方 caret/selection
+  // 佈局 pan→外層 scroller 一幀小幅跳變（非跳開頭，跳開頭已有 shouldRestore
+  // 覆蓋）→widget 移出視區＝「文字在表格不見」）。攔法：pointerup 落在
+  // .cm-table-widget 內後 400ms 短窗，外層 sl 一幀跳變 >SELECTION_JUMP_PX
+  // 即恢復 lastStable。短窗外不判定（慣性滑動不受限）；閾 120px 高於
+  // 佈局微調低於慣性單幀上限。
+  const SELECTION_WINDOW_MS = 400;
+  const SELECTION_JUMP_PX = 120;
+  let selectionArmUntil = 0;
+  const onPointerUp = (ev: PointerEvent): void => {
+    if (!opts.isVerticalEditor()) return;
+    const target = ev.target as Element | null;
+    if (target && target.closest?.(".cm-table-widget")) {
+      selectionArmUntil = Date.now() + SELECTION_WINDOW_MS;
+    }
+  };
+  document.addEventListener("pointerup", onPointerUp, { capture: true, passive: true });
+
   const onScroll = (): void => {
     if (!opts.isVerticalEditor()) return;
     const sc = opts.activeScroller();
     if (!sc || sc !== curEl) return;
     const sl = sc.scrollLeft;
+    // v0.3.258：選字短窗跳變撤銷（先於 shouldRestore——小幅跳變不進其閾）
+    if (Date.now() < selectionArmUntil) {
+      const delta = Math.abs(state.lastStable - sl);
+      if (delta > SELECTION_JUMP_PX && Math.abs(state.lastStable) >= NEAR_ZERO_PX) {
+        sc.scrollLeft = state.lastStable;
+        selectionArmUntil = 0;
+        return;
+      }
+    }
     // v0.3.241：傳入全文檔橫滾上限供比例閾（小文檔跳變判定，見 shouldRestore）
     if (shouldRestore(state, sl, Date.now(), sc.scrollWidth - sc.clientWidth)) {
       sc.scrollLeft = state.lastStable; // 恢復：跳開頭撤銷
@@ -125,6 +152,7 @@ export function installEditorScrollGuard(opts: {
 
   return () => {
     if (curEl && curHandler) curEl.removeEventListener("scroll", curHandler);
+    document.removeEventListener("pointerup", onPointerUp, { capture: true } as EventListenerOptions);
     document.removeEventListener("active-leaf-change", ensureBound);
     document.removeEventListener("layout-change", onLayoutChange);
     vv?.removeEventListener("resize", onVvResize);
