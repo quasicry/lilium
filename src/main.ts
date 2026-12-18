@@ -57,6 +57,7 @@ import { buildPanguExtension, forcePanguRefresh } from "./pangu-editor";
 import { applyPanguToDom } from "./pangu-dom";
 import { installTableCellVerticalNav } from "./editor-table-cell-nav";
 import { buildVerticalSelectExtension } from "./vertical/vertical-select";
+import { installFoldClickGate } from "./vertical/fold-click-gate";
 import { installSwipeBlocker } from "./mobile-swipe-blocker";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
@@ -426,6 +427,18 @@ export default class VerticalWriterPlugin extends Plugin {
         }));
       } catch (e) {
         console.warn("[lilium] swipe blocker 安裝失敗（已隔離）:", e);
+      }
+      // v0.3.249（症狀回報：多標題折疊下展開/折疊連帶＋指示器間歇失效）——
+      // 防雙發點擊閘：真機一次觸摸派生兩發 click 時，第二發 toggle 同一指示器
+      // ＝淨零（失效）；重排後命中鄰列指示器＝連帶折疊/展開。捕獲階段 350ms
+      // 同源抑制（見 fold-click-gate.ts 頭註）。
+      try {
+        this.register(installFoldClickGate(
+          typeof activeDocument !== "undefined" ? activeDocument : document,
+          () => this.isDocVertical(),
+        ));
+      } catch (e) {
+        console.warn("[lilium] fold click gate 安裝失敗（已隔離）:", e);
       }
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
         this.refreshVerticalFlow();
