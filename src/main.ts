@@ -1472,6 +1472,15 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!view || !rawReady) return; // 掛載中 data 尚不可用——續輪詢
         const secs = view.previewMode?.renderer?.sections;
         if (secs && secs.length > 0 && secs.every((s) => s.rendered)) {
+          // v0.3.252（真機症狀回報：閱讀態折疊連帶展開/折疊定讞）：折疊態拒存——
+          // 快照 outerHTML 會凍結 is-collapsed class，注入後官方 sections 賬本
+          // （headingCollapsed/shown）與注入 DOM 折疊態錯位：用戶 toggle 一個標
+          // 題 → updateShownSections 依賬本重算 shown → sweep hiddenEls（按賬
+          // 本）與實際 DOM 錯位 → 該隱藏的復掛/該顯示的被卸＝「展開一個其他跟
+          // 著展開、折疊一個其他跟著折疊」。快照只存全展開態（任一折疊即跳過
+          // 本輪、續輪詢——用戶稍後展開仍有機會存到全展開態；16s 兜底停錶）。
+          const folded = secs.some((s) => (s as { headingCollapsed?: boolean }).headingCollapsed === true);
+          if (folded) return;
           window.clearInterval(this.warmTimer!);
           this.warmTimer = null;
           this.warmPath = null;
