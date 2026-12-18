@@ -4178,7 +4178,10 @@ body.li-editor-vertical-active .cm-content .cm-line:not(.HyperMD-quote) > span:f
 /* —— rl 折疊指示器＋縮進參考線：lr/rl 同值（第一類直排通用）—— */
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator svg.svg-icon,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view .heading-collapse-indicator svg.svg-icon {
-  transform: rotate(-90deg) !important; /* vertical-rl 展開＝朝左‹（列進反向，旋向同 lr 鏡像語義） */
+  /* v0.3.253（用戶裁定）：rl 展開＝尖朝左‹。chevron-down 尖朝下，rotate(90deg)
+     順時針＝尖朝左（屬性面板 L4001 同款語義）；舊值 rotate(-90deg)＝尖朝右›
+     是 lr 鏡像抄錯。 */
+  transform: rotate(90deg) !important;
 }
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view :is(.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6).is-collapsed .heading-collapse-indicator svg.svg-icon,
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator .collapse-icon.is-collapsed svg.svg-icon,
@@ -4192,7 +4195,8 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 }
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon {
-  transform: rotate(-90deg) !important;
+  /* v0.3.253（用戶裁定）：rl 編輯態同語義——展開尖朝左‹（rotate(90deg)） */
+  transform: rotate(90deg) !important;
 }
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon {
