@@ -103,8 +103,6 @@ interface BatchState {
 const BATCH_FIRST_LINES = 1500;
 /** 每批增量行數 */
 const BATCH_STEP_LINES = 2000;
-/** 批間隔（ms）：批間留 UI 響應空檔 */
-const BATCH_INTERVAL_MS = 400;
 
 /** 批次目標 → 文檔字符位置（viewport.to 是字符 offset，不是行號） */
 function lineToPos(view: EditorView, lineNo: number): number {
@@ -140,22 +138,28 @@ function growBatch(view: EditorView, b: BatchState): boolean {
  */
 function scheduleGrow(view: EditorView, b: BatchState): void {
   if (b.timer) window.clearTimeout(b.timer);
+  // v0.3.242（審計低修）：批間隔前密後疏——舊版恆 400ms＝超大檔成長期每 400ms
+  // 一次 129ms 級 dispatch 長任務連續出現，用戶打字與每批重建競爭＝輸入延遲
+  // 週期性尖峰。批號越大間隔越長（400→1600ms 漸進），補完全篇時間略增、UI 空檔
+  // 顯著加大；並在用戶輸入活躍（1s 內有 selection 變更）時順延一批。
+  const batchNo = Math.max(0, Math.round((b.toLine - BATCH_FIRST_LINES) / BATCH_STEP_LINES));
+  const interval = Math.min(400 * (batchNo + 1), 1600);
   b.timer = window.setTimeout(() => {
     b.timer = null;
     // 換檔／撤 patch 後作廢：重新 sync 時 BATCH 已換新物件
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- CM6 內部/未導出 API 動態訪問（型別化需自寫 .d.ts，另行立項）——審計批次四。
     const cur = (view as any).viewState?.[BATCH] as BatchState | undefined;
     if (!cur || cur !== b) return;
-    if (!growBatch(view, b)) return; // 到全篇，停止
-    b.rearm = true;
     // v2.9.9-r4（真機 107z 教訓）：requestMeasure 不足以驅動 CM6 走 viewport 重算
     // 週期（viewport 賦值/updateViewportLines 都會被 CM6 留到下次 update 消化，
     // 實測停在 3500 行不再長）。派一個原地 selection transaction 強制 CM6 進
     // update：此時 viewportIsAppropriate 因 rearm 放行 false 一次 → CM6 走
     // getViewport 取新批次範圍重建。實測原地 transaction 全量態開銷 129ms。
+    b.rearm = true;
     view.dispatch({ selection: { anchor: view.state.selection.main.anchor } });
+    if (!growBatch(view, b)) return; // 到全篇，停止
     scheduleGrow(view, b);
-  }, BATCH_INTERVAL_MS);
+  }, interval);
 }
 
 /**
@@ -212,6 +216,12 @@ function unpatchViewState(view: EditorView): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- CM6 內部/未導出 API 動態訪問（型別化需自寫 .d.ts，另行立項）——審計批次四。
   const vs: any = (view as any).viewState;
   if (!vs || !vs[PATCHED]) return;
+  // v0.3.242（審計中修）：撤 patch 前先停分批 timer 並刪 BATCH——舊版不刪，
+  // scheduleGrow 的延遲回調在視圖銷毀後到點時 cur===b 仍真（BATCH 殘留）＝對
+  // 已銷毀 view 執行 growBatch＋dispatch＝殭屍事務/潛在異常。
+  const b = vs[BATCH] as BatchState | undefined;
+  if (b?.timer) window.clearTimeout(b.timer);
+  delete vs[BATCH];
   if (vs[ORIG_GET]) vs.getViewport = vs[ORIG_GET];
   if (vs[ORIG_APP]) vs.viewportIsAppropriate = vs[ORIG_APP];
   delete vs[PATCHED];

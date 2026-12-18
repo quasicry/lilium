@@ -170,6 +170,12 @@ function getOfficialFirstFamilies(): string[] {
 }
 
 let healthyOfficialHead: string | null = null;
+/** v0.3.242（審計低修）：探測失敗緩存——探測恆 null（系統無健康族）時舊版每次
+ * applyVerticalLsFix（sweep 插回逐段調用）都全量重探 50+ 候選族＝每族建 span→
+ * 量 rect→remove（數十次同步 reflow/幀）＝低配真機滾動插回的隱性常數開銷。
+ * 失敗結果帶時間戳緩存 30s，30s 內不重探；成功命中仍永久緩存。 */
+let probeFailTs = 0;
+const PROBE_FAIL_COOLDOWN_MS = 30000;
 /** 健康族緩存（防死鎖：null 不入緩存，下輪重試——教訓） */
 function getHealthyFamily(): string | null {
 	// v0.3.64：官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
@@ -189,12 +195,17 @@ function getHealthyFamily(): string | null {
 	}
 	healthyOfficialHead = officialHead;
 	if (healthyFamily === undefined) {
+		// v0.3.242：探測失敗冷卻期內直接返回 null（不重探）
+		if (probeFailTs !== 0 && Date.now() - probeFailTs < PROBE_FAIL_COOLDOWN_MS) return null;
 		const found =
 			probeHealthyFamily("漢字測試", officialFams) ??
 			null;
 		if (found) {
 			healthyFamily = found;
 			healthyOfficialHead = officialHead;
+			probeFailTs = 0;
+		} else {
+			probeFailTs = Date.now();
 		}
 	}
 	return healthyFamily ?? null;
@@ -278,7 +289,11 @@ function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
 	const stack = `${official}, "Noto Sans Mono CJK SC", "${healthyFam}", monospace`;
 	root.style.setProperty("--li-mono-fixed", stack);
 	for (const el of Array.from(root.querySelectorAll<HTMLElement>(MONO_HOST_SELECTOR))) {
-		if (el.dataset.liFontFix) continue;
+		// v0.3.242（審計中修）：dataset 標不可靠——官方 rebuild 清 style 殘留
+		// dataset（9287 同源實錘）＝疊字永不補掛。同 0.3.197 表格修法：以
+		// inline 是否真含 font-family 為準，缺了就補掛。
+		const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
+		if (hasInlineFont && el.dataset.liFontFix) continue;
 		el.style.setProperty("font-family", "var(--li-mono-fixed)", "important");
 		el.dataset.liFontFix = "mono";
 	}
@@ -299,7 +314,9 @@ function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
 	// 最近共同容器（cm-editor / preview sizer）。
 	const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
 	for (const el of Array.from(scope.querySelectorAll<HTMLElement>(".inline-title"))) {
-		if (el.dataset.liTitleFix) continue;
+		// v0.3.242（審計中修）：同 mono——dataset 標不可靠，inline 驗證為準
+		const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
+		if (hasInlineFont && el.dataset.liTitleFix) continue;
 		el.style.setProperty("font-family", stack, "important");
 		el.dataset.liTitleFix = "1";
 	}

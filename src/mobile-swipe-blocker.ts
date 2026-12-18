@@ -53,7 +53,7 @@ const ensureSentinel = (x: number, y: number): void => {
     s = document.createElement("div");
     s.id = SENTINEL_ID;
     s.style.cssText =
-      "position:fixed;width:8px;height:8px;z-index:2147483647;pointer-events:none;contain:strict;";
+      "position:fixed;width:8px;height:8px;z-index:2147483647;contain:strict;";
     document.body.appendChild(s);
   }
   s.style.left = `${x - 4}px`;

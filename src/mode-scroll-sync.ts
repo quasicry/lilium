@@ -210,7 +210,6 @@ export function capturePreviewAnchor(preview: HTMLElement | null | undefined): M
       const winLo = docLeft - cw;
       const winHi = docLeft + cw * 2;
       const szRect0 = root.getBoundingClientRect();
-      const sign0 = rl ? -1 : 1;
       const advance0 = (el: Element): number =>
         rl ? szRect0.right - el.getBoundingClientRect().right : el.getBoundingClientRect().left - szRect0.left;
       const blockCandidates: Element[] = [];
@@ -312,14 +311,38 @@ export function capturePagedAnchor(readingEl: HTMLElement | null | undefined): M
     const body = (active?.querySelector(".li-native-page-body") as HTMLElement | null) ?? active;
     if (!body) return null;
     const walker = (body.ownerDocument ?? document).createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    // v0.3.242（審計低修）：可視性過濾——舊版恆取頁首第一個非空 Text（頁內已滾動
+    // 時錨語義漂移：capture 的文字可能不在視野）。取視口內最靠起始側的塊之文字。
+    const vis = body.getBoundingClientRect();
     let node = walker.nextNode() as Text | null;
     while (node) {
       const t = node.textContent ?? "";
       if (t.trim()) {
+        const pel = node.parentElement;
+        if (pel && typeof pel.getBoundingClientRect === "function") {
+          const pr = pel.getBoundingClientRect();
+          const inView = pr.height > 0 && pr.top >= vis.top - 4 && pr.top < vis.bottom;
+          if (inView) {
+            const a = pickAnchorText(t);
+            if (a) return { text: a };
+          }
+        }
+      }
+      node = walker.nextNode() as Text | null;
+    }
+    // 視口內無命中（頁面極短/幾何異常）→ 退回頁首首個非空 Text（舊行為，零回歸）
+    // v0.3.242（復核修）：fb 必須用**新 walker** 自己的 nextNode 逐節推進——
+    // 首版誤用上方可視過濾迴圈已耗盡的 walker，首節不命中後恆 null＝fallback
+    // 死路（僅首 Text 恰非空才生效）。
+    const fbWalker = (body.ownerDocument ?? document).createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    let fb = fbWalker.nextNode() as Text | null;
+    while (fb) {
+      const t = fb.textContent ?? "";
+      if (t.trim()) {
         const a = pickAnchorText(t);
         if (a) return { text: a };
       }
-      node = walker.nextNode() as Text | null;
+      fb = fbWalker.nextNode() as Text | null;
     }
     return null;
   } catch {
@@ -545,6 +568,14 @@ export function createModeScrollSync(host: ModeScrollSyncHost) {
   function beforeSwitch(leaf: unknown): void {
     try {
       if (!host.isEnabled()) return;
+      // v0.3.242（審計低修）：斷連 leaf 自動清掃——leaf 經官方內部路徑（工作區
+      // 重組/swap）關閉而未觸發 main.ts 的 cancelLeaf 攔截時，pending/activePolls
+      // 以 leaf 強引用為鍵殘留阻礙 GC。此處對已斷連的殘留條目順手清掃（量小）。
+      for (const k of Array.from(pending.keys())) {
+        const v = host.getView(k);
+        const ce = v?.view?.containerEl;
+        if (ce && !ce.isConnected) { pending.delete(k); const c = activePolls.get(k); if (c) { try { c(); } catch { /* swallow */ } activePolls.delete(k); } }
+      }
       // 同 leaf 重入：取消上一輪還在跑的輪詢，避免舊錨覆蓋新錨
       const prev = activePolls.get(leaf);
       if (prev) { try { prev(); } catch { /* swallow */ } activePolls.delete(leaf); }

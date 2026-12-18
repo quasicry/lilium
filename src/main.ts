@@ -61,7 +61,7 @@ import { installSwipeBlocker } from "./mobile-swipe-blocker";
 import { installPreviewVirtualizer, type PreviewVirtualizer } from "./vertical/preview-virtualizer";
 import { extractHeadingsFromLines, neighborHeading, verticalDirSign } from "./vertical/vertical-navigate";
 import { runExportVerticalHtml } from "./vertical/export-vertical-html";
-import { previewCacheKey, previewCacheFlowKey, previewCacheHas, previewCachePut, previewCachePutFromSections, previewCacheInject, previewCacheDrop, previewCacheSetStat, previewCacheStatMatch } from "./vertical/preview-snapshot-cache";
+import { previewCacheFlowKey, previewCacheHas, previewCachePutFromSections, previewCacheInject, previewCacheDrop, previewCacheSetStat, previewCacheStatMatch, previewCacheDynamicIndexes } from "./vertical/preview-snapshot-cache";
 import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } from "./vertical/vertical-ls-fix";
 import { createModeScrollSync, detectViewMode, viewModeOf, type ModeScrollSync } from "./mode-scroll-sync";
 
@@ -431,6 +431,26 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.updateDirectionIndicator();
         this.debouncedTickModeScrollSync();
+        // v0.3.242（審計中修）：bornPath 即時檢查——leaf 復用換檔後至下一次
+        // schedulePreviewVirtualizer（≥500ms debounce）間，舊虛擬化器（舊快照＋舊
+        // ph 鏈）仍掛在新檔 sizer 上活動（pollTimer/scroll rAF 對新檔段落以舊
+        // 座標判定→可卸載新檔視口段/插入舊帳殭屍）。此攔截點即時比對、不等
+        // debounce——換檔瞬間舊實例即拆；重裝由後續 layout-change/
+        // refreshVerticalFlow 的 schedulePreviewVirtualizer 接管（此刻 sections
+        // 未就緒，急裝反而拿到殘缺帳）。
+        try {
+          this.app.workspace.iterateAllLeaves((leaf) => {
+            const leafEl = leaf.view?.containerEl?.closest(".workspace-leaf") as HTMLElement | null;
+            if (!leafEl) return;
+            const virt = this.pvVirts.get(leafEl);
+            if (!virt) return;
+            const pathNow = (leaf.view as { file?: { path?: string } | null } | null)?.file?.path ?? null;
+            if (virt.bornPath() !== pathNow) {
+              virt.teardown();
+              this.pvVirts.delete(leafEl);
+            }
+          });
+        } catch { /* 隔離 */ }
       }));
       this.registerEvent(this.app.workspace.on("layout-change", () => {
         this.refreshVerticalFlow();
@@ -698,6 +718,17 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.pvVirt", () => {
       for (const [, virt] of this.pvVirts) virt.teardown();
       this.pvVirts.clear();
+      // v0.3.242（h55/h63 定讞）：停用路徑對帳兜底——閉包 restore 可能因模式
+      // 切換換 renderer 實例而失效，掃全部 leaf renderer 還原殘留劫持。
+      try {
+        this.app.workspace.iterateAllLeaves((leaf) => {
+          const rend = (leaf.view as unknown as { previewMode?: { renderer?: { renderExtra?: number; __liReOrig?: number } } | null } | null)?.previewMode?.renderer;
+          if (rend && typeof rend.__liReOrig === "number") {
+            rend.renderExtra = rend.__liReOrig;
+            delete rend.__liReOrig;
+          }
+        });
+      } catch { /* 隔離 */ }
       if (this.pvVirtTimer !== null) window.clearTimeout(this.pvVirtTimer);
       // 預熱輪詢錶同清——否則卸載後 900ms 間隔的 interval 殘留
       if (this.warmTimer !== null) {
@@ -1151,7 +1182,27 @@ export default class VerticalWriterPlugin extends Plugin {
             if (!this.injectMo) {
               const tried = new WeakMap<Element, { path: string; ts: number }>(); // leafEl→上次注入記錄（v0.3.236 時間窗防重）
               let pend = false;
-              this.injectMo = new MutationObserver(() => {
+              this.injectMo = new MutationObserver((muts) => {
+                // v0.3.242（審計中修）：body 級常駐 observer 舊版對每次擊鍵/任意
+                // DOM 變更都展開全 leaf 掃描（iterateAllLeaves＋每 leaf 強制 layout
+                // 的 width 判定）＝輸入高峰持續背景開銷。先便宜判斷：mutations 全
+                // 部與 preview/sizer 無關（無 preview-view/sizer/markdown 節點）時
+                // 直接短路，零 leaf 掃描。
+                let relevant = false;
+                for (const m of muts) {
+                  for (const n of m.addedNodes) {
+                    if (!(n instanceof Element)) continue;
+                    // 命中三態：新增節點本身是 preview/sizer、內含 sizer（容器級）、
+                    // 或位於 preview 內（官方 batch 往 sizer 加段的常態）
+                    if (n.classList.contains("markdown-preview-view") || n.classList.contains("markdown-preview-sizer") || n.querySelector?.(".markdown-preview-sizer") || n.closest?.(".markdown-preview-view")) { relevant = true; break; }
+                  }
+                  if (relevant) break;
+                  if (m.type === "characterData" && m.target instanceof Element) {
+                    const anc = m.target.closest?.(".markdown-preview-view");
+                    if (anc) { relevant = true; break; }
+                  }
+                }
+                if (!relevant) return;
                 if (pend) return;
                 pend = true;
                 window.setTimeout(() => {
@@ -1212,8 +1263,15 @@ export default class VerticalWriterPlugin extends Plugin {
                         // 持 sections 段隊列漸進掛載，單純清段注入會被後續 batch
                         // replace（e20 實錘）。把 sections[i].el 換成快照段＋
                         // rendered=true——官方認可替換、跳過重掛＝注入段存活。
+                        // v0.3.242（審計高修）：動態段（canvas/iframe/video/input/
+                        // footnotes，dataset.liSnapDynamic 標）**不**頂替——保持
+                        // rendered=false＋官方原 el 引用不動，官方漸進渲染即重掛
+                        // 該段真身（快照靜態殼被官方 replace）＝交互元素不再是死 HTML。
                         try {
+                          const dynIdx = previewCacheDynamicIndexes(snapEls);
+                          const dynSet = new Set(dynIdx);
                           for (let i = 0; i < secs.length; i++) {
+                            if (dynSet.has(i)) continue; // 動態段：交回官方重掛
                             secs[i].el = snapEls[i];
                             secs[i].rendered = true;
                           }
@@ -1368,7 +1426,19 @@ export default class VerticalWriterPlugin extends Plugin {
     if (this.warmPath === path) return; // 已在輪詢同檔
     if (this.warmTimer !== null) { window.clearInterval(this.warmTimer); this.warmTimer = null; }
     this.warmPath = path;
-    this.warmTimer = window.setInterval(() => {
+    // v0.3.242（審計低修＋復核修）：16s 兜底歸屬——首版 genTimer() 讀「呼叫當下」
+    // 的 this.warmTimer，換檔後 B 輪新建 interval 時 A 輪的 warmBoot 到點會拿到
+    // B 的 timer id＝照樣誤殺（復核子代理實錘）。終版：先建 interval，warmBoot
+    // 內捕獲**本輪 id**，到點僅當 this.warmTimer === myId 才清。
+    const warmBoot = window.setTimeout(() => {
+      const myId = this.warmTimer;
+      if (myId !== null && this.warmTimer === myId) {
+        window.clearInterval(this.warmTimer);
+        this.warmTimer = null;
+        this.warmPath = null;
+      }
+    }, 16000);
+    const warmIntervalId = window.setInterval(() => {
       try {
         const view = (leaf as {
           view?: {
@@ -1398,14 +1468,9 @@ export default class VerticalWriterPlugin extends Plugin {
         }
       } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; this.warmPath = null; }
     }, 900);
-    // 16s 兜底：超時停錶並同步置 null，與 onunload 清理一致
-    window.setTimeout(() => {
-      if (this.warmTimer !== null) {
-        window.clearInterval(this.warmTimer);
-        this.warmTimer = null;
-        this.warmPath = null;
-      }
-    }, 16000);
+    this.warmTimer = warmIntervalId;
+    // v0.3.242：16s 兜底歸屬修復見上方 warmBoot（捕獲本輪 id 判屬）。
+    void warmBoot;
   }
 
   private schedulePreviewVirtualizer(): void {
@@ -1433,6 +1498,19 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!vertical) {
           for (const [, virt] of this.pvVirts) virt.teardown();
           this.pvVirts.clear();
+          // v0.3.242（h55/h63 定讞）：renderExtra 對帳兜底——模式切換間 renderer
+          // 可能換新實例致閉包 restore 失效，殘留 2000＝官方虛擬化被永久關閉
+          // （橫排大文檔 DOM/記憶體暴增）。掃全部 leaf renderer，凡帶 __liReOrig
+          // 標記即還原（teardown 正常跑過會先刪標記，此處只接漏網）。
+          try {
+            this.app.workspace.iterateAllLeaves((leaf) => {
+              const rend = (leaf.view as unknown as { previewMode?: { renderer?: { renderExtra?: number; __liReOrig?: number } } | null } | null)?.previewMode?.renderer;
+              if (rend && typeof rend.__liReOrig === "number") {
+                rend.renderExtra = rend.__liReOrig;
+                delete rend.__liReOrig;
+              }
+            });
+          } catch { /* 隔離 */ }
           // v0.3.57 去污染：teardown 把直排期卸載（detached、querySelectorAll
           // 夠不著）的校正元素插回官方流——此刻才清得掉。延後一幀兜兩輪。
           const cleanup = (): void => {
@@ -1494,11 +1572,13 @@ export default class VerticalWriterPlugin extends Plugin {
               else void (dval as () => Promise<string>)().then(onData);
             }
           } catch { /* 隔離 */ }
-          const mv2 = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: () => Promise<string> } | null;
+          const mv2 = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: () => Promise<string>; previewMode?: { renderer?: { renderExtra?: number } } | null } | null;
           const warmPath = mv2?.file?.path;
           if (!this.pvVirts.has(leafEl)) {
             // v0.3.239：安裝時記錄出生檔案路徑（跨檔污染判定源）
-            const virt = installPreviewVirtualizer(leafEl, { bornPath: warmPath ?? null });
+            // v0.3.242：renderer 由安裝點傳入（審計高修——舊版虛擬化器內部以
+            // getMostRecentLeaf 反查，多 leaf 時可能劫持非目標 leaf 的 renderer）。
+            const virt = installPreviewVirtualizer(leafEl, { bornPath: warmPath ?? null, renderer: mv2?.previewMode?.renderer ?? null });
             if (virt) {
               this.pvVirts.set(leafEl, virt);
               // v0.3.57：直排正文 code/pre 漢字疊印校正（lilith 字體度量自適應
@@ -1529,7 +1609,7 @@ export default class VerticalWriterPlugin extends Plugin {
               // leaf 復用重開檔：舊實例捕獲的 sizer 已換新（或跨檔污染）——拆除重裝
               virt.teardown();
               this.pvVirts.delete(leafEl);
-              const fresh = installPreviewVirtualizer(leafEl, { bornPath: pathNow });
+              const fresh = installPreviewVirtualizer(leafEl, { bornPath: pathNow, renderer: mv2?.previewMode?.renderer ?? null });
               if (fresh) {
                 this.pvVirts.set(leafEl, fresh);
                 window.setTimeout(() => {

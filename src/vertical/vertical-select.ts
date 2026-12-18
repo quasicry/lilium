@@ -83,30 +83,55 @@ function hitNearby(node: Node, offset: number, x: number, y: number): boolean {
 function resolveInLine(view: EditorView, lineEl: Element, x: number, y: number): number | null {
   try {
     const walker = activeDoc().createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
-    let best: { pos: number; dist: number } | null = null;
-    let tn = walker.nextNode() as Text | null;
-    while (tn) {
-      const text = tn.data;
-      for (let i = 0; i <= text.length; i++) {
+    // v0.3.242（審計低修）：舊版對行內每個字符建 Range＋posAtDOM（O(字符數)，
+    // 直排長段一行可達數千字元＝單次 mousedown 數十至數百 ms 長任務）。改兩級：
+    // ①先對字符 Range 矩形做二分（行盒沿 y 排序單調——先粗定位到 ±64 字符窗），
+    // ②窗內才逐字符精掃＋posAtDOM。語義不變（仍取視覺距離最近邊界），成本
+    // O(log n) rect ＋ O(窗) posAtDOM。
+    const charRect = (tn: Text, i: number): DOMRect | null => {
+      try {
         const range = activeDoc().createRange();
         range.setStart(tn, i);
-        range.setEnd(tn, Math.min(i + 1, text.length));
+        range.setEnd(tn, Math.min(i + 1, tn.data.length));
         const r = range.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        // 直排行內：主距離＝y（行內推進軸）；次距離＝x（列距）
-        const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
-        const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
-        const dist = dy * 1000 + dx;
-        let pos: number;
-        try {
-          pos = view.posAtDOM(tn, i);
-        } catch {
-          continue;
-        }
-        if (!Number.isFinite(pos)) continue;
-        if (!best || dist < best.dist) best = { pos, dist };
+        return r.width === 0 && r.height === 0 ? null : r;
+      } catch { return null; }
+    };
+    // 收集（text, index) 平面序列供二分
+    const seq: Array<{ tn: Text; i: number }> = [];
+    let tn0 = walker.nextNode() as Text | null;
+    while (tn0) {
+      for (let i = 0; i <= tn0.data.length; i++) seq.push({ tn: tn0, i });
+      tn0 = walker.nextNode() as Text | null;
+    }
+    if (!seq.length) return null;
+    // 二分：矩形中心 y 單調（直排行盒自上而下）。找第一個 r.bottom >= y 的邊界。
+    let lo = 0, hi = seq.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const r = charRect(seq[mid].tn, seq[mid].i);
+      if (!r) { lo = mid + 1; continue; }
+      if (r.bottom < y) lo = mid + 1; else hi = mid;
+    }
+    const WIN = 64;
+    const from = Math.max(0, lo - WIN);
+    const to = Math.min(seq.length, lo + WIN + 1);
+    let best: { pos: number; dist: number } | null = null;
+    for (let k = from; k < to; k++) {
+      const { tn, i } = seq[k];
+      const r = charRect(tn, i);
+      if (!r) continue;
+      const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      const dist = dy * 1000 + dx;
+      let pos: number;
+      try {
+        pos = view.posAtDOM(tn, i);
+      } catch {
+        continue;
       }
-      tn = walker.nextNode() as Text | null;
+      if (!Number.isFinite(pos)) continue;
+      if (!best || dist < best.dist) best = { pos, dist };
     }
     if (!best) return null;
     return Math.max(0, Math.min(view.state.doc.length, best.pos));

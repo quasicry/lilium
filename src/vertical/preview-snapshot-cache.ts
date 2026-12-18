@@ -110,13 +110,14 @@ export function previewCachePut(key: string, sizer: HTMLElement): void {
 		if (kids.some((el) => el.dataset.liVirtPh === "1")) return;
 		const segments = kids.map((el) => ({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) }));
 		cache.set(key, { hash: key, segments, count: kids.length, ts: Date.now() });
-		// LRU 淘汰
+		// v0.3.242（審計高修）：LRU 淘汰時同步 delete statMap 對應 key——statMap
+		// 舊版只進不出（LRU 只清 cache）＝長會話無限累積。
 		while (cache.size > MAX_ENTRIES) {
 			let oldest: string | null = null;
 			let ots = Infinity;
 			for (const [k, v] of cache) if (v.ts < ots) { ots = v.ts; oldest = k; }
 			if (oldest === null) oldest = cache.keys().next().value ?? null; // 同毫秒 ts＝Map 插入序首鍵（LRU 語義）
-			if (oldest) cache.delete(oldest);
+			if (oldest) { cache.delete(oldest); statMap.delete(oldest); }
 		}
 	} catch { /* 隔離：緩存失敗不影響渲染主路徑 */ }
 }
@@ -141,13 +142,13 @@ export function previewCachePutFromSections(
 			segments.push({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) });
 		}
 		cache.set(key, { hash: key, segments, count: segments.length, ts: Date.now() });
-		// LRU 淘汰
+		// v0.3.242（審計高修）：LRU 淘汰同步清 statMap（同 previewCachePut）
 		while (cache.size > MAX_ENTRIES) {
 			let oldest: string | null = null;
 			let ots = Infinity;
 			for (const [k, v] of cache) if (v.ts < ots) { ots = v.ts; oldest = k; }
 			if (oldest === null) oldest = cache.keys().next().value ?? null;
-			if (oldest) cache.delete(oldest);
+			if (oldest) { cache.delete(oldest); statMap.delete(oldest); }
 		}
 		return true;
 	} catch {
@@ -157,7 +158,20 @@ export function previewCachePutFromSections(
 
 /** 淘汰指定 key（檔案編輯／切書向時調用） */
 export function previewCacheDrop(pathPrefix: string): void {
-	for (const k of Array.from(cache.keys())) if (k.startsWith(pathPrefix)) cache.delete(k);
+	// v0.3.242（審計中修）：舊 startsWith 全串比對會把 `a.md@rl` 連 `a.md2@rl`
+	// 一起誤刪（前綴無邊界）。改對 @ 前的 path 部分比對，且要求邊界——精確相等
+	// （檔案 drop）或前綴止於 `/`（目錄批量 drop 語義，gate 契約保留）。
+	const dropOne = (map: Map<string, unknown>): void => {
+		for (const k of Array.from(map.keys())) {
+			const at = k.indexOf("@");
+			const kPath = at >= 0 ? k.slice(0, at) : k;
+			if (kPath === pathPrefix || (pathPrefix.endsWith("/") && kPath.startsWith(pathPrefix))) map.delete(k);
+		}
+	};
+	dropOne(cache);
+	// v0.3.242（審計中修）：同步清 statMap——舊版只清 cache，statMap 只進不出
+	// ＝長會話下無限累積（含已刪檔/已換書向的舊 key）。
+	dropOne(statMap);
 }
 
 /**
@@ -200,4 +214,21 @@ export function previewCacheInject(key: string, sizer: HTMLElement): HTMLElement
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * v0.3.242（審計高修）：動態段重掛通路——快照注入把 canvas/iframe/video/
+ * input/footnotes 段以靜態 outerHTML 頂替＋rendered=true（main.ts 對齊注入），
+ * 舊版無任何「交回官方重掛」通路＝交互元素全死（DYNAMIC_SEL 只寫 dataset 標，
+ * 註釋宣稱會重掛、代碼沒有）。本函數由 main.ts 注入後調用：對動態段恢復
+ * rendered=false 並還原官方 el 引用，官方漸進渲染即重掛該段（快照靜態殼被
+ * 官方真身 replace，零污染）。動態段索引由 previewCacheInject 的 els 陣列
+ * 與官方 sections 對位推得（dataset.liSnapDynamic 標記）。
+ */
+export function previewCacheDynamicIndexes(els: HTMLElement[]): number[] {
+	const idx: number[] = [];
+	for (let i = 0; i < els.length; i++) {
+		if (els[i].dataset.liSnapDynamic === "1") idx.push(i);
+	}
+	return idx;
 }

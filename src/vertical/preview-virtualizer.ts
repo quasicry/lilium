@@ -30,7 +30,6 @@ interface VirtEntry {
 
 /** 視口緩衝倍數：前後各 2 個視口寬 */
 import { applyVerticalLsFix } from "./vertical-ls-fix";
-import { applyGrasslandIslands } from "./grassland-islands";
 import { verticalDirSign } from "./vertical-navigate";
 
 const BUFFER_MULT = 2;
@@ -68,7 +67,7 @@ export interface PreviewVirtualizer {
  */
 export function installPreviewVirtualizer(
 	leafEl: HTMLElement,
-	opts?: { bornPath?: string | null },
+	opts?: { bornPath?: string | null; renderer?: { renderExtra?: number } | null },
 ): PreviewVirtualizer | null {
 	const pv = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
 	const sz = leafEl.querySelector(".markdown-preview-sizer") as HTMLElement | null;
@@ -86,14 +85,34 @@ export function installPreviewVirtualizer(
 	// 失效（其帶判定本就對直排語義錯誤）＝接受；橫排不裝本虛擬化＝無回歸面。
 	// renderer 經 DOM 反查：pv → previewMode 由 main.ts 傳入（安裝點有 leaf.view）
 	// ——此處以偵測路徑兜底：window 上 active leaf 反查同 pv。
+	// v0.3.242（審計紅燈修）：renderExtra 劫持收斂——①renderer 由 main.ts 安裝點
+	// 傳入（不再 getMostRecentLeaf 反查——多 leaf 時可能改到非目標 leaf 的 renderer，
+	// 外洩到橫排/其他 leaf）；②安裝時記原值，teardown 還原——舊版永不還原＝插件
+	// 停用/切回橫排後官方虛擬化被永久關閉（renderExtra=2000×視口高≈全檔常駐 DOM，
+	// 橫排大文檔記憶體與渲染成本暴增；重載插件再劫持另一 leaf）。
+	let origRenderExtra: number | null = null;
 	try {
-		const w = window as unknown as { app?: { workspace?: { activeLeaf?: unknown; getMostRecentLeaf?: () => unknown } } };
-		const leaf = (w.app?.workspace?.getMostRecentLeaf?.() ?? w.app?.workspace?.activeLeaf) as { view?: { previewMode?: { renderer?: { renderExtra?: number } } } } | undefined;
-		const rend = leaf?.view?.previewMode?.renderer;
+		const rend = (opts?.renderer ?? null) as { renderExtra?: number; __liReOrig?: number } | null;
 		if (rend && typeof rend.renderExtra === "number") {
+			origRenderExtra = rend.renderExtra;
+			// v0.3.242（h55/h63 定讞）：還原標記寫在 renderer 對象自體——模式切換
+			// 間 renderer 可能換新實例／閉包引用與活躍 leaf 錯位，僅靠閉包還原
+			// 實測不可靠；主鏈（main.ts schedule）掃 __liReOrig 對帳兜底。
+			rend.__liReOrig = origRenderExtra;
 			rend.renderExtra = 2000;
 		}
 	} catch { /* 隔離：官方 API 變動時靜默降級（退回漸進插回路徑） */ }
+	/** v0.3.242：還原官方 renderExtra（teardown 唯一調用點） */
+	const restoreRenderExtra = (): void => {
+		try {
+			const rend = (opts?.renderer ?? null) as { renderExtra?: number; __liReOrig?: number } | null;
+			if (rend && origRenderExtra !== null && typeof rend.renderExtra === "number") {
+				rend.renderExtra = origRenderExtra;
+			}
+			if (rend) delete rend.__liReOrig;
+		} catch { /* 隔離 */ }
+		origRenderExtra = null;
+	};
 
 	const ph = new Map<HTMLElement, VirtEntry>();
 	// v0.3.78（審計低修 L5）：佔位高度快照化——原硬編 648px 在 editorZoom 300%/
@@ -185,6 +204,10 @@ export function installPreviewVirtualizer(
 
 	const sweep = (): void => {
 		if (!snap) return;
+		// v0.3.242（審計中修）：clientWidth=0 防護——leaf 暫時不可見（分屏切換/
+		// 摺疊/佈局過渡）時視窗帶塌縮為 0＝全文檔被判帶外＝sweep 一次把全文換成
+		// 佔位符（恢復可見後靠輪詢逐步插回＝「切視窗回來整頁空白」）。零尺寸早退。
+		if (pv.clientWidth <= 0 || pv.offsetHeight <= 0) return;
 		// v0.3.231 掛載穩定前禁卸載（見 pollTimer 註釋）——snapshot 自身會把
 		// 樹上新段納帳，卸載放行由 mountStable 閘控制。
 		if (!mountStable) return;
@@ -263,7 +286,12 @@ export function installPreviewVirtualizer(
 		// 靜止後步長衰減不影響（scrolling=false 時 lastStep 不再更新、帶回常規）。
 		const stepBand = scrolling ? lastStep : 0;
 		const docLeft = sign * pv.scrollLeft;
-		const vl = docLeft - (BUFFER_MULT * pv.clientWidth + stepBand);
+		// v0.3.242（審計中修）：左側滯回——舊版左側 offUnload 與 offLoad 共用 vl
+		//（2cw）＝x+s.w 恰在 vl 附近的段（rl 快速回捲時常見）無滯回，±1px 抖動即在
+		// 卸載/插回兩態翻轉＝0.3.230 要消滅的閃跳形態在另一半軸復活。卸載邊界改
+		// 獨立 vlUnload（1cw 更寬），與插回 vl 保持 1cw 滯回。
+		const vlLoad = docLeft - (BUFFER_MULT * pv.clientWidth + stepBand);
+		const vlUnload = docLeft - ((BUFFER_MULT + 1) * pv.clientWidth + stepBand);
 		const vrUnload = docLeft + pv.clientWidth * (UNLOAD_MULT + 1) + stepBand;
 		const vrLoad = docLeft + pv.clientWidth * (LOAD_MULT + 1) + stepBand;
 		// v0.3.237 漸進插回（p10 實錘：8s 來回滑動 45 long tasks 總 6.1s
@@ -296,9 +324,16 @@ export function installPreviewVirtualizer(
 			if (cur0 && cur0.ph.parentNode === sz) {
 				x = advanceX(cur0.ph, szRect, sign);
 			}
-			const offUnload = x + s.w < vl || x > vrUnload;
-			const offLoad = x + s.w < vl || x > vrLoad;
+			const offUnload = x + s.w < vlUnload || x > vrUnload;
+			const offLoad = x + s.w < vlLoad || x > vrLoad;
 			const cur = ph.get(el);
+			// v0.3.242 D 項拉鋸根治（h79 實錘：靜止態 kids 305↔2003 每 ~2s 一輪
+			// 循環、ltAfter 1833ms）——帶欺騙（renderExtra=2000）下官方帶覆蓋全
+			// 檔＝官方 setChildrenInPlace 永遠把帶內段全插回，插件 sweep 卸載後
+			// 官方再插回＝靜態拉鋸無限循環，卸載省下的 DOM 全被官方放回＝純成
+			// 本零收益。靜止退讓：非滑動態不卸載（收斂到全 live 穩態）；滑動中
+			// 卸載保留（滑動流暢優先，卸載的段滾出帶外官方也不會立刻插回）。
+			const yieldUnload = !scrolling;
 			// v0.3.236 官方清理段復掛分支：帳內 el 已 detach（被官方 preview 自身
 			// 虛擬化 remove）、無本插件 ph 記錄、視口帶內→插回。錨位＝帳序中
 			// 前一個在樹上的段之後（appendChild 兜底僅在無前序錨時用——帳序保障
@@ -319,7 +354,8 @@ export function installPreviewVirtualizer(
 			}
 			if (el.parentNode === sz && el.isConnected) lastTreeEl = el;
 			if (offUnload && !cur && el.parentNode === sz) {
-				unloadOps.push(el);
+				// v0.3.242 D 項：靜止退讓閘——非滑動態跳過卸載（見上方 yieldUnload 註釋）
+				if (!yieldUnload) unloadOps.push(el);
 			} else if (!offLoad && cur) {
 				loadCands.push({ el, s, phEl: cur.ph, d: Math.abs(x - docLeft), lastTreeEl });
 			}
@@ -404,13 +440,19 @@ export function installPreviewVirtualizer(
 			snapshot();
 			sweep();
 			const n = snap ? snap.size : 0;
-			if ((n === lastCount && n >= 5) || pollCount >= 15) {
+			// v0.3.242（審計低修）：停止條件補「兩輪同數即穩定」（含 0/1 段短文）
+			//——舊條件 n>=5 對短文永不滿足＝空轉滿 15 輪（12s）；短檔快速切換多 leaf
+			// 時多個 pollTimer 並存空轉。
+			if ((n === lastCount && n >= 2) || pollCount >= 15) {
 				mountStable = true;
 				window.clearInterval(pollTimer);
 			}
 			lastCount = n;
 		} catch {
-			mountStable = true;
+			// v0.3.242（審計低修）：僅在 sizer 真斷連（換代/關閉）時放行卸載——
+			// 舊 catch 分支把任何瞬時異常都直接 mountStable=true＝一次 snapshot
+			// 異常後的 sweep 可能用殘缺帳卸載。
+			if (!sz.isConnected) mountStable = true;
 			window.clearInterval(pollTimer);
 		}
 	}, 800);
@@ -421,10 +463,14 @@ export function installPreviewVirtualizer(
 		teardown: () => {
 			disposed = true;
 			window.clearInterval(pollTimer);
+			restoreRenderExtra();
 			for (const [el, entry] of ph) {
 				if (entry.ph.parentNode) {
 					entry.ph.parentNode.insertBefore(el, entry.ph);
 					entry.ph.remove();
+					// v0.3.242（審計低修）：插回段補掛字體淨化棧——此前可能因官方重建
+					// 丟過 data 標，插回後無人補掛＝還原後至切換完成間可見一幀疊印殘樣。
+					try { applyVerticalLsFix(el); } catch { /* 隔離 */ }
 				} else if (sz.isConnected) {
 					// v0.3.235（f21 定讞）：僵屍 ph 的 el 不再 append 回 sizer——teardown
 					// 場景（leaf 關閉／重開檔重裝）sizer 已屬新內容，舊 el append＝重複段
