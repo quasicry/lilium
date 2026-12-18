@@ -3467,13 +3467,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
   background-color: var(--background-secondary);
-  /* v0.3.260 框底重合（用戶裁定：真機「表格框和背景底色分離」＋左側多一
-     列帶底色）：圓角原在 table 層、灰底在 tbody 矩形層——直排下兩層幾何
-     各自計算，真機 WebView 錯位＝底色矩形突出圓角框外（左側多列底色）。
-     修＝圓角與底色統一收進 tbody 層（clip 到自身圓角框內），table 層
-     背景恆透明不再畫框外底色；四角圓角隨表體矩形自洽。 */
   border-radius: var(--radius-m);
   background-clip: padding-box;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
+  /* v0.3.261（用戶裁定）：rl 編輯態表格單獨去灰底——真機框底錯位兩症狀
+     （左側多列底色）直接消源：無底色則無錯位繪製層。 */
+  background-color: transparent;
+  background-clip: border-box;
 }
 /* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th,
@@ -3559,8 +3561,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
   border-inline-start: 0;
   /* v0.3.258：間隙改 margin——0.3.257 用透明 border 造間隙，主題 th/tr 底
      色 background-clip: border-box 會把 bg 填進 border 區＝rl 側「左邊多一
-     列底色」（症狀回報實錘）。margin 不佔背景繪製區，同寬間隙無底色。 */
-  margin-inline-start: var(--size-4-3);
+     列底色」（症狀回報實錘）。 */
+  /* v0.3.261：margin 改 padding——真機回報表頭文字「跑位」＋桌面 z11 實
+     測 padding 幾何等效且恆在 th 框內：padding 不參與布局位移（真機
+     margin-inline 方向解析差異被消除），間隙寬度不變、文字永不推出框。 */
+  margin-inline-start: 0;
+  padding-inline-start: var(--size-4-3);
 }
 /* v0.3.194：格內嵌套 CM（官方 cell 編輯器，td > .table-cell-wrapper >
    .markdown-source-view > .cm-editor）直排寬鏈塌縮（CDP 實錘 focused
