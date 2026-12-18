@@ -112,7 +112,10 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		// 有 ph 記錄在樹——須保留（0.3.43 修的語義不變），以 ph 記錄存在為準。
 		const inherited = new Map<HTMLElement, { x: number; w: number; h: number }>();
 		if (snap) for (const [el, s] of snap) {
-			if (el.isConnected && (el.parentNode === sz || ph.has(el))) inherited.set(el, s);
+			// v0.3.236 語義修正（m3/m7 定讞）：官方 preview 自身虛擬化 remove 的
+			// 段 el 仍 isConnected（detached 自 sizer 但引用存活）＝須留帳供
+			// sweep 復掛分支插回；只剔真正斷引用的（重開檔換代舊 el）。
+			if (el.isConnected && (el.parentNode === sz || ph.has(el) || el.parentNode !== null)) inherited.set(el, s);
 		}
 		const merged = new Map<HTMLElement, { x: number; w: number; h: number }>(inherited);
 		// v0.3.43 關鍵修：直排下 offsetLeft 語義失真（CDP 實錘 mod-header offL=33 vs
@@ -208,6 +211,11 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 		const vl = docLeft - BUFFER_MULT * pv.clientWidth;
 		const vrUnload = docLeft + pv.clientWidth * (UNLOAD_MULT + 1);
 		const vrLoad = docLeft + pv.clientWidth * (LOAD_MULT + 1);
+		// v0.3.236 官方清理段復掛（m3/m4/m7 定讞）：注入態下官方 preview 自身
+		// 虛擬化會在滾動時直接 remove 視口外段（無佔位符、sections.el 仍指向
+		// detached el、rendered=true 擋官方重掛）＝sizer 永久缺段、總寬縮水
+		// （kids 305→222、sw 36k→26k、滾不到尾＝真機「後面內容沒有」殘留）。
+		// 對帳內 el detached 且無本插件 ph 記錄的段：視口帶內→按帳序插回。
 		for (const [el, s] of snapMap) {
 			const cur0 = ph.get(el);
 			// v0.3.215 快照座標錯位修：已卸載段的凍結 x 可能記於官方掛載早期
@@ -222,6 +230,23 @@ export function installPreviewVirtualizer(leafEl: HTMLElement): PreviewVirtualiz
 			const offUnload = x + s.w < vl || x > vrUnload;
 			const offLoad = x + s.w < vl || x > vrLoad;
 			const cur = ph.get(el);
+			// v0.3.236 官方清理段復掛分支：帳內 el 已 detach（被官方 preview 自身
+			// 虛擬化 remove）、無本插件 ph 記錄、視口帶內→插回。錨位＝帳序中
+			// 前一個在樹上的段之後（appendChild 兜底僅在無前序錨時用——帳序保障
+			// 下 append 到已插回前序段之後的位置語義正確，非 0.3.235 廢除的
+			// 「僵屍排污 append」）。
+			if (!cur && el.parentNode !== sz && !offLoad && el.isConnected) {
+				let anchor: Element | null = null;
+				for (const [prev] of snapMap) {
+					if (prev === el) break;
+					if (prev.parentNode === sz) anchor = prev;
+				}
+				const tail = anchor ? anchor.nextSibling : null;
+				if (tail) sz.insertBefore(el, tail);
+				else sz.appendChild(el);
+				try { applyVerticalLsFix(el); } catch { /* 隔離 */ }
+				continue;
+			}
 			if (offUnload && !cur && el.parentNode === sz) {
 				const placeholder = createDiv();
 				placeholder.dataset.liVirtPh = "1";

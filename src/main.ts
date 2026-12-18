@@ -1149,7 +1149,7 @@ export default class VerticalWriterPlugin extends Plugin {
           // 回調輕量化＋50ms 節流，命中 kids<=2 即注入；WeakSet 防重注入。
           try {
             if (!this.injectMo) {
-              const tried = new WeakSet<Element>();
+              const tried = new WeakMap<Element, { path: string; ts: number }>(); // leafEl→上次注入記錄（v0.3.236 時間窗防重）
               let pend = false;
               this.injectMo = new MutationObserver(() => {
                 if (pend) return;
@@ -1159,7 +1159,11 @@ export default class VerticalWriterPlugin extends Plugin {
                   try {
                     this.app.workspace.iterateAllLeaves((leaf) => {
                       const leafEl = leaf.view?.containerEl?.closest?.(".workspace-leaf") as HTMLElement | null;
-                      if (!leafEl || tried.has(leafEl)) return;
+                      if (!leafEl) return;
+                      // v0.3.236 防重改版（k3 定讞）：tried 只記 leafEl＝同 leaf
+                      // 第二次開檔（含換檔往返）永不重注入＝快照命中卻走官方
+                      // 6s 慢掛載。改 WeakMap 記「leafEl→上次注入 path」：同
+                      // leaf 同 path 不重注入（防 MO 風暴重入），換 path 即重置。
                       const pvEl = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
                       if (!pvEl || pvEl.getBoundingClientRect().width <= 0) return;
                       // v0.3.234 條件放寬（e39/e40 定讞）：真實時序官方首 batch 一次
@@ -1173,10 +1177,25 @@ export default class VerticalWriterPlugin extends Plugin {
                       } | null;
                       const path = mv?.file?.path;
                       if (!path) return;
+                      // v0.3.236 防重時間窗（m5/m6 定讞）：同 leaf 同 path 且
+                      // 1.5s 內不重入（防 MO 風暴）；窗後允許重注入——同 path
+                      // 重開檔（切走切回）正是最需要重注入的場景，永久擋死＝
+                      // 快照命中卻走官方 6s 慢掛載。
+                      const triedEntry = tried.get(leafEl);
+                      if (triedEntry && triedEntry.path === path && performance.now() - triedEntry.ts < 1500) return;
                       const secs = mv.previewMode?.renderer?.sections;
                       if (!secs || secs.length === 0) return;
-                      if (!secs.some((s) => !s.rendered)) return;
-                      tried.add(leafEl);
+                      // v0.3.236 切換注入（h9 實錘）：書向切換後官方把樹清到視口
+                      // 帶（sizer 僅 ~12 段）且 sections 全 rendered——舊條件
+                      // some(!rendered) 恆 false＝注入恆 miss＝空白期全靠官方
+                      // 慢掛載（模擬 3.1s／真機數十秒）。補第二態：sections 全
+                      // rendered 但 sizer kids 遠小於 sections（切換滯留態）也
+                      // 注入。e30 結論（sections.el 替換官方零覆蓋）對切換態
+                      // 同樣成立——官方認可替換段不再重掛。
+                      const szKids = pvEl.querySelector(":scope > .markdown-preview-sizer")?.childElementCount ?? 0;
+                      const stalled = secs.every((s) => s.rendered) && szKids + 8 < secs.length;
+                      if (!secs.some((s) => !s.rendered) && !stalled) return;
+                      tried.set(leafEl, { path, ts: performance.now() });
                       try {
                         // v0.3.234 stat 核對（e55 定讞）：掛載期間 view.data 不可用
                         //（TypeError），改 flowKey＋TFile.stat 同步核對新鮮度。
@@ -1199,11 +1218,22 @@ export default class VerticalWriterPlugin extends Plugin {
                             secs[i].rendered = true;
                           }
                         } catch { /* 對齊失敗＝官方照舊掛載，快照段被 replace（零回歸） */ }
+                        // v0.3.236 缺尾修（h1 round2 實錘）：注入後 100ms 即
+                        // snapshot——此時 sizer kids 可能未到 305（官方 batch
+                        // 補掛中），快照帳殘缺＋mountStable 兩輪同數停輪＝尾部
+                        // 段永無帳＝ph 鏈蓋不住尾部＝總寬縮水滾不到底。改：等
+                        // kids==snapEls.length（注入段全在樹）再採樣。
                         window.setTimeout(() => {
                           try {
                             const virt = this.pvVirts.get(leafEl);
-                            if (virt) { virt.snapshot(); virt.sweep(); }
-                            else tried.delete(leafEl);
+                            if (!virt) { tried.delete(leafEl); return; }
+                            const waitSnap = (): void => {
+                              try {
+                                if (szNow.childElementCount >= snapEls.length) { virt.snapshot(); virt.sweep(); return; }
+                                window.setTimeout(waitSnap, 120);
+                              } catch { /* 隔離 */ }
+                            };
+                            waitSnap();
                           } catch { /* 隔離 */ }
                         }, 100);
                       } catch { tried.delete(leafEl); }
