@@ -3490,6 +3490,15 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   min-height: max-content;
   overflow: visible;
 }
+/* v0.3.270（源碼層定位：rl 編輯態 th 寬度塌縮＝表頭文字被裁/不見。
+   rl 骨架下 th 的物理寬度＝列厚，由 table layout 根據整列內容決定，
+   而非表頭文字自身。強制給 rl th 一個基於字號的穩定最小寬度
+   （2em＝兩個直排中文字厚度）保底，讓表頭文字可見；width 不設值，
+   避免干預 table layout 導致總寬爆炸。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
+  min-width: 2em;
+}
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
   height: max-content;
   min-height: max-content;
