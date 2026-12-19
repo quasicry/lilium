@@ -71,3 +71,11 @@ const main = fs.readFileSync(path.join(ROOT, "src", "main.ts"), "utf8");
 assert.ok(main.includes("installEditorScrollGuard"), "main.ts 接線");
 
 console.log("[scroll-guard-gate] 門禁通過（常駐簽名版，17 斷言）");
+
+// v0.3.276 方案 A：真選字判定斷言（純滾動放行、真選字才撤）
+assert.ok(src.includes("activeEditorView"), "276/A 接線：activeEditorView 選區快照");
+assert.ok(src.includes("selectionSnapshot"), "276/A selection 基準快照");
+assert.ok(src.includes("isRealSelection"), "276/A 真選字判定閘");
+assert.ok(src.includes('"pointerdown"'), "276/A pointerdown 記基準");
+assert.ok(src.includes('document.removeEventListener("pointerdown", onPointerDown'), "276/A 卸載摘除 pointerdown");
+console.log("[scroll-guard-gate] 276/A 增補 5 斷言通過");

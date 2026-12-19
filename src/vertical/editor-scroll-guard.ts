@@ -73,6 +73,8 @@ export function trackStable(state: GuardState, sl: number): void {
 export function installEditorScrollGuard(opts: {
   isVerticalEditor: () => boolean;
   activeScroller: () => HTMLElement | null;
+  /** v0.3.276 方案 A：真選字判定用——活動編輯器 cm6 view（選區快照） */
+  activeEditorView?: () => { state: { selection: { main: { anchor: number; head: number } } } } | null;
 }): () => void {
   if (typeof document === "undefined") return () => {};
   const state: GuardState = { lastStable: 0, exemptUntil: 0 };
@@ -97,9 +99,30 @@ export function installEditorScrollGuard(opts: {
   // 「一直回開頭」。修＝撤銷加方向閘：僅「朝開頭方向收縮」（|sl|<|lastStable|
   // 且變幅>閾）才撤——選字 pan 的物理簽名就是把視口拉回起點側；用戶遠離
   // 開頭的正常滑動（|sl| 增大）一律放行。
+  // v0.3.276 方案 A（裁定）：真選字判定——短窗撤銷僅當 selection 實際變化
+  // 才執行。物理依據：選字 pan 必伴隨官方 selection 佈局調整＝selection 邊界
+  // 一幀變化；用戶單純滑動手勢看表頭（selection 不變）一律放行。純滾動
+  // （朝表頭/朝開頭都不撤）＝rl 編輯態最右表頭滑動解禁；選字 pan 防禦
+  // （v0.3.258 症狀）不損。selection 快照取 cm6 編輯器選區端點序（anchor/head
+  // line+ch 序列化），pointerdown 時記基準、短窗內比對。
   const SELECTION_WINDOW_MS = 400;
   const SELECTION_JUMP_PX = 120;
   let selectionArmUntil = 0;
+  let selectionSnapshot = "";
+  const selSnapshotOf = (): string => {
+    const view = opts.activeEditorView?.();
+    if (!view) return "";
+    const s = view.state.selection.main;
+    return `${s.anchor},${s.head}`;
+  };
+  const onPointerDown = (ev: PointerEvent): void => {
+    if (!opts.isVerticalEditor()) return;
+    const target = ev.target as Element | null;
+    if (target && target.closest?.(".cm-table-widget")) {
+      selectionSnapshot = selSnapshotOf();
+    }
+  };
+  document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
   const onPointerUp = (ev: PointerEvent): void => {
     if (!opts.isVerticalEditor()) return;
     const target = ev.target as Element | null;
@@ -115,10 +138,14 @@ export function installEditorScrollGuard(opts: {
     if (!sc || sc !== curEl) return;
     const sl = sc.scrollLeft;
     // v0.3.258→259：選字短窗撤銷——加朝開頭方向閘（見上注釋）
+    // v0.3.276 方案 A：真選字判定——selection 與 pointerdown 基準一致＝純滾動
+    // 手勢，一律放行（rl 朝表頭滑動解禁）；selection 變化才執行撤銷。
     if (Date.now() < selectionArmUntil) {
       const delta = Math.abs(state.lastStable - sl);
       const towardZero = Math.abs(sl) < Math.abs(state.lastStable);
-      if (delta > SELECTION_JUMP_PX && towardZero && Math.abs(state.lastStable) >= NEAR_ZERO_PX) {
+      const selNow = selSnapshotOf();
+      const isRealSelection = selectionSnapshot !== "" && selNow !== "" && selNow !== selectionSnapshot;
+      if (delta > SELECTION_JUMP_PX && towardZero && Math.abs(state.lastStable) >= NEAR_ZERO_PX && isRealSelection) {
         sc.scrollLeft = state.lastStable;
         selectionArmUntil = 0;
         return;
@@ -176,6 +203,7 @@ export function installEditorScrollGuard(opts: {
   return () => {
     if (curEl && curHandler) curEl.removeEventListener("scroll", curHandler);
     document.removeEventListener("pointerup", onPointerUp, { capture: true } as EventListenerOptions);
+    document.removeEventListener("pointerdown", onPointerDown, { capture: true } as EventListenerOptions);
     document.removeEventListener("touchstart", onTouchStart, { capture: true } as EventListenerOptions);
     document.removeEventListener("touchend", onTouchEnd, { capture: true } as EventListenerOptions);
     document.removeEventListener("active-leaf-change", ensureBound);

@@ -561,6 +561,15 @@ export default class VerticalWriterPlugin extends Plugin {
               ? (view.contentEl.querySelector(".markdown-preview-view") as HTMLElement | null)
               : (view.contentEl.querySelector(".cm-scroller") as HTMLElement | null);
           },
+          // v0.3.276 方案 A：真選字判定——提供活動編輯器 cm6 view 供選區快照
+          activeEditorView: () => {
+            const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+            if (!view || view.getMode() === "preview") return null;
+            const ed = (view as unknown as { editor?: { cm?: unknown } }).editor;
+            const cm = ed?.cm as { state?: { selection?: { main?: { anchor: number; head: number } } } } | undefined;
+            if (!cm?.state?.selection?.main) return null;
+            return cm as unknown as { state: { selection: { main: { anchor: number; head: number } } } };
+          },
         }));
       } catch (e) {
         console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
