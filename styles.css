@@ -3473,9 +3473,12 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
   /* v0.3.261（用戶裁定）：rl 編輯態表格單獨去灰底——真機框底錯位兩症狀
-     （左側多列底色）直接消源：無底色則無錯位繪製層。 */
-  background-color: transparent;
-  background-clip: border-box;
+     （左側多列底色）直接消源：無底色則無錯位繪製層。
+     v0.3.269（lr 同構改造）：lr 表體灰底是真機驗證過的成功態（十二輪
+     打磨），rl 保留同款灰底＝兩書向同構；左側底色真兇＝border-box 填
+     色，已由 thead/th background-clip:padding-box 消源——rl 恢復灰底。 */
+  background-color: var(--background-secondary);
+  background-clip: padding-box;
 }
 /* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th,
@@ -3565,25 +3568,29 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
    表頭帶厚回歸行帶自適應（0.3.267 裁定 E：行帶不等厚為常態）；表頭
    文字可見改由格內 wrapper rl 鏡像保證（表頭帶厚＝表頭內容自身寬，
    本就不會被其他行撐裁）。 */
-/* v0.3.268③（0.3.264② 鏡像撤回後遺症補丁）：表頭 th 沿列向高度仍須
-   保證不裁字——保留 min-height:max-content 於 th 本體（th 帶厚＝表頭
-   內容自然厚，不受表體行帶牽制），但刪 wrapper 的 height/max（那是
-   撐出空白帶的元兇）。 */
+/* v0.3.269（用戶裁定：以 lr 成功鏈為基線改造 rl——「左起直排的編輯模式
+   表格是成功，有什麼可以改造右起直排的呢」）：七輪 rl 專用平行鏈
+   （0.3.257~268 th 間隙/padding/去灰底/min-height 副本）真機全紅，
+   全部拆除——rl th 完全回歸 lr 通用鏈（L3480-3494：透明 border 間隙+
+   min-height:max-content+wrapper max-content，幾何逐字同構）。
+   0.3.257 誤判勘誤：「th 間隙 rl 下反轉到左側」是正確鏡像幾何
+   （lr 表頭在左、間隙在其右＝表頭表體之間；rl 表頭在右、間隙反轉到
+   左＝同樣是表頭表體之間），當年被當 bug 修掉是真錯。真 bug＝0.3.258
+   定讞的主題底色 background-clip:border-box 填進透明 border 區＝
+   左側底色列——0.3.261 的「rl 去灰底」只消了 tbody 層，thead/tr 層
+   底色仍在。修＝thead/th background-clip:padding-box（bg 不入 border
+   區＝底色列消源，間隙恢復 lr 通用鏈原樣）。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr,
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
-  min-height: max-content;
-  overflow: visible;
-  border-inline-end: 0;
-  border-inline-start: 0;
-  /* v0.3.258：間隙改 margin——0.3.257 用透明 border 造間隙，主題 th/tr 底
-     色 background-clip: border-box 會把 bg 填進 border 區＝rl 側「左邊多一
-     列底色」（症狀回報實錘）。 */
-  /* v0.3.261：margin 改 padding——真機回報表頭文字「跑位」＋桌面 z11 實
-     測 padding 幾何等效且恆在 th 框內：padding 不參與布局位移（真機
-     margin-inline 方向解析差異被消除），間隙寬度不變、文字永不推出框。 */
-  margin-inline-start: 0;
-  padding-inline-start: var(--size-4-3);
+  background-clip: padding-box;
 }
+/* v0.3.268 鏈遺留清理：以下 rl th 專用規則已刪（border-inline-end:0/
+   border-inline-start:0/margin-inline-start:0/padding-inline-start/
+   min-height 副本）——rl th 幾何全數由 lr 通用鏈提供。 */
 /* v0.3.194：格內嵌套 CM（官方 cell 編輯器，td > .table-cell-wrapper >
    .markdown-source-view > .cm-editor）直排寬鏈塌縮（CDP 實錘 focused
    嵌套 CM 寬 0＝多列直排文本疊印在同一 x＝「疊字疊印」；與「左縫右
