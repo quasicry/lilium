@@ -3738,20 +3738,22 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
    反向＝真機「書寫方向亂序」。恢復 rl 鏡像＝格內文字與文檔同向。
    嵌套 CM scroller/content（官方 cell 編輯器）同步鏡像。 */
 
-/* 0.3.279 根因修：lr 鏈 thead th wrapper 規則（r9：height max-content＋
-   min-height max-content＋overflow visible）0.3.274 歸鏈時誤判為 lr 專屬
-   未鏡像——rl 超長表頭文字在官方預設 wrapper 高度鉗制下沿 block 軸（右→
-   左）折行成 4 直列＝thead 帶 162px、表格 527px > 移動端視口＝widget 必
-   須橫滾；表頭帶在 block-start（物理右緣）＝任何 pan（點格官方 caret
-   scrollIntoView／鍵盤讓位）即把表頭推出右屏（「點擊時表頭遠離表體」）
-   且失焦後滾位不復位（「未點擊時表頭看不見」）。lr 同文檔表格 175px 適配
-   視口零滾動＝無症狀——「為何只有這裡的表頭」＝此檔首欄超長文本＋rl 缺
-   此規則的組合。鏡像後超長表頭單列縱走（2981px 直行），thead 帶回歸
-   ~38-59px，表格 ≈235px 適配視口＝滾動消源，表頭恆可見。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
-  height: max-content;
-  min-height: max-content;
-  overflow: visible;
+/* 0.3.280 反轉 0.3.279＋表頭帶釘邊（sticky thead）——0.3.279 的 r9 鏡像
+   （wrapper height/min-height max-content）讓超長表頭單列縱走 2968px：
+   桌面真機「文字不折行溢出頁面」＋移動端表頭失去原生皮膚形態（用戶兩症
+   實錘）。裁定反轉：超長表頭回歸官方原生行為＝在格內沿 block 軸折行
+   （帶加寬、表格加寬、widget 橫滾——與橫排原生表格「行加高、頁豎滾」
+   完全鏡像）。橫滾代價由 sticky 釘邊消源：表頭帶 block-start（rl＝物理
+   右緣）釘在 widget 滾動口右緣，任何 pan（點格官方 cell.scrollIntoView
+   scrollBy／鍵盤讓位／用戶慣性）表頭恆在——「點擊漂移／未點擊不可見」
+   的機制性根治（不依賴滾位復位）。不透明背景＝釘邊重疊 tbody 帶時不透
+   字；z-index 5 < 彈窗 10＝彈窗恆在上。桌面 CDP 已驗釘邊幾何；移動端
+   WebView（Chromium 同源，表格 sticky 支持同族）待真機復測。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  background: var(--background-primary);
 }
 
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
