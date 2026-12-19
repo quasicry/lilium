@@ -3777,6 +3777,107 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
   height: fit-content !important;
 }
 
+/* 0.3.275 修復①：lr 編輯彈窗鏈（0.3.198~201/269 五條幾何＋滾動鏈）接入
+   rl 編輯態——0.3.274 三鏈重做漏搬（只搬了 rule22 橫排覆蓋，未搬 23~32
+   彈窗幾何），格內點編輯無彈窗＝文字橫排編輯方式缺失。逐字鏡像，
+   僅限定詞換 rl。 */
+
+/* v0.3.198：nested CM 絕對定位覆蓋格內——width:100% 在 vertical-lr wrapper
+   內的 horizontal 子元素解析為 0（9289 實錘 nested w=0＝格內空白沒編輯空間）
+   ；%寬上下文斷裂。absolute inset:0 貼合格框（9286 實驗實錘 nested 32×120
+   貼合、字距行進正常），不佔 layout 流＝td 直排佔位不被打爆。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 2em;
+  overflow: auto;
+}
+
+/* 編輯焦點時 overlay 展開為固定舒適編輯框（水平多行輸入），覆蓋相鄰格
+   不撐表格。v0.3.199：inset:0＋min-* 在窄格＝框仍被格框夾小（春眠長文本
+   實錘 content 291 高在 110 容器＝右側/下方裁切＋框頂留白）；改 inset:auto
+   錨定格頂角＋固定 24em×12em，框內自身滾動。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
+  inset: auto !important;
+  top: 0;
+  left: 0;
+  width: 24em !important;
+  max-width: 24em !important;
+  min-width: 24em !important;
+  height: 12em !important;
+  min-height: 12em !important;
+  z-index: 10;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  padding: 4px 8px;
+  overflow: auto;
+}
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* v0.3.201：框內右側裁字終案——cm-content 行寬可超 content 盒（CM 水平
+   測量寬 vs 盒寬差），行末字被盒緣切半。修＝content 白空間改 pre（長行
+   不折、出水平滾動軸永不裁字）＋content/scroller overflow-x auto。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper:has(.cm-editor.cm-focused) {
+  overflow: visible !important;
+}
+
+/* v0.3.201：右裁真凶＝widget 本體 overflow auto hidden＋contain:paint（寬
+   257＝表格列厚，框 384 超出被 paint 裁）——focused 時同樣釋放 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget:has(.table-cell-wrapper .cm-editor.cm-focused) {
+  overflow: visible !important;
+  contain: none !important;
+}
+
+/* 框頂留白真根因＝cm-scroller 官方 padding-top 48px（9294 實錘）——歸零 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  white-space: pre !important;
+  overflow-x: auto !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
+}
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
+  max-height: 6em;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller {
+  height: max-content !important;
+  max-height: min(100vh, 100vh) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-editor {
+  height: auto !important;
+}
+
+/* 0.3.275 修復②：rl 編輯態表格橫向外距歸零——table margin 16/16＋widget
+   padding 16×2＝64px 橫向 chrome，移動端 420px 視口下右緣裁切 25px，
+   rl 表頭帶（最右 band）半出屏＝「最右側表頭不見」。lr 表頭在左不受
+   此害（裁切落在尾列不顯眼）。適配方法鏡像 lr 幾何＋書向反轉的差異面。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table {
+  margin-left: 0;
+  margin-right: 0;
+}
+
 /* ═══════ 共用 S：r37 拖把手/增行增列按鈕定位（交互幾何，原文搬遷） ═══════ */
 
 /* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
