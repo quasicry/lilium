@@ -3543,32 +3543,36 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    ——表頭裁切/跑位疊列/空白列——全是鏡像鏈衍生病；表頭位置已由
    0.3.255 表格骨架 vertical-rl 承擔＝表頭在右起始側，內部 lr 是
    lilith 線上驗證過的穩定態）。書寫方向錯位消源。 */
-/* v0.3.264②（lilith v3.1.9 移植）：表頭文字「看不見」＝th 沿列向內容
-   高度被 widget 行高裁切（lilith v3.1.9 同根因定讞：Obsidian 表格
-   widget 行高由資料列決定，表頭內容超出行高即被裁）。修＝th 與表頭
-   wrapper 高度 max-content＋溢出可見（不改 writing-mode、不做間隙
-   位移）。lilith 毛病剔除：不採其 lr 專用 th 透明 border 間隙（真機
-   主題底色填進 border 區＝左側多列，0.3.258 已證）——rl 間隙維持
-   0.3.261 padding 方案。 */
+/* v0.3.268（用戶真機回報反轉 0.3.264①）：格內 wrapper/嵌套 CM rl 鏡像
+   恢復（0.3.257 態）——「疊列」真兇已由 0.3.265/267 定讞＝行帶不等厚
+   （非鏡像），鏡像是可接受態；而撤鏡像後格內文字 lr 推進與 rl 文檔
+   反向＝真機「書寫方向亂序」。恢復 rl 鏡像＝格內文字與文檔同向。
+   嵌套 CM scroller/content（官方 cell 編輯器）同步鏡像。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget th .table-cell-wrapper {
+  writing-mode: vertical-rl;
+}
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-content {
+  writing-mode: vertical-rl !important;
+}
+/* v0.3.268②（用戶真機回報反轉 0.3.264②）：th/wrapper max-content 把
+   表頭帶厚撐到內容全長＝編輯時表頭帶與表體帶之間大量空白。撤回——
+   表頭帶厚回歸行帶自適應（0.3.267 裁定 E：行帶不等厚為常態）；表頭
+   文字可見改由格內 wrapper rl 鏡像保證（表頭帶厚＝表頭內容自身寬，
+   本就不會被其他行撐裁）。 */
+/* v0.3.268③（0.3.264② 鏡像撤回後遺症補丁）：表頭 th 沿列向高度仍須
+   保證不裁字——保留 min-height:max-content 於 th 本體（th 帶厚＝表頭
+   內容自然厚，不受表體行帶牽制），但刪 wrapper 的 height/max（那是
+   撐出空白帶的元兇）。 */
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
   min-height: max-content;
   overflow: visible;
-}
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
-  height: max-content;
-  min-height: max-content;
-  overflow: visible;
-}
-/* v0.3.256（已由 v0.3.264②部分撤回）——rl 表格骨架已鏡像
-   vertical-rl（0.3.255），表頭間隙改 inline-start（rl 下間隙回右側）。
-   0.3.261：margin 改 padding（真機跑位防禦）；v0.3.264：格內鏡像撤回
-   （lilith §5 表格內部 lr 不鏡像裁定）。 */
-/* v0.3.264①：嵌套 CM scroller/content rl 強制鏡像同步撤回（嵌套 CM 是
-   官方 cell 編輯器，回歸 0.3.194 的 vertical-lr 契約＝表格內部 lr）。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
   border-inline-end: 0;
   border-inline-start: 0;
   /* v0.3.258：間隙改 margin——0.3.257 用透明 border 造間隙，主題 th/tr 底
