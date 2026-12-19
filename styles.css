@@ -3802,7 +3802,11 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
   inset: auto !important;
   top: 0;
-  left: 0;
+  /* 0.3.277 rl 鏡像錨定：lr 用 left:0（向右展開＝表格內部，無害）；rl 表頭帶
+     在 block-start＝物理右緣，向右展開會橫越表頭帶並越過表格右緣＝widget
+     scrollWidth 爆→官方 pan→表頭出屏（點擊後漂移＋失焦後不出來的根因）。
+     錨 right:0（block-start 側）＝彈窗向左（block 方向）展開，覆蓋表體域。 */
+  right: 0;
   width: 24em !important;
   max-width: 24em !important;
   min-width: 24em !important;
