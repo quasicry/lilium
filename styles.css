@@ -3424,6 +3424,30 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   }
 }
 
+/* ── v0.3.30 / 0.3.274：表格直排適配——三鏈架構（用戶裁定，基於 0.3.270 重做）──
+   分層契約：表格骨架直排（writing-mode vertical-lr＝行變列、表頭在起始側）；
+   拖把手/增行增列按鈕以物理屬性重定位到表格邊上（不在表格內部）；
+   拖移互動軸向由 editor-table-cell-nav/drag-vertical JS 層接管。
+   0.3.274 隔絕契約（三鏈零交集，39 條規則全數歸鏈）：
+   ①A 閱讀態鏈（兩書向共用）：閱讀骨架直排＋rl 閱讀骨架鏡像（表頭在右起始
+     側）＋灰底＋表頭間隙＋四角圓角——選擇器只含 .markdown-preview-view。
+   ②B lr 編輯態鏈（.li-vert-lr 限定）：v0.3.30~269 十二輪真機成功鏈逐字
+     保留（編輯骨架/height auto/灰底/表頭間隙/圓角/格內 wrapper/嵌套 CM
+     橫排 overlay/focused 24em 框/fit-content 收縮）——只在左起直排生效。
+   ③C rl 編輯態鏈（.li-vert-rl 限定）：官方原生皮膚＋lr 適配方法鏡像——
+     適配類五條（rl 骨架 vertical-rl、height auto 行內軸解鎖、格內 wrapper
+     rl 鏡像、嵌套 scroller/content rl 鏡像、fit-content 收縮）；皮膚類
+     （灰底/圓角/表頭間隙/overlay 24em 框）不鏡像＝官方原生外觀。
+   ④S 共用：r37 拖把手/增行增列按鈕定位（交互幾何，書向無關，原文搬遷）。
+   ⑤F 共用：td/th＋callout font 淨化（書向無關）。
+   0.3.270 rl th min-width:2em 保底隨皮膚類退役——rl 編輯態交還官方原生
+   layout（皮膚類不鏡像裁定）。
+   隔絕機制：apply-editor-mode.ts 對 li-vert-lr/li-vert-rl 互斥寫入＋三鏈
+   選擇器零交集＝永不互相命中。 */
+
+
+/* ═══════ 第一鏈 A：閱讀態（兩書向共用＋rl 骨架鏡像） ═══════ */
+
 /* ── v0.3.30：表格直排適配（lilith P3 皮膚/P1 骨架/r37 工具幾何 終態組提取，lr 收口）──
    分層契約：表格骨架直排（writing-mode vertical-lr＝行變列、表頭在起始側）；
    拖把手/增行增列按鈕以物理屬性重定位到表格邊上（不在表格內部）；
@@ -3436,13 +3460,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   border-radius: var(--radius-m);
   background-color: transparent;
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table {
-  writing-mode: vertical-lr;
-  border-collapse: separate;
-  border-spacing: 0;
-  border-radius: var(--radius-m);
-  background-color: transparent;
-}
+
 /* v0.3.254（用戶裁定）：rl 書向表格鏡像——骨架寫死 vertical-lr＝rl 文檔中
    表頭落在左側（lr 語義殘留）。rl 下行應從右往左推進＝vertical-rl（表頭
    在右起始側，與 rl 正文列推進方向一致）。閱讀態＋編輯態 widget 同構。 */
@@ -3450,39 +3468,14 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view table {
   writing-mode: vertical-rl;
 }
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table {
-  writing-mode: vertical-rl;
-}
-/* v0.3.194b：直排行內軸解鎖——table/tr 的物理 height 在 vertical-lr 下
-   是行內方向，沿用橫排量測行高（tr→td 均分 69px）＝格內每列只容 3 字
-   ＋格內容被裁（「每列只有 3 個字」＋格內空白＋嵌套 CM 疊印同鏈）。
-   修＝height auto 由格內容重算（CDP 實證 td 69→470、文字單列完整）；
-   格內 wrapper 已有 max-height 100vh＋overflow-y auto 上限接管超長。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget tr {
-  height: auto !important;
-}
-/* 表體整片灰底 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
+
+/* 表體整片灰底 */body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody {
   background-color: var(--background-secondary);
   border-radius: var(--radius-m);
   background-clip: padding-box;
 }
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
-  /* v0.3.261（用戶裁定）：rl 編輯態表格單獨去灰底——真機框底錯位兩症狀
-     （左側多列底色）直接消源：無底色則無錯位繪製層。
-     v0.3.269（lr 同構改造）：lr 表體灰底是真機驗證過的成功態（十二輪
-     打磨），rl 保留同款灰底＝兩書向同構；左側底色真兇＝border-box 填
-     色，已由 thead/th background-clip:padding-box 消源——rl 恢復灰底。 */
-  background-color: var(--background-secondary);
-  background-clip: padding-box;
-}
-/* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
+
+/* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table thead tr > th {
   border-color: transparent;
   background-color: transparent;
   border-block-end: 0;
@@ -3490,40 +3483,83 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   min-height: max-content;
   overflow: visible;
 }
-/* v0.3.270（源碼層定位：rl 編輯態 th 寬度塌縮＝表頭文字被裁/不見。
-   rl 骨架下 th 的物理寬度＝列厚，由 table layout 根據整列內容決定，
-   而非表頭文字自身。強制給 rl th 一個基於字號的穩定最小寬度
-   （2em＝兩個直排中文字厚度）保底，讓表頭文字可見；width 不設值，
-   避免干預 table layout 導致總寬爆炸。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
-  min-width: 2em;
+
+/* 表體四外角圓角 */body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:first-child {
+  border-start-start-radius: var(--radius-m);
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
+
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:last-child {
+  border-start-end-radius: var(--radius-m);
+}
+
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:first-child {
+  border-end-start-radius: var(--radius-m);
+}
+
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:last-child {
+  border-end-end-radius: var(--radius-m);
+}
+
+/* ═══════ 第二鏈 B：lr 編輯態（十二輪成功鏈，全 .li-vert-lr 限定） ═══════ */
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table {
+  writing-mode: vertical-lr;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-m);
+  background-color: transparent;
+}
+
+/* v0.3.194b：直排行內軸解鎖——table/tr 的物理 height 在 vertical-lr 下
+   是行內方向，沿用橫排量測行高（tr→td 均分 69px）＝格內每列只容 3 字
+   ＋格內容被裁（「每列只有 3 個字」＋格內空白＋嵌套 CM 疊印同鏈）。
+   修＝height auto 由格內容重算（CDP 實證 td 69→470、文字單列完整）；
+   格內 wrapper 已有 max-height 100vh＋overflow-y auto 上限接管超長。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget tr {
+  height: auto !important;
+}
+
+/* 表體整片灰底 */body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody {
+  background-color: var(--background-secondary);
+  border-radius: var(--radius-m);
+  background-clip: padding-box;
+}
+
+/* 表頭：無底色無框線；inline-end 透明間隙撐出與表體的分離距離 */body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
+  border-color: transparent;
+  background-color: transparent;
+  border-block-end: 0;
+  border-inline-end: var(--size-4-3) solid transparent;
+  min-height: max-content;
+  overflow: visible;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead th .table-cell-wrapper {
   height: max-content;
   min-height: max-content;
   overflow: visible;
 }
-/* 表體四外角圓角 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:first-child,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:first-child {
+
+/* 表體四外角圓角 */body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:first-child {
   border-start-start-radius: var(--radius-m);
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:first-child > td:last-child,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:last-child {
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:first-child > td:last-child {
   border-start-end-radius: var(--radius-m);
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:first-child,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:first-child {
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:first-child {
   border-end-start-radius: var(--radius-m);
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table tbody tr:last-child > td:last-child,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:last-child {
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table tbody tr:last-child > td:last-child {
   border-end-end-radius: var(--radius-m);
 }
+
 /* 格內直排（未激活 wrapper＋激活嵌套 CM 同構；P3 塌縮修：height max-content＋上限格內滾動） */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper {
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper {
   writing-mode: vertical-lr;
   text-orientation: mixed;
   /* v0.3.30 實測（lilith P3 同根因）：官方 height:100% 在直排 td 內解析塌縮
@@ -3543,12 +3579,153 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
      layout（width 不設值）。 */
   min-width: 2em;
 }
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content {
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content {
   writing-mode: vertical-lr !important;
   text-orientation: mixed !important;
   height: auto;
 }
+
+v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr 下
+   字距全 0（CDP 實錘 text rect h=0＝整列字疊印同一 y＝「疊字疊印」、
+   cm-content 行內塌 24px＝格內空白）；強制橫排後 text rect 1440×19
+   行進恢復。格內編輯採橫排（單行水平輸入＋格內滾動），非編輯格顯示
+   由 wrapper 直排層（3505 區）不受影響。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper {
+  position: relative !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-scroller,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+}
+
+/* v0.3.198：nested CM 絕對定位覆蓋格內——width:100% 在 vertical-lr wrapper
+   內的 horizontal 子元素解析為 0（9289 實錘 nested w=0＝格內空白沒編輯空間）
+   ；%寬上下文斷裂。absolute inset:0 貼合格框（9286 實驗實錘 nested 32×120
+   貼合、字距行進正常），不佔 layout 流＝td 直排佔位不被打爆。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 2em;
+  overflow: auto;
+}
+
+/* 編輯焦點時 overlay 展開為固定舒適編輯框（水平多行輸入），覆蓋相鄰格
+   不撐表格。v0.3.199：inset:0＋min-* 在窄格＝框仍被格框夾小（春眠長文本
+   實錘 content 291 高在 110 容器＝右側/下方裁切＋框頂留白）；改 inset:auto
+   錨定格頂角＋固定 24em×12em，框內自身滾動。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
+  inset: auto !important;
+  top: 0;
+  left: 0;
+  width: 24em !important;
+  max-width: 24em !important;
+  min-width: 24em !important;
+  height: 12em !important;
+  min-height: 12em !important;
+  z-index: 10;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  padding: 4px 8px;
+  overflow: auto;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller,
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* v0.3.201：框內右側裁字終案——cm-content 行寬可超 content 盒（CM 水平
+   測量寬 vs 盒寬差），行末字被盒緣切半。修＝content 白空間改 pre（長行
+   不折、出水平滾動軸永不裁字）＋content/scroller overflow-x auto。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper:has(.cm-editor.cm-focused) {
+  overflow: visible !important;
+}
+
+/* v0.3.201：右裁真凶＝widget 本體 overflow auto hidden＋contain:paint（寬
+   257＝表格列厚，框 384 超出被 paint 裁）——focused 時同樣釋放 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget:has(.table-cell-wrapper .cm-editor.cm-focused) {
+  overflow: visible !important;
+  contain: none !important;
+}
+
+/* 框頂留白真根因＝cm-scroller 官方 padding-top 48px（9294 實錘）——歸零 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
+  white-space: pre !important;
+  overflow-x: auto !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
+  max-height: 6em;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller {
+  height: max-content !important;
+  max-height: min(100vh, 100vh) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-editor {
+  height: auto !important;
+}
+
+/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高）
+   v0.3.191：移動端真機回報依然遮蔽——移動端 WebView 對 vertical
+   writing-mode 上下文的 fit-content 支援不完整（宣告被丟棄＝0.3.190
+   修復失效空白回潮），加 max-content fallback 墊底（舊引擎支援更早、
+   庫內 .cm-scroller 同慣例），fit-content 後置蓋板供新引擎取精確值。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
+  height: max-content;
+  height: fit-content;
+}
+
+/* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
+   widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
+   實測「編輯表格內文本被空白遮住」根因）；fit-content 收縮至內容實體長
+   （CDP 實證 688.78→251＝207+padding32）。 */
+body.li-editor-vertical-active.li-vert-lr .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
+  height: max-content !important;
+  height: fit-content !important;
+}
+
+/* ═══════ 第三鏈 C：rl 編輯態（官方原生皮膚＋lr 適配方法鏡像，全 .li-vert-rl 限定） ═══════ */
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
+body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table {
+  writing-mode: vertical-rl;
+}
+
+/* v0.3.194b：直排行內軸解鎖——table/tr 的物理 height 在 vertical-lr 下
+   是行內方向，沿用橫排量測行高（tr→td 均分 69px）＝格內每列只容 3 字
+   ＋格內容被裁（「每列只有 3 個字」＋格內空白＋嵌套 CM 疊印同鏈）。
+   修＝height auto 由格內容重算（CDP 實證 td 69→470、文字單列完整）；
+   格內 wrapper 已有 max-height 100vh＋overflow-y auto 上限接管超長。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget tr {
+  height: auto !important;
+}
+
 /* v0.3.264（lilith v3.1.9 方法移植——用戶令「參考 lilith 修法，不能抄毛病」）：
    ①撤 0.3.257 格內 wrapper/嵌套 CM rl 強制鏡像，回歸 lilith §5 十二輪
    裁定「表格內部保持 lr 不鏡像」（鏡像＝重走十二輪深水區，真機三紅
@@ -3566,37 +3743,98 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget th .table-cell-wrapper {
   writing-mode: vertical-rl;
 }
+
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller,
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-content,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-scroller,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .cm-table-widget .cm-content {
   writing-mode: vertical-rl !important;
 }
-/* v0.3.268②（用戶真機回報反轉 0.3.264②）：th/wrapper max-content 把
-   表頭帶厚撐到內容全長＝編輯時表頭帶與表體帶之間大量空白。撤回——
-   表頭帶厚回歸行帶自適應（0.3.267 裁定 E：行帶不等厚為常態）；表頭
-   文字可見改由格內 wrapper rl 鏡像保證（表頭帶厚＝表頭內容自身寬，
-   本就不會被其他行撐裁）。 */
-/* v0.3.269（用戶裁定：以 lr 成功鏈為基線改造 rl——「左起直排的編輯模式
-   表格是成功，有什麼可以改造右起直排的呢」）：七輪 rl 專用平行鏈
-   （0.3.257~268 th 間隙/padding/去灰底/min-height 副本）真機全紅，
-   全部拆除——rl th 完全回歸 lr 通用鏈（L3480-3494：透明 border 間隙+
-   min-height:max-content+wrapper max-content，幾何逐字同構）。
-   0.3.257 誤判勘誤：「th 間隙 rl 下反轉到左側」是正確鏡像幾何
-   （lr 表頭在左、間隙在其右＝表頭表體之間；rl 表頭在右、間隙反轉到
-   左＝同樣是表頭表體之間），當年被當 bug 修掉是真錯。真 bug＝0.3.258
-   定讞的主題底色 background-clip:border-box 填進透明 border 區＝
-   左側底色列——0.3.261 的「rl 去灰底」只消了 tbody 層，thead/tr 層
-   底色仍在。修＝thead/th background-clip:padding-box（bg 不入 border
-   區＝底色列消源，間隙恢復 lr 通用鏈原樣）。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead,
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr,
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-table-widget table thead tr > th {
-  background-clip: padding-box;
+
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-scroller,
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
 }
+
+/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高）
+   v0.3.191：移動端真機回報依然遮蔽——移動端 WebView 對 vertical
+   writing-mode 上下文的 fit-content 支援不完整（宣告被丟棄＝0.3.190
+   修復失效空白回潮），加 max-content fallback 墊底（舊引擎支援更早、
+   庫內 .cm-scroller 同慣例），fit-content 後置蓋板供新引擎取精確值。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
+  height: max-content;
+  height: fit-content;
+}
+
+/* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
+   widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
+   實測「編輯表格內文本被空白遮住」根因）；fit-content 收縮至內容實體長
+   （CDP 實證 688.78→251＝207+padding32）。 */
+body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
+  height: max-content !important;
+  height: fit-content !important;
+}
+
+/* ═══════ 共用 S：r37 拖把手/增行增列按鈕定位（交互幾何，原文搬遷） ═══════ */
+
+/* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
+  inset-inline-end: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  top: calc(-1 * var(--table-drag-handle-size, 20px));
+  width: 100%;
+  height: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
+  border-start-start-radius: var(--radius-s);
+  border-start-end-radius: var(--radius-s);
+}
+
+/* r37 lr：col 把手 → 各視覺水平行左端外側（lr 列流左→右，塊首在左） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-drag-handle {
+  inset-inline-start: auto;
+  inset-block-end: auto;
+  bottom: auto;
+  top: auto;
+  right: 100%;
+  width: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
+  height: 100%;
+  border-start-start-radius: var(--radius-s);
+  border-end-start-radius: var(--radius-s);
+}
+
+/* r37 lr：row-btn「Add row below」→ 新視覺垂直列槽位（右側＝lr 堆疊末端，表格邊上） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-btn {
+  top: 0;
+  inset-inline-start: auto;
+  inset-inline-end: auto;
+  left: 100%;
+  right: auto;
+  bottom: auto;
+  width: var(--table-drag-handle-size, 20px);
+  height: 100%;
+  border-top: var(--table-add-button-border-width, 1px) solid var(--table-add-button-border-color, var(--background-modifier-border));
+  border-inline-start: none;
+  cursor: w-resize;
+}
+
+/* r37 lr：col-btn「Add column to the right」→ 新視覺水平行槽位（現有行下方） */
+body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-btn {
+  top: 100% !important;
+  bottom: auto !important;
+  inset-inline-start: auto;
+  left: 0;
+  right: 0;
+  height: var(--table-drag-handle-size, 20px);
+  width: 100%;
+  border-top: none;
+  cursor: s-resize;
+}
+
+/* ═══════ 共用 F：font 淨化（書向無關） ═══════ */
+
 /* v0.3.268 鏈遺留清理：以下 rl th 專用規則已刪（border-inline-end:0/
    border-inline-start:0/margin-inline-start:0/padding-inline-start/
    min-height 副本）——rl th 幾何全數由 lr 通用鏈提供。 */
@@ -3613,6 +3851,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget th {
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans CJK TC", "Noto Serif Tibetan", "Noto Sans Mongolian", sans-serif;
 }
+
 /* v0.3.202：callout 容器 font-family 淨化擴展——0.3.197 只淨化 td/th，
    callout（官方 .callout 灰/彩底框）直排下同病（CDP 9298 實錘四容器
    computed 棧頭 "??"＋疊印黑塊，截圖 callout-vert-202b.png；與表格疊字
@@ -3621,164 +3860,6 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .callout,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .callout * {
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans CJK TC", "Noto Serif Tibetan", "Noto Sans Mongolian", sans-serif;
-}
-v0.3.196：格內嵌套 CM 退出直排——CM 的 canvas 測量在 vertical-lr 下
-   字距全 0（CDP 實錘 text rect h=0＝整列字疊印同一 y＝「疊字疊印」、
-   cm-content 行內塌 24px＝格內空白）；強制橫排後 text rect 1440×19
-   行進恢復。格內編輯採橫排（單行水平輸入＋格內滾動），非編輯格顯示
-   由 wrapper 直排層（3505 區）不受影響。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper {
-  position: relative !important;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-scroller,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
-  writing-mode: horizontal-tb !important;
-  text-orientation: mixed !important;
-}
-/* v0.3.198：nested CM 絕對定位覆蓋格內——width:100% 在 vertical-lr wrapper
-   內的 horizontal 子元素解析為 0（9289 實錘 nested w=0＝格內空白沒編輯空間）
-   ；%寬上下文斷裂。absolute inset:0 貼合格框（9286 實驗實錘 nested 32×120
-   貼合、字距行進正常），不佔 layout 流＝td 直排佔位不被打爆。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor {
-  position: absolute !important;
-  inset: 0 !important;
-  width: auto !important;
-  height: auto !important;
-  min-width: 2em;
-  overflow: auto;
-}
-/* 編輯焦點時 overlay 展開為固定舒適編輯框（水平多行輸入），覆蓋相鄰格
-   不撐表格。v0.3.199：inset:0＋min-* 在窄格＝框仍被格框夾小（春眠長文本
-   實錘 content 291 高在 110 容器＝右側/下方裁切＋框頂留白）；改 inset:auto
-   錨定格頂角＋固定 24em×12em，框內自身滾動。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused {
-  inset: auto !important;
-  top: 0;
-  left: 0;
-  width: 24em !important;
-  max-width: 24em !important;
-  min-width: 24em !important;
-  height: 12em !important;
-  min-height: 12em !important;
-  z-index: 10;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
-  box-shadow: var(--shadow-s);
-  padding: 4px 8px;
-  overflow: auto;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller,
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
-  max-height: none !important;
-  overflow: visible !important;
-}
-/* v0.3.201：框內右側裁字終案——cm-content 行寬可超 content 盒（CM 水平
-   測量寬 vs 盒寬差），行末字被盒緣切半。修＝content 白空間改 pre（長行
-   不折、出水平滾動軸永不裁字）＋content/scroller overflow-x auto。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper:has(.cm-editor.cm-focused) {
-  overflow: visible !important;
-}
-/* v0.3.201：右裁真凶＝widget 本體 overflow auto hidden＋contain:paint（寬
-   257＝表格列厚，框 384 超出被 paint 裁）——focused 時同樣釋放 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget:has(.table-cell-wrapper .cm-editor.cm-focused) {
-  overflow: visible !important;
-  contain: none !important;
-}
-/* 框頂留白真根因＝cm-scroller 官方 padding-top 48px（9294 實錘）——歸零 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-scroller {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-editor.cm-focused .cm-content {
-  white-space: pre !important;
-  overflow-x: auto !important;
-  width: max-content !important;
-  min-width: 100% !important;
-  max-width: none !important;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .table-cell-wrapper .cm-content {
-  max-height: 6em;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-scroller {
-  height: max-content !important;
-  max-height: min(100vh, 100vh) !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-}
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm-table-widget .cm-editor {
-  height: auto !important;
-}
-/* r55：table-wrapper 收縮至表格實體長（直排 block 盒預設撐全列高）
-   v0.3.191：移動端真機回報依然遮蔽——移動端 WebView 對 vertical
-   writing-mode 上下文的 fit-content 支援不完整（宣告被丟棄＝0.3.190
-   修復失效空白回潮），加 max-content fallback 墊底（舊引擎支援更早、
-   庫內 .cm-scroller 同慣例），fit-content 後置蓋板供新引擎取精確值。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper {
-  height: max-content;
-  height: fit-content;
-}
-/* v0.3.190：widget 本體收縮——直排 inline 軸（y）殘留橫排量測高（實錘
-   widget 688.78px vs table 207px＝480px 空白行盒蓋住後續編輯區，移動端
-   實測「編輯表格內文本被空白遮住」根因）；fit-content 收縮至內容實體長
-   （CDP 實證 688.78→251＝207+padding32）。 */
-body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-table-widget {
-  height: max-content !important;
-  height: fit-content !important;
-}
-/* r37：row 把手 → 各視覺垂直列上端外側（表格邊上，非內部） */
-body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-drag-handle {
-  inset-inline-end: auto;
-  bottom: auto;
-  left: auto;
-  right: auto;
-  top: calc(-1 * var(--table-drag-handle-size, 20px));
-  width: 100%;
-  height: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
-  border-start-start-radius: var(--radius-s);
-  border-start-end-radius: var(--radius-s);
-}
-/* r37 lr：col 把手 → 各視覺水平行左端外側（lr 列流左→右，塊首在左） */
-body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-drag-handle {
-  inset-inline-start: auto;
-  inset-block-end: auto;
-  bottom: auto;
-  top: auto;
-  right: 100%;
-  width: calc(var(--table-drag-handle-size, 20px) - var(--table-selection-border-width, 2px));
-  height: 100%;
-  border-start-start-radius: var(--radius-s);
-  border-end-start-radius: var(--radius-s);
-}
-/* r37 lr：row-btn「Add row below」→ 新視覺垂直列槽位（右側＝lr 堆疊末端，表格邊上） */
-body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-row-btn {
-  top: 0;
-  inset-inline-start: auto;
-  inset-inline-end: auto;
-  left: 100%;
-  right: auto;
-  bottom: auto;
-  width: var(--table-drag-handle-size, 20px);
-  height: 100%;
-  border-top: var(--table-add-button-border-width, 1px) solid var(--table-add-button-border-color, var(--background-modifier-border));
-  border-inline-start: none;
-  cursor: w-resize;
-}
-/* r37 lr：col-btn「Add column to the right」→ 新視覺水平行槽位（現有行下方） */
-body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-table-widget .table-col-btn {
-  top: 100% !important;
-  bottom: auto !important;
-  inset-inline-start: auto;
-  left: 0;
-  right: 0;
-  height: var(--table-drag-handle-size, 20px);
-  width: 100%;
-  border-top: none;
-  cursor: s-resize;
 }
 
 /* ── v0.3.33：編輯模式待辦方框對齊閱讀模式（既定裁定：向 lilium 自己學習）──
