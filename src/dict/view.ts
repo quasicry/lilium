@@ -1278,8 +1278,8 @@ export class LiDictView extends ItemView {
       const imgFix: Array<{ token: string; html: string }> = [];
       let imgIdx = 0;
       // imgMode='data'（筆記/↓MD）：readBinary→base64 data: URI 內嵌——實測 styled HTML 塊內
-      //   wikilink ![[..]] 不解析（成純文本）、app:// 被 md 渲染 sanitize 剝 src（getAttribute null、loaded=0），
-      //   唯一可渲染形態＝data: URI（≤256KB 小圖內嵌；大圖退回 vault 相對路徑，源碼可讀）；
+      // wikilink ![[..]] 不解析（成純文本）、app:// 被 md 渲染 sanitize 剝 src（getAttribute null、loaded=0），
+      // 唯一可渲染形態＝data: URI（≤256KB 小圖內嵌；大圖退回 vault 相對路徑，源碼可讀）；
       // imgMode='appurl'（複製剪貼板 HTML）：src → app:// 資源 URL（粘貼後絕對路徑可渲染）；
       // imgMode='vault'（生成圖片）：保 encodeURI(vaultPath)（readBinary 通路）。
       const imgOut = (p1: string, vaultPath: string, p3: string): string => {
@@ -1385,7 +1385,7 @@ export class LiDictView extends ItemView {
         out = replaceTokens(out, replaced, nulTokenRe("LI-AUDIO")); // C1：共用回填（A1 函數式替換；NUL 以 fromCharCode 動態構造，語義同 \u0000 字面）
       }
       // 出口接線 normalizeEntryBlocks——「複製」「↓ MD」兩通路統一剝 <link>＋
-      // 按序號錨點包塊（v0.1.45 修復函數當時只寫未接線，用戶症狀復現實錘：匯出 MD 仍含
+      // 按序號錨點包塊（ 修復函數當時只寫未接線，用戶症狀復現實錘：匯出 MD 仍含
       // <link>、無 li-gy-entry 包裹）。
       out = normalizeEntryBlocks(out);
       return out;
@@ -2364,7 +2364,7 @@ export class LiDictView extends ItemView {
   }
 }
 
-/** inlineFrameAssets data URI 模組級緩存（跨 iframe/查詢復用；v0.1.20 移動端卡頓修復） */
+/** inlineFrameAssets data URI 模組級緩存（跨 iframe/查詢復用； 移動端卡頓修復） */
 /** C1：LI-IMG / LI-AUDIO 佔位 token 回填共用——函數式替換（防 $ 序列解讀）＋清除未命中殘留 token。 */
 /** NUL 包夾 token 回填正則：以 fromCharCode 動態構造（語義同 \u0000 字面；避免控制字符正則字面） */
 function nulTokenRe(kind: string): RegExp {
@@ -2451,8 +2451,7 @@ export const UD_FRAME_CSS = `body { transition: color .35s ease, background-colo
 
 /** 目錄頁特徵：entry:// 鏈接為主體（>80 條）且幾乎無 <p> 正文段落。
  *  B6：長正文（如經文全文大量 entry:// 引用、極少分段）也會落入
- *  「高 entry:// + 低 <p>」形態而被誤劫去 modal。真 TOC（如三藏法數）除 entry://
- *  密集外，還有短行鏈接條目密集的形態——正文頁通常伴隨大量非鏈接內容。
+ *  「高 entry:// + 低 <p>」形態而被誤劫去 modal。真 TOC（如三藏法數）除 entry:// *  密集外，還有短行鏈接條目密集的形態——正文頁通常伴隨大量非鏈接內容。
  *  加負向條件：HTML 體量相對 entry:// 密度過大（每條 entry 平均攤到的字節
  *  遠超一行目錄條目）視為正文。目錄行 `…href="entry://…">標題</a><br>` 一行
  *  約 60-120 字節；正文頁每條引用常伴數百字節段落。閾值取 400B/條，

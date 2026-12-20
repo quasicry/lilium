@@ -56,7 +56,7 @@ const isVowelChar = (c: string): boolean =>
 function finalSegment(word: string): string {
   const last2 = word.slice(-2);
   if (ASPIRATES.includes(last2)) return last2;
-  if (last2 === "ai" || last2 === "au") return last2; // v0.1.66：雙元音尾段（tau+eva 型）
+  if (last2 === "ai" || last2 === "au") return last2; // 雙元音尾段（tau+eva 型）
   return word.slice(-1);
 }
 

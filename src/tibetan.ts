@@ -89,8 +89,8 @@ const WYLIE_VOWEL_TO_CP: Record<string, number> = {
   // EWTS 鍵 R 歸 fixed-form RA（0F6A）；0F77 解析由 NFKC 分解路徑承擔。
   i:0x0F72, u:0x0F74, e:0x0F7A, o:0x0F7C,
   // EWTS v2.0 §2，THL/BDRC 雙源確認：
-  //   -i → U+0F80 REVERSED I、-I → U+0F71+U+0F80 長形分解序（0F81 deprecated，
-  //   輸出側一律分解：-I 不進本表，見 buildTibetan 的特例分支）
+  // -i → U+0F80 REVERSED I、-I → U+0F71+U+0F80 長形分解序（0F81 deprecated，
+  // 輸出側一律分解：-I 不進本表，見 buildTibetan 的特例分支）
   "-i":0x0F80,
   "-I":0x0F81, //解析側 placeholder（matchToken 可達）；輸出經 VOWEL_TOKEN_SEQ 分解 0F71+0F80
 };
@@ -100,8 +100,8 @@ const CP_VOWEL_TO_WYLIE: Record<number, string> = (() => {
   return m;
 })();
 // 補：藏文鼻音符號在羅馬側同以 M（anusvāra，ṃ）表達。
-//   U+0F82 NYI ZLA NAA DA（candrabindu with ornament）= 鼻音 → M
-//   U+0F83 SNA LDAN（candrabindu）                    = 鼻音 → M
+// U+0F82 NYI ZLA NAA DA（candrabindu with ornament）= 鼻音 → M
+// U+0F83 SNA LDAN（candrabindu）                    = 鼻音 → M
 // 兩者都是「ṃ」的藏文寫法，與 U+0F7E RJES SU NGA RO（anusvāra）功能等價：
 // Wylie 單一 M token 無法區分三者，故統一讀作 M、統一寫出 U+0F7E。
 // 舊版把 U+0F83 誤映成 H（visarga）——那是 U+0F7F RNAM BCAD 的職能，
@@ -224,7 +224,7 @@ const isConsonantCp = (c: number): boolean =>
 
 /** tsheg（音節分隔符，U+0F0B）：藏文以此分界音節，解析與生成都必須在此切段 */
 const TSHEG = 0x0f0b;
-/** v0.3.150：零寬/空白系字符判定（Ext 層 tsheg lookahead 用）——
+/** 零寬/空白系字符判定（Ext 層 tsheg lookahead 用）——
  *  這些碼位在藏文域無語義，混入時觸發 buf flush 致 buf 尾 tsheg 被內層
  *  G-T1e 誤判 EOF 輸出 <ts>（iPad 真機迴歸）。 */
 const isVowelCp = (c: number): boolean =>
@@ -284,7 +284,7 @@ interface Parsed {
   /** `+` 顯式下疊標註：明示指定的堆疊結構，字形一律 subjoined（不受
    *  subs[0] 主碼位規則影響——顯式標註優先於拼式規範化） */
   subForced: boolean;
-  /** v0.3.154（雙向往返閉合）：首下加 ya 為主碼位形（U+0F61）——Wylie 顯式
+  /** （雙向往返閉合）：首下加 ya 為主碼位形（U+0F61）——Wylie 顯式
    *  點拼式 "X.ya"（如 གཡུང g.yung 雍仲）標記；buildTibetan 據此輸出主碼位 */
   mainYa?: boolean;
   vowel: string | null;
@@ -454,17 +454,17 @@ function parseWylieSyllable(syl: string): Parsed | null {
   // 下加字：1~2 個。
   // 舊版只取 1 個，與 native 方向（subN ≤ 2）不對稱，導致真實佛經 / 梵咒堆疊的
   // Wylie 無法還原成藏文——romanToNative 直接原樣吐回拉丁串（丟轉換）：
-  //   ཀརྐ་ཊ krka Ta、ཀརྨ krma、ཀལྤ klpa、ཁྱིམ་ཕྱྭ phywa、ཀསྨིར ksmir
+  // ཀརྐ་ཊ krka Ta、ཀརྨ krma、ཀལྤ klpa、ཁྱིམ་ཕྱྭ phywa、ཀསྨིར ksmir
   // 這些都是 botok 31,060 條真實藏文詞表中的詞。
   const subs: string[] = [];
   let subForced = false; // `+` 顯式標註曾出現（字形全 subjoined）
-  let mainYaForm = false; // v0.3.154：X.ya 顯式點——首下加 ya 主碼位形
+  let mainYaForm = false; // X.ya 顯式點——首下加 ya 主碼位形
   let forceSub = false; // EWTS `+` 顯式下疊標註：p+ra 的 r 強制為下加字（並列連寫消歧）
 // `+` 顯式標註時下加上限放寬至 3（與 native 方向 krmsu 型 3 下加堆疊語料對稱；
 // 無 `+` 時維持 2——規範藏文與 botok 詞表語料上限）。
 const subMax = syl.includes("+") ? 5 : 2;
 while (subs.length < subMax) {
-    // v0.3.154：Wylie 顯式點拼式 "X.ya"（གཡུང g.yung 雍仲——藏文正字
+    // Wylie 顯式點拼式 "X.ya"（གཡུང g.yung 雍仲——藏文正字
     // ga+主碼位 ya+堆疊，與梵咒 sub-ya gya 字形不同）——點後 ya 強制進
     // subs 並標記主碼位形（buildTibetan 輸出 U+0F61 而非 0FB1）。
     // 點僅在首下加位有效（後續下加恆 subjoined）。
@@ -507,9 +507,9 @@ while (subs.length < subMax) {
   // 避免「0F71+0F71+0F72」雙 AA 疊元音丟碼（見該段註釋）。
 
   // 後加字與元音：
-  //  · 元音在後加字之前 → 基字（含下加字）的元音，寫在後加字之前（bcom、khru）
-  //  · 元音在後加字之後 → 最末後加字自身的元音（vowelSuf），寫在全部後加字之後
-  //    —— 舊版把它當「疊元音」處理，導致 ཁེའུ khe'u 被轉成 ཁེུའ（元音順序錯亂）。
+  // · 元音在後加字之前 → 基字（含下加字）的元音，寫在後加字之前（bcom、khru）
+  // · 元音在後加字之後 → 最末後加字自身的元音（vowelSuf），寫在全部後加字之後
+  // —— 舊版把它當「疊元音」處理，導致 ཁེའུ khe'u 被轉成 ཁེུའ（元音順序錯亂）。
   let vowel: string | null = null;
   let vowel2: string | null = null;
   let vowelSuf: string | null = null;
@@ -837,7 +837,7 @@ function buildTibetan(p: Parsed): string {
     // 0F4E+0F9C、padma 0F51+0FA8、karma/sarba/kalpa/karka 同構。
     // 例外：ratna 語料 ta sub（0F9F）——ta 不適用，維持例外清單。
     const isSub0 = p.subs[0] === sub && !p.subForced;
-    // v0.3.281 修（存量紅燈 bkra shis / sgra bla ma 往返實錘）：midSuper 主碼位
+    // 修（存量紅燈 bkra shis / sgra bla ma 往返實錘）：midSuper 主碼位
     // 例外限縮到「真中段」——subs.length > 1 時 subs[0] 才可能用主碼位形（語料
     // 三層堆疊定讞 badzra/indra/karma 型）；單下加（subs.length === 1）是堆疊
     // 最末位，規範字形恆 subjoined（bkra=0FB2/bla=0FB3/gza=0FAF），舊條件把
@@ -1008,12 +1008,12 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
   const NTS_SENTINEL = 0xf0ff; // PUA 碼位——藏文區 0F76-0F79 分解產物含 U+0F80（reversed gi
   // gu），哨兵若落在藏文區內會與其碰撞（真 0F80 被誤還原成 0F0C＝deprecated 碼位出向殘留 ༌ 實錘）。
   input = input.replace(/\u0F0C/g, cp(NTS_SENTINEL));
-  // v0.3.147（既定裁定 A）：出向預清洗 U+200B 零寬空格——藏文排版工具/網頁
+  // （既定裁定 A）：出向預清洗 U+200B 零寬空格——藏文排版工具/網頁
   // 複製常見「tsheg+200B」成對序列，200B 非語義字符（排版輔助）、不在分隔符
   // 正則內被原樣透傳，污染出向輸出（空格＋200B 混串、段尾 tsheg 誤觸 G-T1e
   // <ts>）。剝除後 tsheg 映射乾淨回空格；入向不受影響（200B 從未入 sep-run）。
-  // v0.3.151b：白名單清洗（iPad 三度真機迴歸終極修）——枚舉式零寬列表
-  // 被 iOS 剪貼板鏈產出的未知碼位漏過（BUILD_TAG v0.3.150b 確認新代碼在跑
+  // 白名單清洗（iPad 三度真機迴歸終極修）——枚舉式零寬列表
+  // 被 iOS 剪貼板鏈產出的未知碼位漏過（BUILD_TAG  確認新代碼在跑
   // 而輸出仍含隱形字符＝輸入的碼位不在列表）。改白名單：出向僅保留
   // 藏文區（0F00-0FFF）＋ASCII 可見＋常用空白＋拉丁擴展（出向輸出無關但
   // 防誤傷混排段），其餘全剝（Cf 零寬/格式/變體選擇符/私有區等在藏文轉寫
@@ -1074,7 +1074,7 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
     // 校勘語料靜默資料損毀）；入向 <ts> 精確還原 0F0B，連續與行尾情境已驗證。
     if (c === TSHEG) {
       flush();
-      // v0.3.149：explicit 判定跳過零寬/空白系字符（U+200B ZWSP、U+00A0 NBSP、
+      // explicit 判定跳過零寬/空白系字符（U+200B ZWSP、U+00A0 NBSP、
       // U+200A-200C 等）看真實 next——iPad/移動端實錘「tsheg+200B」序列在
       // 未清洗路徑下 200B 觸發 flush、buf 尾 tsheg 被判 EOF（next=0）誤輸出
       // <ts>+200B（真機迴歸）；跳過後依真實後續字符決定，行為與已清洗
@@ -1401,7 +1401,7 @@ function unicodeSyllableToWylie(
       let subN = 0;
       let subBad = false;
       let subStr = "";
-      let mainYaOut = false; // v0.3.154：首下加為主碼位 ya——拼式輸出顯式點
+      let mainYaOut = false; // 首下加為主碼位 ya——拼式輸出顯式點
       // 堆疊首元素是否為「基字位寫法」（非真下加字）——梵咒堆疊特有寫法
       // （པདྨེ 的 ད、བིལྦ 的 ལ），用於判定是否須補固有 a（見下方 finalA 段）。
       let firstStackIsBase = false;
@@ -1414,7 +1414,7 @@ function unicodeSyllableToWylie(
       while (i < items.length && subN < 5) {
         const cur = items[i];
         const nextIsSub = i + 1 < items.length && items[i + 1].sub;
-        // v0.3.154：主碼位 ya（U+0F61，sub=false）在首下加位＝規範藏文堆疊
+        // 主碼位 ya（U+0F61，sub=false）在首下加位＝規範藏文堆疊
         // （གཡུང g.yung 雍仲型）——收進堆疊、拼式以顯式點 "X.ya" 輸出
         // （與梵咒 sub-ya gya 字形區分，雙向閉合）。
         if (!cur.sub && !nextIsSub && !(cur.cp === 0x0f61 && subN === 0)) break;
@@ -1430,10 +1430,10 @@ function unicodeSyllableToWylie(
             // 是結構非法讀法（兩基字）。梵咒語料不受影響：梵咒主字符下加
             // 首碼位非前綴集（pa/ka/dza…），如 པདྨ（0F51 首）。
             // 注意：此 while 循環內 i 未必前進，須 break 不可 continue（死循環）。
-            // v0.3.154：主碼位 ya（0F61）是真下加——此守衛（防「前綴集碼位
+            // 主碼位 ya（0F61）是真下加——此守衛（防「前綴集碼位
             // 作基字後又出現主碼位堆疊首＝兩基字」）不適用。
             if (!usePrefix && PREFIX_CP.has(rootCp) && cur.cp !== 0x0f61) { subBad = true; break; }
-            // v0.3.154：主碼位 ya（0F61）是真下加（雍仲 g.yung 型），
+            // 主碼位 ya（0F61）是真下加（雍仲 g.yung 型），
             // 不是梵咒「主字符下加」寫法——不觸發 firstStackIsBase
             // （兩 a 拼式 padma 型），固有 a 恆寫堆疊尾（k.ya）。
             if (cur.cp !== 0x0f61) firstStackIsBase = true;
@@ -1471,11 +1471,11 @@ function unicodeSyllableToWylie(
       if (suffixItems.length > 2) continue;
       if (suffixItems.some((x) => x.sub || !SUFFIX_CP.has(x.cp))) continue;
       // 藏文第二後加字（yang 'jug 再後加字）有嚴格搭配限制，非任意兩輔音可疊：
-      //   · 再後加 s 只能接在 g / ng / b / m / ' 之後（-gs -ngs -bs -ms -'s）
-      //   · 再後加 d 只能接在 n / r / l / s 之後（-nd -rd -ld -sd）
+      // · 再後加 s 只能接在 g / ng / b / m / ' 之後（-gs -ngs -bs -ms -'s）
+      // · 再後加 d 只能接在 n / r / l / s 之後（-nd -rd -ld -sd）
       // 不套用此規則會讀錯真實佛經音節：
-      //   ལདན 會被讀成 ladn（基 l + 後加 d,n）而非規範 ldan（上加 l + 基 d + 後加 n）；
-      //   འདས 會被讀成 'ads（基 ' + 後加 d,s）而非規範 'das（前加 ' + 基 d + 後加 s）。
+      // ལདན 會被讀成 ladn（基 l + 後加 d,n）而非規範 ldan（上加 l + 基 d + 後加 n）；
+      // འདས 會被讀成 'ads（基 ' + 後加 d,s）而非規範 'das（前加 ' + 基 d + 後加 s）。
       if (suffixItems.length === 2) {
         const firstW = CP_TO_WYLIE[suffixItems[0].cp];
         const secondW = CP_TO_WYLIE[suffixItems[1].cp];
@@ -1490,12 +1490,12 @@ function unicodeSyllableToWylie(
       }
 
       // 固有 a 的寫法：
-      //  · 無顯式元音 → 寫在最末（bla、rgya、bsgrubs 等）
-      //  · 有顯式元音，且「≥2 個下加字 + 元音落在最末 + 無後加字」→ Wylie 把基字
-      //    連同固有 a 一併書寫，a **緊跟基字**（而非追加在末尾）：
-      //      པདྨེ = pa + 下加 d + 下加 m + 詞尾元音 e → padme（六字真言）
-      //    只有 1 個下加字者元音符號直接取代固有 a，不可補寫，否則讀錯真實佛經：
-      //      བློ blo → blo（非 blao）、སྐྱི kyi → kyi（非 kyai）、མཚོ mtsho → mtsho
+      // · 無顯式元音 → 寫在最末（bla、rgya、bsgrubs 等）
+      // · 有顯式元音，且「≥2 個下加字 + 元音落在最末 + 無後加字」→ Wylie 把基字
+      // 連同固有 a 一併書寫，a **緊跟基字**（而非追加在末尾）：
+      // པདྨེ = pa + 下加 d + 下加 m + 詞尾元音 e → padme（六字真言）
+      // 只有 1 個下加字者元音符號直接取代固有 a，不可補寫，否則讀錯真實佛經：
+      // བློ blo → blo（非 blao）、སྐྱི kyi → kyi（非 kyai）、མཚོ mtsho → mtsho
       let finalA = false; // 無顯式元音時，固有 a 寫在下加字之後（bla/sga 型）
       // a-chung（འ U+0F60）作後加字時，其前音節固有 a 須寫出——
       // 標準 Wylie：པའི→pa'i、བའམ→ba'am、སོའི→so'i（-'i/-'u/-'o/-'e 屬格等
@@ -1523,9 +1523,9 @@ function unicodeSyllableToWylie(
       const baseVowelExists = vowelList.some((v) => v.after <= i);
       const achungA = achungSuffix && rootCp !== 0x0f68 && !baseVowelExists;
       // 元音分三段（依元音符號在碼位序列中的插入位置）：
-      //   vAfterRoot：緊跟基字（བིལྦ bilba 的 i、ཤཱཀྱ shAkya 的 A）
-      //   vAfterSub ：下加字之後、後加字之前（ཁྲུའུ khru'u 的第一個 u）
-      //   vSuf      ：最末後加字之後（padme 的 e、khe'u 的第二個 u）
+      // vAfterRoot：緊跟基字（བིལྦ bilba 的 i、ཤཱཀྱ shAkya 的 A）
+      // vAfterSub ：下加字之後、後加字之前（ཁྲུའུ khru'u 的第一個 u）
+      // vSuf      ：最末後加字之後（padme 的 e、khe'u 的第二個 u）
       // 舊版只分「全部在前 / 全部在後」，導致 200+ 條真實藏文詞（含佛號
       // ཤཱཀྱ་མུ་ནེ Śākyamuni）往返不一致。
       const vAfterRoot = vowelList.filter((v) => v.after <= rootCons).map((v) => v.w).join("");
@@ -1534,21 +1534,21 @@ function unicodeSyllableToWylie(
         .map((v) => v.w)
         .join("");
       const vSuf = vowelList.filter((v) => v.after > i).map((v) => v.w).join("");
-      // v0.3.154：主碼位 ya 堆疊拼式顯式點緊跟基字（g.yung——點在元音
+      // 主碼位 ya 堆疊拼式顯式點緊跟基字（g.yung——點在元音
       // 符號前，與入向 parseWylieSyllable "X.ya" 解析對稱）
       if (mainYaOut) w += ".";
       w += vAfterRoot;
       w += subStr;
       // G-T2（往返一致）：無顯式元音時固有 a 的寫出位置——
-      //  · 主字符下加寫法（firstStackIsBase，梵咒文本 སྒ/བྲ 型之外的
-      //    པདྨ/ཀརྨ/ཀལྤ/ཀརྐ 寫法：首堆疊元素用主碼位）→ 規範拼式寫兩個 a：
-      //    基字固有 a 連寫（padma 的第一個 a，緊跟基字）＋最末下加字的固有 a
-      //    收尾（padma 的第二個 a，與 shAkya/berga 的「堆疊末尾固有 a」同源，
-      //    入向 526 段規則對稱）。舊版只寫一個 a 在下加之後（pdma 型）與
-      //    規範拼式不一致：pdma'i 回轉 པྡྨ（錯誤堆疊）、規範拼式 padma
-      //    解析失敗透傳。
-      //  · 真下加堆疊（首堆疊元素是 subjoined 形，sga/bra/bla）→ a 維持
-      //    寫在下加字之後（現行行為，bla/sga 規範）。
+      // · 主字符下加寫法（firstStackIsBase，梵咒文本 སྒ/བྲ 型之外的
+      // པདྨ/ཀརྨ/ཀལྤ/ཀརྐ 寫法：首堆疊元素用主碼位）→ 規範拼式寫兩個 a：
+      // 基字固有 a 連寫（padma 的第一個 a，緊跟基字）＋最末下加字的固有 a
+      // 收尾（padma 的第二個 a，與 shAkya/berga 的「堆疊末尾固有 a」同源，
+      // 入向 526 段規則對稱）。舊版只寫一個 a 在下加之後（pdma 型）與
+      // 規範拼式不一致：pdma'i 回轉 པྡྨ（錯誤堆疊）、規範拼式 padma
+      // 解析失敗透傳。
+      // · 真下加堆疊（首堆疊元素是 subjoined 形，sga/bra/bla）→ a 維持
+      // 寫在下加字之後（現行行為，bla/sga 規範）。
             // firstSubIsBaseForm 不觸發兩 a：真下加堆疊（nta/bla 型）固有 a 規範
       // 寫在末尾，舊版一 a 行為正確；兩 a 僅對主碼位首堆疊
       // （firstStackIsBase，梵咒 པདྨ/ཀརྨ 寫法）。
@@ -1581,8 +1581,7 @@ function unicodeSyllableToWylie(
       }
 
       // 自洽校驗：再轉回藏文，比對完整歸一化碼位序列（含元音符號，順序敏感）
-      //
-      // 打分沿用「結構最簡單」原則：有下加字（真實堆疊）者加分，前加 / 上加
+      // // 打分沿用「結構最簡單」原則：有下加字（真實堆疊）者加分，前加 / 上加
       // 各減 1（結構越簡單越可能是規範讀法）。上加字與前加字不加分——否則
       // སངས 會被讀成 sngas（上加 s + 基 ng）而失去規範的 sangs（前加 s + 基 ng）。
       // ལདན → ldan 而非 ladn 由上面的「第二後加字合法性」排除，不靠打分。
@@ -1864,11 +1863,11 @@ const TIB_TOKEN_SOURCE = TIB_ATOM_TOKENS.map(esc).join("|");
 
 /** 藏文（含數字/標點）→ 擴展 Wylie */
 export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): string {
-  // v0.3.148（0.3.147 修復點上提）：U+200B 預清洗須在 Ext 層——面板 nativeToRoman
+  // （0.3.147 修復點上提）：U+200B 預清洗須在 Ext 層——面板 nativeToRoman
   // 走本函數，200B 在主迴圈 else 分支原樣透傳（非 digit/PUNCT/藏文），內層
   // tibetanToWylie 的清洗拿不到已透傳的 200B。藏文排版工具/網頁複製常見
   // 「tsheg+200B」成對序列，200B 非語義字符，剝除後 tsheg 乾淨映射空格。
-  // v0.3.151b：白名單清洗（同內層 tibetanToWylie 統一正則）——枚舉式零寬
+  // 白名單清洗（同內層 tibetanToWylie 統一正則）——枚舉式零寬
   // 列表被 iOS 剪貼板鏈產出的未知碼位漏過（U+2061/FE00/E0001 等 230 個
   // 殘留實錘）；白名單「非保留→剝」永不漏網。0.3.151b 首輪 patch 誤命中
   // 內層（同字串第一匹配），Ext 入口漏網＝iPad 三度迴歸真因。
@@ -1885,7 +1884,7 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
     const c = ch.codePointAt(0) ?? 0;
     const digit = TIB_DIGIT_TO_ASCII[c];
     if (digit !== undefined) {
-      // v0.3.151b：buf 尾 tsheg 遇數字——摘除 tsheg 輸出空格再 flush（
+      // buf 尾 tsheg 遇數字——摘除 tsheg 輸出空格再 flush（
       // 對齊零寬 lookahead：否則 buf 尾 tsheg 進內層被判 EOF 誤輸出 <ts>；
       // 「音節tsheg真空格數字」語義＝空格分界，入向 1 空格→tsheg 往返閉合）。
       if (buf.endsWith(cp(TSHEG))) {
@@ -1924,19 +1923,19 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
     }
     if (isTibetanChar(ch) || isSubjoinedBlockCp(c)) buf += ch;
     else {
-      // v0.3.150：buf 尾 tsheg 遇「零寬/空白系」非藏文字符時，先摘除 tsheg
+      // buf 尾 tsheg 遇「零寬/空白系」非藏文字符時，先摘除 tsheg
       // 輸出空格再 flush——否則 buf 尾 tsheg 進內層被判 EOF（G-T1e）誤輸出
       // <ts>（iPad 真機迴歸結構性根因：內層看不到 buf 外的零寬字符）。
       // 依真實後續字符（跳過零寬/空白系）決定語義：後續是標點/tsheg/換行/EOF
       // → 保 G-T1d/G-T1e 語義由 PUNCT 分支處理（此處僅處理零寬透傳觸發的 flush）。
-      // v0.3.155（འོག 往返不一致定讞）：buf 尾 tsheg 遇非藏文透傳字符——
+      // （འོག 往返不一致定讞）：buf 尾 tsheg 遇非藏文透傳字符——
       // tsheg 語義＝詞界分界（空格可閉合），摘除輸出空格再透傳後續字符；
       // 原真空格（0x20）輸 <sp> 顯式 token 保字（此前 continue 把 space
       // 一起吃掉＝「tsheg+真空格+下一詞」回向丟空格實錘）。零寬系
       // （200B 等）維持丟棄語義（非語義字符）。
       if (buf.endsWith(cp(TSHEG))) {
         if (c === 0x20) {
-          // v0.3.155 裁定：保 tsheg＋保真空格——buf 尾 tsheg 由內層 G-T1e
+          // 裁定：保 tsheg＋保真空格——buf 尾 tsheg 由內層 G-T1e
           // 輸 <ts>（行尾防損語義，buf 切段＝EOF 視角）、真空格輸 <sp>——
           // 字面完全閉合（回向 <ts>→tsheg、<sp>→U+0020）。
           flush();
@@ -1955,10 +1954,10 @@ export function tibetanExtToWylie(input: string, pref: TibAmbigPref = "auto"): s
         // 換行/Tab：維持舊路徑（buf 尾 tsheg 由內層 G-T1e 行尾防損輸 <ts>）
       }
       flush();
-      // v0.3.154：藏文域原生真空格（U+0020）輸出 <sp> 顯式 token——裸空格
+      // 藏文域原生真空格（U+0020）輸出 <sp> 顯式 token——裸空格
       // 入向被 G-T1「恰 1 空格→tsheg」誤轉（shad 後排版空格往返實錘：
       // ། + 空格 + ག → 回向 ། + tsheg）。與內層 tibetanToWylie 0x20 分支
-      // v0.3.188：彎引號（2018/2019）出向改 \\u{...} 顯式標註——透傳後
+      // 彎引號（2018/2019）出向改 \\u{...} 顯式標註——透傳後
       // 入向 normalizeWylieApostrophe 把 2018/2019 正規化為 a-chung 鍵 '
       // ＝script-texts-gate khuddakapatha:36 語料（‘‘…’’?་）二循環不收斂
       // 實錘；顯式標註走 parseEscCp 原樣還原（10 行語料模擬全收斂）。
@@ -2053,8 +2052,7 @@ function buildTibetanCharTable(): CharTableEntry[] {
   }
   // Unicode 另收的全形濁送氣單字母（གྷ ཌྷ དྷ བྷ ཛྷ）在真實藏文語料中 0 出現，
   // Wylie 無獨立 token；引擎將其等價歸一爲堆疊寫法（音值相同），此處標註說明。
-  //
-  // 跳過 Unicode 保留碼位。舊表把 Wylie `jh` 映到 U+0F48，但藏文區
+  // // 跳過 Unicode 保留碼位。舊表把 Wylie `jh` 映到 U+0F48，但藏文區
   // **沒有編碼全形 JHA**——JA 是 U+0F47，下一個 U+0F48 是保留碼位，直接跳到
   // NYA U+0F49（藏語無 jha 音位，jh 一律寫作「ཇ + 下加 ha」）。U+0F48 在任何
   // 字體裡都不可能有字形，檢字表這一格必然是豆腐塊。故不列此行。

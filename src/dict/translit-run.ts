@@ -45,7 +45,7 @@ import { parseEscCp } from "../indic";
  *  - U+3000 表意空格、U+00A0 不換行空格：中文排版常見空白，長文本掃描必須
  *    認得（游標版有 `\s` 兜底，文本級掃描沒有）。
  *  - ASCII 標點：西文句讀。
- *  - 全角 / CJK 標點（。，、！？；：（）「」『』〈〉《》…—～）：中文用戶的主要
+ *  - 全角 / CJK 標點（。，、！？；：「」『』〈〉《》…—～）：中文用戶的主要
  *    句讀，讓中文正文裡夾的羅馬字詞也能被切出來轉寫。
  */
 export const TRIGGER_CHARS = new Set<string>([
@@ -129,7 +129,7 @@ export function extractTrailingWord(before: string): { word: string; punctLen: n
 /** 安全轉換：方案實作拋錯時視為不可轉寫，絕不讓異常穿透到 UI */
 // 拼式歧義偏好（r44c）：transliterateLongText 生命週期內生效的方案級 opts
 let ACTIVE_CONV_OPTS: TransliterationOptions | undefined;
-// v0.3.156：safeConvert 摘除詞尾 tsheg 的旗標（面板↔命令形態統一）——
+// safeConvert 摘除詞尾 tsheg 的旗標（面板↔命令形態統一）——
 // 掃描層 flush 後依真實 next 補 <ts>（緊鄰藏文標點，對齊命令 G-T1d）
 // 或空格（其他）。單線程掃描、每次 safeConvert 後即時消費。
 let safeConvertTailTsheg = false;
@@ -141,19 +141,19 @@ function safeConvert(
   _convOpts?: TransliterationOptions,
 ): string | null {
   try {
-    // v0.3.153（iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
+    // （iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
     // 語義＝詞間分隔——掃描層切詞把 tsheg 留在詞尾，送 scheme.nativeToRoman
     // 時詞尾 tsheg 被當「輸入 EOF」觸發 G-T1e 行尾防損輸出 <ts>（全文直轉
     // 無此問題：tsheg 後面是下個音節，映射空格）。修法：native 方向且詞尾為
     // tsheg 時先摘除、轉換後補空格——入向 1 空格→tsheg 往返閉合，行為與
     // 全文直轉一致。僅 native 且輸入含藏文時生效（其他文種無此語義）。
-    // v0.3.153（iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
+    // （iPad 真機四度迴歸定讞）：逐詞掃描的 word 尾 tsheg（U+0F0B）
     // 語義＝詞間分隔——掃描層切詞把 tsheg 留在詞尾，送 scheme.nativeToRoman
     // 時詞尾 tsheg 被當「輸入 EOF」觸發 G-T1e 行尾防損輸出 <ts>（全文直轉
     // 無此問題：tsheg 後面是下個音節，映射空格）。修法：native 方向且詞尾為
     // tsheg 時先摘除、轉換後補空格——入向 1 空格→tsheg 往返閉合，行為與
     // 全文直轉一致。僅 native 且輸入含藏文時生效（其他文種無此語義）。
-    // v0.3.156：補的空格改由掃描層「pendingTsheg 機制」依真實 next 精準
+    // 補的空格改由掃描層「pendingTsheg 機制」依真實 next 精準
     // 補（緊鄰藏文標點→<ts> 對齊命令 G-T1d；其他→空格）——見主循環。
     if (!native && word.charCodeAt(word.length - 1) === 0x0f0b) {
       const conv = scheme.nativeToRoman(word.slice(0, -1), ACTIVE_CONV_OPTS);
@@ -322,7 +322,7 @@ export function transliterateLongText(
   let prevWord = "";
   let prevLetterTail = false;
   let prevOutLen = 0; // prevWord 轉換前的 out 長度（黏合回退用）
-  // v0.3.189：連聲黏合限縮梵語系——黏合設計針對梵語連聲（rāmo'sti → रामोऽस्ति，
+  // 連聲黏合限縮梵語系——黏合設計針對梵語連聲（rāmo'sti → रामोऽस्ति，
   // avagraha ऽ）；藏文 wylie 的詞首 ' 是 a-chung 前綴（'das/'di 小品詞孤詞），
   // 黏合會拼出「pa'di→པའདི」無 tsheg 的錯誤正字形（真機實錘）。僅梵語系
   // 方案（sanskrit/pali/siddham 組）啟用黏合，其餘方案孤詞直轉。
@@ -344,7 +344,7 @@ export function transliterateLongText(
       passGate(prevWord + word, scheme, native, gate, capitalSentinel)
     ) {
       // 回退上一詞的整段轉換＋其後空格，重送合併段
-      const outSnap = out; // v0.3.189：合併失敗降級快照（保留 prevWord 轉換＋詞界 <ts>/空格原樣）
+      const outSnap = out; // 合併失敗降級快照（保留 prevWord 轉換＋詞界 <ts>/空格原樣）
       out = out.slice(0, prevOutLen);
       words--;
       const c = safeConvert(scheme, prevWord + word, native);
@@ -354,7 +354,7 @@ export function transliterateLongText(
         done = true;
       }
       if (!done) {
-        // v0.3.189：合併段轉換失敗≠整段透傳——連聲黏合（rāmo'sti 梵語設計）
+        // 合併段轉換失敗≠整段透傳——連聲黏合（rāmo'sti 梵語設計）
         // 對藏文「par 'das」型誤觸發（'das 是 a-chung 前綴非 avagraha 連聲），
         // 合併段 "par'das" 引擎拒轉，舊邏輯把已成功轉換的 prevWord 與詞界
         // tsheg 一併拖殘留（真機實錘 par'das 拉丁透傳）。降級：撤銷回退、
@@ -437,7 +437,7 @@ export function transliterateLongText(
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
-    // v0.3.156（面板↔命令形態統一）：safeConvert 摘尾 tsheg 後補的空格
+    // （面板↔命令形態統一）：safeConvert 摘尾 tsheg 後補的空格
     // 依真實 next 回溯修正——next（剝除 200B/FEFF 後）是藏文標點
     // U+0F0D-0F14 時補 <ts>（對齊命令路徑 G-T1d 「tsheg 緊鄰標點」形態，
     // 面板逐詞 200B 切詞丟失相鄰性的彌補）；其他 next 保持空格。
@@ -535,7 +535,7 @@ export function transliterateLongText(
       let hit: string | null = null;
       for (let end = rest.length; end >= 1; end--) {
         const cand = rest.slice(0, end);
-        // v0.3.158（面板↔命令形態統三）：romanTokenRe 命中孤立 "'"（a-chung
+        // （面板↔命令形態統三）：romanTokenRe 命中孤立 "'"（a-chung
         // 單鍵）時——' 後隨字母（'og）是 Wylie 完整音節詞，不應原子拆出
         // （' 單獨送轉換器→0F60 འ＋"og" 另轉→ཨོག＝འཨོག 重複 a-chung，
         // 真機實錘 འོག 回向 འཨོག）；僅孤立 '（後隨非字母）才原子命中。
@@ -566,7 +566,7 @@ export function transliterateLongText(
     const cpCh = ch.codePointAt(0) ?? 0;
     if (cpCh === 0x200b || cpCh === 0x200c || cpCh === 0x200d || cpCh === 0xfeff) {
       flush();
-      // v0.3.153：U+200B/FEFF 純零寬（無語義）不再透傳——iPad 轉寫輸出殘留
+      // U+200B/FEFF 純零寬（無語義）不再透傳——iPad 轉寫輸出殘留
       // 隱形字符實錘（200C/200D 連接符保留語義透傳不變）。
       if (cpCh === 0x200b || cpCh === 0xfeff) { i += 1; continue; }
       out += ch;
@@ -574,7 +574,7 @@ export function transliterateLongText(
       i += 1;
       continue;
     }
-    // v0.3.157（面板↔命令形態統二）：Wylie 顯式點拼式（g.yung/r.do.rje）——
+    // （面板↔命令形態統二）：Wylie 顯式點拼式（g.yung/r.do.rje）——
     // '.' ∈ TRIGGER_CHARS 會把 "g.yung" 切碎成 g/. /yung 三詞：'.' 單詞
     // 過不了 passGate 原樣透傳 → 面板回向 "ག.ཡུང"（點殘留，真機實錘）；
     // 命令整段送 parseWylieSyllable '.' 分支 → གཡུང ✓。修法：native 入向
@@ -593,7 +593,7 @@ export function transliterateLongText(
     if (isTriggerChar(ch) && !(
       native && scheme.romanKeepChars && scheme.romanKeepChars.includes(ch)
     )) {
-      // v0.3.156（面板↔命令形態統一）：word 尾 tsheg 被摘除補空格
+      // （面板↔命令形態統一）：word 尾 tsheg 被摘除補空格
       // （safeConvert）後，若觸發 flush 的是藏文區標點（shad 等
       // U+0F0D-0F14），命令路徑（全文直轉 G-T1d）輸出 <ts>——面板
       // 同步補 <ts>（把剛補的尾空格換成 <ts>），兩路徑形態一致。

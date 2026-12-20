@@ -287,7 +287,7 @@ export const DICT: Record<string, Entry> = {
     "fr": "Surbrillance de paragraphe",
     "de": "Absatz-Hervorhebung",
     },
-  /* 盤古之白（v0.3.177 自 lilith pangu 模組移植） */
+  /* 盤古之白（ 自 lilith pangu 模組移植） */
   "set.pangu": {
     "zh": "盘古之白（中西混排间距）",
     "zh-TW": "盤古之白（中西混排間距）",
@@ -514,7 +514,7 @@ export const DICT: Record<string, Entry> = {
     "fr": "Vertical (de gauche à droite)",
     "de": "Vertikal (links nach rechts)",
     },
-  /* v0.3.206：右起直排預留態——flowFor 會解析為 vertical-rl（書寫方向 rl），
+  /* 右起直排預留態——flowFor 會解析為 vertical-rl（書寫方向 rl），
      但直排 rl 渲染深水區（表格/callout/語義對照皆只驗證過 lr）尚未動工，
      選此項目前等效於選「左起直排」的視覺占位——正式功能待提案執行。 */
   "set.verticalFlow.onR": {

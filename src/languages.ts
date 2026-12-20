@@ -460,7 +460,7 @@ export const SCRIPTS: Record<ScriptId, ScriptProfile> = {
     lineBreak: "auto",
     wordBreak: "normal",
     centerPunctuation: false,
-    // 字體棧（v0.3.185，裁定 A）：BabelStone Phags-pa Book 首選（書籍印刷風＋全
+    // 字體棧（，裁定 A）：BabelStone Phags-pa Book 首選（書籍印刷風＋全
     // shaping，OFL 1.1 內嵌）；Noto 保底碼位；Dot 補 U+A78F 隔音號（兩款主字體皆缺）；
     // Mongolian 補 U+1800 birga／U+1804 colon（八思巴文獻慣用蒙古標點）。
     fontStack: ["BabelStone Phags-pa Book", "Noto Sans PhagsPa", "Lilium Sinological Dot", "Noto Sans Mongolian", "serif"],

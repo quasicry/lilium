@@ -187,7 +187,7 @@ export function capturePreviewAnchor(preview: HTMLElement | null | undefined): M
     // 在視野 X 範圍內的節點中取最靠起始側（vertical-rl 最右、vertical-lr 最左）者。
     const wm = win ? win.getComputedStyle(preview).writingMode : "";
     if (wm.startsWith("vertical")) {
-      // v0.3.232 熱修（真機震盪/彈幀/閃跳定讞，cdp-c10/c11 實錘）：直排分支每
+      // 熱修（真機震盪/彈幀/閃跳定讞，cdp-c10/c11 實錘）：直排分支每
       // 150ms（scroll capture 節流週期）用 TreeWalker 遍歷全文 Text 節點＋每節點
       // getBoundingClientRect——305 段長文數千節點，每次觸發都強制全量 reflow，
       // 0.6s 內 9191 次 rect（6× CPU 節流下 long task 120~234ms）＝快速滑動時
@@ -311,7 +311,7 @@ export function capturePagedAnchor(readingEl: HTMLElement | null | undefined): M
     const body = (active?.querySelector(".li-native-page-body") as HTMLElement | null) ?? active;
     if (!body) return null;
     const walker = (body.ownerDocument ?? document).createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    // v0.3.242（審計低修）：可視性過濾——舊版恆取頁首第一個非空 Text（頁內已滾動
+    // （審計低修）：可視性過濾——舊版恆取頁首第一個非空 Text（頁內已滾動
     // 時錨語義漂移：capture 的文字可能不在視野）。取視口內最靠起始側的塊之文字。
     const vis = body.getBoundingClientRect();
     let node = walker.nextNode() as Text | null;
@@ -331,7 +331,7 @@ export function capturePagedAnchor(readingEl: HTMLElement | null | undefined): M
       node = walker.nextNode() as Text | null;
     }
     // 視口內無命中（頁面極短/幾何異常）→ 退回頁首首個非空 Text（舊行為，零回歸）
-    // v0.3.242（復核修）：fb 必須用**新 walker** 自己的 nextNode 逐節推進——
+    // （復核修）：fb 必須用**新 walker** 自己的 nextNode 逐節推進——
     // 首版誤用上方可視過濾迴圈已耗盡的 walker，首節不命中後恆 null＝fallback
     // 死路（僅首 Text 恰非空才生效）。
     const fbWalker = (body.ownerDocument ?? document).createTreeWalker(body, NodeFilter.SHOW_TEXT);
@@ -568,7 +568,7 @@ export function createModeScrollSync(host: ModeScrollSyncHost) {
   function beforeSwitch(leaf: unknown): void {
     try {
       if (!host.isEnabled()) return;
-      // v0.3.242（審計低修）：斷連 leaf 自動清掃——leaf 經官方內部路徑（工作區
+      // （審計低修）：斷連 leaf 自動清掃——leaf 經官方內部路徑（工作區
       // 重組/swap）關閉而未觸發 main.ts 的 cancelLeaf 攔截時，pending/activePolls
       // 以 leaf 強引用為鍵殘留阻礙 GC。此處對已斷連的殘留條目順手清掃（量小）。
       for (const k of Array.from(pending.keys())) {

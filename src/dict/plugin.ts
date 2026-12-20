@@ -329,7 +329,7 @@ export class DictFeature {
    */
   currentScriptId: ScriptId = 'han';
   private currentSegLocale: string | undefined = undefined;
-  /** v0.3.78（審計低修 L3）：metadataCache 'changed' 監聽單例閘 */
+  /** （審計低修 L3）：metadataCache 'changed' 監聽單例閘 */
   private metaChangedBound = false;
   // 審核合規（no-view-references-in-plugin）：不在插件屬性持有 view 實例
   // （防內存洩漏——leaf 關閉後插件仍持引用）。改為動態 getter：每次從
@@ -425,7 +425,7 @@ export class DictFeature {
     try {
       // ensureFolder 語義為「檔案路徑→建其父目錄鏈」（parts.pop() 去檔名），
       // 故傳含佔位檔名的路徑以確保子資料夾本體被建立。
-      // v0.3.79（onload 壓縮 A2）：四連串行落盤改並行（啟動關鍵路徑 IO 減半以上；
+      // （onload 壓縮 A2）：四連串行落盤改並行（啟動關鍵路徑 IO 減半以上；
       // 互不依賴，失敗各有 catch 不阻斷）。
       await Promise.all([
         this.ensureFolder('lilium/筆記/.placeholder'),
@@ -1524,7 +1524,7 @@ export class DictFeature {
       const key = `css:${comp.css.name}`;
       if (seen.has(key)) { /* 已登記，跳過重寫 */ } else {
       const raw = await this.plugin.app.vault.read(comp.css);
-      // ：導入時即做作用域隔離（選擇器加 #li-dict-<id> 前綴），渲染期
+      // 導入時即做作用域隔離（選擇器加 #li-dict-<id> 前綴），渲染期
       // 正文包進同 id 的包裹元素（view.ts fillFrame）即可命中。隔離失敗不得
       // 拖垮導入——降級為原樣寫入，辭典仍可用（僅無隔離收益）。
       let text = raw;
@@ -1851,9 +1851,9 @@ export class DictFeature {
       this.setCurrentScript(alias);
       return;
     }
-    // metadataCache 未就緒競態修（v0.3.21）：新開葉 100ms 內 getFileCache 常為 null，
+    // metadataCache 未就緒競態修新開葉 100ms 內 getFileCache 常為 null，
     // frontmatter script: 落空 → 正文偵測覆蓋（蒙文筆記被判 hant/latin → 直排誤關）。
-    // v0.3.78（審計低修 L3）：原「每次 refreshCurrentScript 重複註冊 changed 監聽」
+    // （審計低修 L3）：原「每次 refreshCurrentScript 重複註冊 changed 監聽」
     // 累積數百個閒置監聽——改插件級單例：只掛一次，回調對當前活躍檔案重刷 frontmatter。
     if (!this.metaChangedBound) {
       this.metaChangedBound = true;
@@ -1874,11 +1874,11 @@ export class DictFeature {
     // 批次丁（UI 執行緒效能）：cachedRead 整篇在每次 leaf 切換都重讀全檔，
     // 大筆記（數 MB）讀取＋偵測本身即卡頓源。Obsidian Vault API 無 ranged read
     // （vault.read/cachedRead/process 均整檔；adapter.read 亦整檔），故改取樣策略：
-    //   - ≤256KB：cachedRead 整篇（現狀，成本可忽略）
-    //   - >256KB：跳過全篇偵測，沿用上次偵測結果（frontmatter 已在上面先行覆蓋；
-    //     正文文種中途切換屬罕見，代價是該類筆記沿用前一文種——不新增 I/O 卡頓）
+    // - ≤256KB：cachedRead 整篇（現狀，成本可忽略）
+    // - >256KB：跳過全篇偵測，沿用上次偵測結果（frontmatter 已在上面先行覆蓋；
+    // 正文文種中途切換屬罕見，代價是該類筆記沿用前一文種——不新增 I/O 卡頓）
     if (file.stat.size > 256 * 1024) {
-      // v0.3.77（審計修）：大檔原策略「沿用上次文種」＝無 frontmatter 大檔
+      // （審計修）：大檔原策略「沿用上次文種」＝無 frontmatter 大檔
       // auto 直排失效（沿用前一文檔）。Vault API 無 ranged read 仍整檔讀，
       // 但偵測只取頭 64KB＋尾 32KB 樣本（文種判定對取樣足夠；草地文種
       // 開頭即可判），讀取成本同舊、判定恢復。
@@ -1963,7 +1963,7 @@ function isCompanionAssetFile(lower: string): boolean {
 function isExcludedScanPath(vaultPath: string): boolean {
   /* 資產根＝lilium/assets（lilium 資料夾子夾）——路徑前綴判定；排除範圍精確到
      lilium/assets/ 子樹，lilium/ 下用戶自有筆記/附件不受影響。舊根 lilium-assets/
-     （撤遷移前版本遺留）同樣排除（v0.3.14 起不再自動遷移，殘留原地不掃）。 */
+     （撤遷移前版本遺留）同樣排除（ 起不再自動遷移，殘留原地不掃）。 */
   const p = `${String(vaultPath || '').replace(/\/+$/, '')}/`;
   if (p === `${ASSET_FOLDER}/` || p.startsWith(`${ASSET_FOLDER}/`)) return true;
   if (p === `${LEGACY_ASSET_FOLDER}/` || p.startsWith(`${LEGACY_ASSET_FOLDER}/`)) return true;

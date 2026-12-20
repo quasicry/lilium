@@ -10,7 +10,7 @@
  * DOM 攔截證死的真因：手勢不用滾動，registerCallback move 直接寫
  * drawer.style.transform——preventDefault 無效；touchstart 起點記錄先於攔截意圖。
  *
- * ## 症狀與修法（v0.3.220 同步判定通路）
+ * ## 症狀與修法（ 同步判定通路）
  * 右起直排（vertical-rl）正文列自右向左推進——觸屏向左滑＝內容滾動方向，
  * 與官方「向左滑喚出左面板」手勢同向衝突，手勢吃掉滾動（真機症狀回報）。
  * 0.3.216 邊界感知用 scroll 事件預掛/預摘屬性＝屬性切換跟不上手勢起點判定
@@ -35,7 +35,7 @@ export const IGNORE_SWIPE_ATTR = "data-ignore-swipe";
 const EDGE_TOLERANCE_PX = 2;
 
 /**
- * v0.3.241（f1/f3 定讞，官方 asar 手勢閉包逆向）：官方 touchmove 對可滾
+ * （f1/f3 定讞，官方 asar 手勢閉包逆向）：官方 touchmove 對可滾
  * 祖先鏈的取消判定寫死「正推進語義」——`x<0 && scrollLeft < max-1`＝向左滑
  * 取消。rl 直推進用負 scrollLeft（起點 0、盡頭 −max），到盡頭時
  * −max < max−1 恆真＝**即使到了盡頭官方仍取消向左滑手勢＝右面板喚不出**
@@ -115,7 +115,7 @@ export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
     const edge = judgeScrollEdge(opts.activeScroller());
     // 取不到容器＝保守掛屬性（保滾動優先）；到盡頭＝摘屬性放手勢
     attach(!(edge.valid && edge.atEdge));
-    // v0.3.241：到盡頭→插哨兵（官方 elementFromPoint 祖先鏈可滾判定失配
+    // 到盡頭→插哨兵（官方 elementFromPoint 祖先鏈可滾判定失配
     // rl 負推進，見上方注釋）；未到盡頭→清哨兵（防殘留）
     if (edge.valid && edge.atEdge) {
       const t = ev.touches[0];
@@ -125,18 +125,18 @@ export function installSwipeBlocker(opts: SwipeBlockerOptions): () => void {
     }
   };
 
-  // v0.3.240（d8/官方 asar 定讞）：release 無條件摘除復位——舊版
+  // （d8/官方 asar 定讞）：release 無條件摘除復位——舊版
   // `if (!opts.enabled()) return` 在 enabled 瞬間翻假（切換態/視圖切換窗口）
   // 時 touchend 不摘＝data-ignore-swipe 殘留＝之後所有側欄手勢被擋＝真機
   // 「右起直排到底喚不出右面板」。摘除是復位語義，不該依賴閘狀態。
   const release = (): void => {
     attach(false);
-    // v0.3.241：手勢結束移除哨兵（官方手勢確認於 touchmove——哨兵只須
+    // 手勢結束移除哨兵（官方手勢確認於 touchmove——哨兵只須
     // 存活到手勢確認；殘留會把正文觸點劫走＝點擊失效）
     removeSentinel();
   };
 
-  // v0.3.240 第二缺陷：判定只做在 touchstart——rl 閱讀/編輯態的推進慣性
+  // 第二缺陷：判定只做在 touchstart——rl 閱讀/編輯態的推進慣性
   // （fling）在手指抬起後才把 sl 推到 −max；若 touchstart 當下未到盡頭即掛
   // 屬性，官方手勢 handler 在 touchstart 起點已記錄豁免判定＝本手勢被吃
   // ＝「滑到底（慣性）後繼續滑喚不出右面板」。touchmove 捕獲階段補判定：

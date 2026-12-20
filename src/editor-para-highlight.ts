@@ -88,11 +88,11 @@ function applyEmbedBlockClasses(view: EditorView): void {
   try {
     const doc = view.state.doc;
     const cursorLine = doc.lineAt(view.state.selection.main.head).number;
-    // v0.3.74（既定裁定回裝）：![[嵌入塊]]（.internal-embed.markdown-embed）適配
+    // （既定裁定回裝）：![[嵌入塊]]（.internal-embed.markdown-embed）適配
     // 段落高亮——嵌入是 cm-content 直接子 widget（無 .cm-line 祖先，CSS 後代
     // 規則永不命中），與 cm-embed-block 同病——納入同一 posAtDOM 反查段落
     // 歸屬邏輯，直接掛 active/dim class（0.3.73 曾實作驗證，暫撤後既定裁定回裝）。
-    // v0.3.80（既定裁定：表格表頭適配）：**表格 widget posAtDOM 恆返 0**（zg14 實證，
+    // （既定裁定：表格表頭適配）：**表格 widget posAtDOM 恆返 0**（zg14 實證，
     // widget 內容不在 doc 座標系，與嵌入塊不同）——posAtDOM 路徑對表格段落歸屬
     // 全錯。表格本體改「源碼序號對位」：doc 掃描表格語法段（≥2 連續 | 開頭行）
     // 序號 ↔ DOM .cm-table-widget 出現序號一一對位。
@@ -113,7 +113,7 @@ function applyEmbedBlockClasses(view: EditorView): void {
     }
     let tableIdx = -1;
     blocks.forEach((b) => {
-      // v0.3.80：表格 widget（cm-table-widget）走序號對位；posAtDOM 恆 0 對表格全錯。
+      // 表格 widget（cm-table-widget）走序號對位；posAtDOM 恆 0 對表格全錯。
       const isTable = b.classList.contains("cm-table-widget");
       let start: number, end: number;
       if (isTable) {
@@ -142,7 +142,7 @@ function applyEmbedBlockClasses(view: EditorView): void {
 type EditorExt = Extension;
 
 /**
- * v0.3.178：設置頁開關即時生效——CM6 ViewPlugin.update 只在
+ * 設置頁開關即時生效——CM6 ViewPlugin.update 只在
  * docChanged/selectionSet 時重算，toggle 不觸發任何 update。派發本
  * StateEffect 強制重算（0.3.177 病竈：關閉須等下次輸入才生效）。
  */
@@ -163,7 +163,7 @@ export function paraHighlightExtension(getEnabled: () => boolean): EditorExt {
 
       update(u: ViewUpdate): void {
         try {
-          // v0.3.178：設置派發的強制刷新——無 doc/selection 變更也重算。
+          // 設置派發的強制刷新——無 doc/selection 變更也重算。
           const forced = u.transactions.some((tr) =>
             tr.effects.some((e) => e.is(forceParaHighlightRefresh)),
           );

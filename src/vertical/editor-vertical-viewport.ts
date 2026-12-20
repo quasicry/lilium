@@ -97,7 +97,7 @@ interface BatchState {
 }
 
 /** 首批行數：一屏（~60 行）的 20 餘倍，首批 build 實測 ~1s 內。
- * v0.3.94 嘗試 700（縮小首批）實證紅燈：成長鏈卡 676 行不補齊（zu6/zu7，
+ *  嘗試 700（縮小首批）實證紅燈：成長鏈卡 676 行不補齊（zu6/zu7，
  * 舊值下成長鏈僅脆弱工作一次）——**回退 1500**，首批幾乎=中檔全篇（1550 行
  * 實證 1.2s 全渲染），超大檔靠舊參數驗證過的分批。 */
 const BATCH_FIRST_LINES = 1500;
@@ -138,7 +138,7 @@ function growBatch(view: EditorView, b: BatchState): boolean {
  */
 function scheduleGrow(view: EditorView, b: BatchState): void {
   if (b.timer) window.clearTimeout(b.timer);
-  // v0.3.242（審計低修）：批間隔前密後疏——舊版恆 400ms＝超大檔成長期每 400ms
+  // （審計低修）：批間隔前密後疏——舊版恆 400ms＝超大檔成長期每 400ms
   // 一次 129ms 級 dispatch 長任務連續出現，用戶打字與每批重建競爭＝輸入延遲
   // 週期性尖峰。批號越大間隔越長（400→1600ms 漸進），補完全篇時間略增、UI 空檔
   // 顯著加大；並在用戶輸入活躍（1s 內有 selection 變更）時順延一批。
@@ -216,7 +216,7 @@ function unpatchViewState(view: EditorView): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- CM6 內部/未導出 API 動態訪問（型別化需自寫 .d.ts，另行立項）——審計批次四。
   const vs: any = (view as any).viewState;
   if (!vs || !vs[PATCHED]) return;
-  // v0.3.242（審計中修）：撤 patch 前先停分批 timer 並刪 BATCH——舊版不刪，
+  // （審計中修）：撤 patch 前先停分批 timer 並刪 BATCH——舊版不刪，
   // scheduleGrow 的延遲回調在視圖銷毀後到點時 cur===b 仍真（BATCH 殘留）＝對
   // 已銷毀 view 執行 growBatch＋dispatch＝殭屍事務/潛在異常。
   const b = vs[BATCH] as BatchState | undefined;
@@ -314,7 +314,7 @@ function sync(view: EditorView): void {
  * 編輯態 2 行死鎖。applyEditorMode／refreshAllViews 對每個 markdown editor 呼叫
  * 本函數直驅 sync（未 patch 時 requestMeasure 踢一腳讓 CM6 走 measure→update 週期）。
  */
-// v0.3.79（onload 壓縮 A3）：重試鏈全域去重——同一 EditorView 已有活躍重試鏈時
+// （onload 壓縮 A3）：重試鏈全域去重——同一 EditorView 已有活躍重試鏈時
 // 不再起第二條（多 leaf×每次 layout-change 各起 24×250ms 鏈＝空轉累積 CPU，
 // dispatch({}) 空事務在大文檔上是重活）。鏈收斂或達上限時釋放。
 const activeRetryViews = new WeakSet<object>();
@@ -359,7 +359,7 @@ export function syncEditorViewport(getView: () => EditorView | null): void {
 
 
 /**
- * v0.3.79（審計 B1）：插件卸載時主動 unpatch 全部活躍 editor——舊設計依賴
+ * （審計 B1）：插件卸載時主動 unpatch 全部活躍 editor——舊設計依賴
  * ViewPlugin.destroy 時序（晚於 onunload teardown），直排中禁用插件時
  * patch 殘留至視圖銷毀；且固定字串旗標鍵使重載實例誤判已 patch。
  * onunload 對全部 editor 強制還原官方 viewState。

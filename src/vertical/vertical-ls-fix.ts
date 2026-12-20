@@ -30,7 +30,7 @@ const HEALTHY_FAMILY_CANDIDATES = [
 	// 規則：TC／HK 優先於 SC——繁體環境（iPad 預設
 	// PingFang HK 等）不得被簡體族搶先覆蓋；SC 排後僅作簡體環境兜底。
 	// TC／HK（繁體優先）
-	// v0.3.98（既定裁定：匹配更多免費主流港台字體）：補 Noto HK 系＋開源港台字體
+	// （既定裁定：匹配更多免費主流港台字體）：補 Noto HK 系＋開源港台字體
 	// ——行為探測把關（推進比 ≥0.9），未實存的族自然落空不誤傷；仍 TC/HK＞SC。
 	"Noto Sans CJK TC", "Noto Serif CJK TC",
 	"Noto Sans HK", "Noto Serif HK", "Noto Sans CJK HK", "Noto Serif CJK HK",
@@ -70,14 +70,14 @@ const LOCAL_FONT_CJK_HINTS = [
 	"yanti", "yuan", "fang", "kai", "wenkai", "hanz", "ideograph",
 	"pingfang", "yahei", "jhenghei", "heiti", "dengxian", "simsun",
 	"wqy", "wenkai", "noto", "source han", "sarasa", "更纱", "思源", "文楷",
-	// v0.3.98（免費主流港台字體）：本地枚舉過濾關鍵字補港台系
+	// （免費主流港台字體）：本地枚舉過濾關鍵字補港台系
 	// （不列 "tc"——拉丁族名常含，探測成本無謂膨脹；行為探測最終把關）
 	"hk", "hc", "tw-", "openhuninn", "粉圓", "芫荽", "ian sui",
 	"chiron", "gensen", "genryu", "genwan", "genjyuu", "全字庫",
 ];
 
 async function enumerateLocalCJKFamilies(): Promise<string[]> {
-	// v0.3.187（裁定 B1）：Node 途徑 enumerateViaNode()（require('child_process')
+	// （裁定 B1）：Node 途徑 enumerateViaNode()（require('child_process')
 	// 跑 fc-list／掃字體目錄／reg query）整體移除——platform-gate E2
 	// 「Node 專用 API 零容忍」設計規則不可豁免；沙箱等價 API 不存在。
 	// 功能降級：僅餘 Web Local Font Access API 通路（Obsidian Electron 未啟用、
@@ -170,7 +170,7 @@ function getOfficialFirstFamilies(): string[] {
 }
 
 let healthyOfficialHead: string | null = null;
-/** v0.3.242（審計低修）：探測失敗緩存——探測恆 null（系統無健康族）時舊版每次
+/** （審計低修）：探測失敗緩存——探測恆 null（系統無健康族）時舊版每次
  * applyVerticalLsFix（sweep 插回逐段調用）都全量重探 50+ 候選族＝每族建 span→
  * 量 rect→remove（數十次同步 reflow/幀）＝低配真機滾動插回的隱性常數開銷。
  * 失敗結果帶時間戳緩存 30s，30s 內不重探；成功命中仍永久緩存。 */
@@ -178,12 +178,12 @@ let probeFailTs = 0;
 const PROBE_FAIL_COOLDOWN_MS = 30000;
 /** 健康族緩存（防死鎖：null 不入緩存，下輪重試——教訓） */
 function getHealthyFamily(): string | null {
-	// v0.3.64：官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
+	// 官方「文字字型」用戶族最優先探測——用戶選擇最高優先。
 	// 官方棧頭變動（用戶改設置）→緩存失效重探：healthyFamily 若非官方首族
 	// 則作廢（用戶改選字型後須重新對準）。
 	const officialFams = getOfficialFirstFamilies();
 	const officialHead = officialFams[0] ?? "";
-	// v0.3.77（審計修）：舊邏輯「healthyFamily!==officialHead 即作廢」在命中
+	// （審計修）：舊邏輯「healthyFamily!==officialHead 即作廢」在命中
 	// 靜態候選族（≠官方棧頭，常態）時每輪恒真→緩存永久失效、每次調用全量重探。
 	// 改：緩存以「官方棧頭指紋」記錄——棧頭沒變就沿用緩存（用戶改設置仍會失效重探）。
 	if (healthyFamily !== undefined && officialHead && healthyFamily !== officialHead) {
@@ -195,7 +195,7 @@ function getHealthyFamily(): string | null {
 	}
 	healthyOfficialHead = officialHead;
 	if (healthyFamily === undefined) {
-		// v0.3.242：探測失敗冷卻期內直接返回 null（不重探）
+		// 探測失敗冷卻期內直接返回 null（不重探）
 		if (probeFailTs !== 0 && Date.now() - probeFailTs < PROBE_FAIL_COOLDOWN_MS) return null;
 		const found =
 			probeHealthyFamily("漢字測試", officialFams) ??
@@ -269,7 +269,7 @@ function getOfficialMonoStack(): string {
 		if (!v) return "";
 		const GENERIC = new Set(["monospace", "ui-monospace", "inherit"]);
 		const fams: string[] = [];
-		// v0.3.66 實證：值內引號位置不定（有嵌套引號實錘）——先剝全部引號再
+		// 實證：值內引號位置不定（有嵌套引號實錘）——先剝全部引號再
 		// 逗號切分，引用時統一加引號（含 ? 壞族剔除）。
 		for (const part of v.replace(/"/g, "").split(",")) {
 			const f = part.trim();
@@ -289,7 +289,7 @@ function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
 	const stack = `${official}, "Noto Sans Mono CJK SC", "${healthyFam}", monospace`;
 	root.style.setProperty("--li-mono-fixed", stack);
 	for (const el of Array.from(root.querySelectorAll<HTMLElement>(MONO_HOST_SELECTOR))) {
-		// v0.3.242（審計中修）：dataset 標不可靠——官方 rebuild 清 style 殘留
+		// （審計中修）：dataset 標不可靠——官方 rebuild 清 style 殘留
 		// dataset（9287 同源實錘）＝疊字永不補掛。同 0.3.197 表格修法：以
 		// inline 是否真含 font-family 為準，缺了就補掛。
 		const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
@@ -300,7 +300,7 @@ function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
 }
 
 /**
- * v0.3.72：標題疊印修（用戶紅燈：inline-title 檔名標題疊字）——官方 app.css
+ * 標題疊印修（紅燈：inline-title 檔名標題疊字）——官方 app.css
  * `.inline-title { font-family: … }` 直接命中標題元素、蓋過繼承的淨化棧
  * （z90 實證 inline-title 棧頭「??」而 cm-header 已隨 cm-content 淨化）。
  * 編輯態與閱讀態 .inline-title 都逐個掛 inline important 淨化棧（同族組合
@@ -309,12 +309,12 @@ function applyMonospaceFontFix(root: HTMLElement, healthyFam: string): void {
 function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
 	const official = getOfficialFontStack();
 	const stack = `${official}, "${healthyFam}", ${fullBundledFamilyTail()}, sans-serif`;
-	// v0.3.72 陷阱修正：編輯態 inline-title 在 .cm-sizer（cm-content 的兄弟），
+	// 陷阱修正：編輯態 inline-title 在 .cm-sizer（cm-content 的兄弟），
 	// root=cm-content 時 querySelector 挖不到（z92 實證）——掃描域上提至
 	// 最近共同容器（cm-editor / preview sizer）。
 	const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
 	for (const el of Array.from(scope.querySelectorAll<HTMLElement>(".inline-title"))) {
-		// v0.3.242（審計中修）：同 mono——dataset 標不可靠，inline 驗證為準
+		// （審計中修）：同 mono——dataset 標不可靠，inline 驗證為準
 		const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
 		if (hasInlineFont && el.dataset.liTitleFix) continue;
 		el.style.setProperty("font-family", stack, "important");
@@ -323,7 +323,7 @@ function applyTitleFontFix(root: HTMLElement, healthyFam: string): void {
 }
 
 /**
- * v0.3.80（既定裁定：表格疊字）：表格 cell 疊印修——官方 app.css 對 td/th 有直接
+ * （既定裁定：表格疊字）：表格 cell 疊印修——官方 app.css 對 td/th 有直接
  * font-family 規則（zh1 實證：td/th computed 棧頭「??」, "??"，繼承斷裂＝疊字；
  * 同 0.3.72 標題病）。逐元素掛 inline important 淨化棧（官方棧＋健康族＋內嵌族尾）。
  * 掃描域同標題修：closest('.cm-editor'/'preview sizer')（table widget 是 cm-content
@@ -335,7 +335,7 @@ function applyTableFontFix(root: HTMLElement, fam: string): void {
 		const stack = `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`;
 		const scope = root.closest(".cm-editor") ?? root.closest(".markdown-preview-sizer") ?? root;
 		for (const el of Array.from(scope.querySelectorAll<HTMLElement>("td, th"))) {
-			// v0.3.197：dataset 標不可靠——官方 table widget rebuild 會清 style
+			// dataset 標不可靠——官方 table widget rebuild 會清 style
 			// 但殘留 dataset（9287 實錘：標在 inline 空＝疊字黑塊永不補掛）。
 			// 改驗 inline 是否真有 font-family，缺了就補掛。
 			const hasInlineFont = (el.getAttribute("style") ?? "").includes("font-family");
@@ -351,7 +351,7 @@ function applyTableFontFix(root: HTMLElement, fam: string): void {
  * 壞族名棧在直排下回退折疊字體＝疊畫真根因——全域覆蓋讓 CJK 直接命中健康
  * 族；拉丁由該族自帶拉丁字形渲染，零污染。冪等：data 標防重。
  *
- * v0.3.60 保底層（既定裁定）：探測全滅（系統無任何直排健康字體，候選恆 null）
+ *  保底層（既定裁定）：探測全滅（系統無任何直排健康字體，候選恆 null）
  * 時不坐視疊印——退回 **CJK run 拆殼＋比例補償 letter-spacing**（0.3.59 中期
  * 方案復活為保底）：對疊印最重的 CJK run 逐段掛缺量補償。此法對「字形疊畫、
  * 推進正常」型根治無效（p10-p17 實錘）但對「推進塌縮」型（步進 0/半角）有效，
@@ -360,33 +360,33 @@ function applyTableFontFix(root: HTMLElement, fam: string): void {
  */
 export function applyVerticalLsFix(root: HTMLElement): void {
 	try {
-		// v0.3.66：mono 掛載須獨立於 root 早退——code/pre 漸進渲染後到，
+		// mono 掛載須獨立於 root 早退——code/pre 漸進渲染後到，
 		// 重調時（sweep/輪詢）須對新出現的元素補掛。
 		const famEarly = root.dataset.liFontFix && root.dataset.liFontFix !== "fallback-ls"
 			? root.dataset.liFontFix
 			: null;
 		if (famEarly) {
 			applyMonospaceFontFix(root, famEarly);
-			// v0.3.72：標題補掛（重入路徑：官方漸進渲染後到的 inline-title）
+			// 標題補掛（重入路徑：官方漸進渲染後到的 inline-title）
 			applyTitleFontFix(root, famEarly);
-			// v0.3.80：表格 cell 補掛（漸進渲染後到的 table widget）
+			// 表格 cell 補掛（漸進渲染後到的 table widget）
 			applyTableFontFix(root, famEarly);
-			// v0.3.68：草地文種直排島補掛（漸進渲染後到的文本節點）
+			// 草地文種直排島補掛（漸進渲染後到的文本節點）
 			applyGrasslandIslands(root);
 			return;
 		}
 		if (root.dataset.liFontFix) return; // 已掛（保底）
 		const fam = getHealthyFamily();
 		if (fam) {
-			// v0.3.63：接入官方「外觀→字型」設置——官方「文字字型」（--font-text）
+			// 接入官方「外觀→字型」設置——官方「文字字型」（--font-text）
 			// 優先（用戶在官方設置選什麼渲染什麼），健康族兜底治疊印；等寬
 			// （code/pre）由官方 --font-monospace 繼承鏈自然生效（本覆蓋只掛
 			// sizer 級，code/pre 的 monospace 棧由官方 CSS 變數供給，健康族追加）。
 			// 注意：inline style 會斷 CSS 變數繼承——須把官方棧值拼進 inline 棧頭。
 			const official = getOfficialFontStack();
-			// v0.3.67：棧尾補全量內嵌族——sizer inline 棧斷 body !important 棧
+			// 棧尾補全量內嵌族——sizer inline 棧斷 body !important 棧
 			// 繼承，八思巴/回鶻等文種字元須 fallback 內嵌族才有正常字形。
-			// v0.3.71：inline 加 !important——bundled-fonts 的
+			// inline 加 !important——bundled-fonts 的
 			// `.cm-editor .cm-content { font-family: var(--font-text)… !important }`
 			// 直接命中 cm-content（作者 !important 勝 inline normal，z71 實證
 			// computed 仍「??」棧＝編輯態疊印紅燈根因）；sizer 不被該規則命中
@@ -394,16 +394,16 @@ export function applyVerticalLsFix(root: HTMLElement): void {
 			// important（同 0.3.66 mono 修先例）＋bundled-fonts 豁免選擇器。
 			root.style.setProperty("font-family", `${official}, "${fam}", ${fullBundledFamilyTail()}, sans-serif`, "important");
 			root.dataset.liFontFix = fam;
-			// v0.3.66：代碼區塊（pre/code）疊印修——等寬棧由官方 --font-monospace
+			// 代碼區塊（pre/code）疊印修——等寬棧由官方 --font-monospace
 			// 供給，預設棧頭「??」壞族（v01 實證）且 sizer 覆蓋斷不了 code 自己
 			// 的 font-family 規則——逐元素掛淨化棧：官方等寬棧（淨化）＋健康等寬
 			// ＋健康族兜底。同 data-li-font-fix 標，cleanup 統一清。
 			applyMonospaceFontFix(root, fam);
-			// v0.3.72：標題（inline-title）疊印修——官方 app.css 直接命中標題
+			// 標題（inline-title）疊印修——官方 app.css 直接命中標題
 			applyTitleFontFix(root, fam);
-			// v0.3.80：表格 cell 疊印修——官方 td/th 直接 font-family 規則斷繼承
+			// 表格 cell 疊印修——官方 td/th 直接 font-family 規則斷繼承
 			applyTableFontFix(root, fam);
-			// v0.3.68：草地文種（蒙/滿/回鶻/八思巴）直排島——文種專用棧＋
+			// 草地文種（蒙/滿/回鶻/八思巴）直排島——文種專用棧＋
 			// vertical-lr＋sideways，對齊轉寫面板渲染效果
 			applyGrasslandIslands(root);
 			return;
@@ -492,11 +492,11 @@ export function cleanupVerticalFontFix(): void {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liFontFix;
 		}
-		// v0.3.66：等寬淨化棧變數清理
+		// 等寬淨化棧變數清理
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-font-fix='mono'], [style*='--li-mono-fixed']"))) {
 			el.style.removeProperty("--li-mono-fixed");
 		}
-		// v0.3.60 保底拆殼 span 清理：unwrap 還原＋移除 inline letterSpacing
+		// 保底拆殼 span 清理：unwrap 還原＋移除 inline letterSpacing
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("span[data-li-ls-fix]"))) {
 			if (el.tagName === "SPAN" && el.parentNode) {
 				el.parentNode.replaceChild(el.ownerDocument.createTextNode(el.textContent ?? ""), el);
@@ -505,14 +505,14 @@ export function cleanupVerticalFontFix(): void {
 			el.style.removeProperty("letter-spacing");
 			delete el.dataset.liLsFix;
 		}
-		// v0.3.68：草地文種直排島 unwrap 還原
+		// 草地文種直排島 unwrap 還原
 		cleanupGrasslandIslands();
-		// v0.3.72：標題 inline 淨化棧清理（還原官方 .inline-title 規則供給）
+		// 標題 inline 淨化棧清理（還原官方 .inline-title 規則供給）
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>(".inline-title[data-li-title-fix]"))) {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liTitleFix;
 		}
-		// v0.3.80：表格 cell 淨化棧清理
+		// 表格 cell 淨化棧清理
 		for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-li-table-fix]"))) {
 			el.style.removeProperty("font-family");
 			delete el.dataset.liTableFix;

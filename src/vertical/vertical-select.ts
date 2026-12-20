@@ -83,7 +83,7 @@ function hitNearby(node: Node, offset: number, x: number, y: number): boolean {
 function resolveInLine(view: EditorView, lineEl: Element, x: number, y: number): number | null {
   try {
     const walker = activeDoc().createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
-    // v0.3.242（審計低修）：舊版對行內每個字符建 Range＋posAtDOM（O(字符數)，
+    // （審計低修）：舊版對行內每個字符建 Range＋posAtDOM（O(字符數)，
     // 直排長段一行可達數千字元＝單次 mousedown 數十至數百 ms 長任務）。改兩級：
     // ①先對字符 Range 矩形做二分（行盒沿 y 排序單調——先粗定位到 ±64 字符窗），
     // ②窗內才逐字符精掃＋posAtDOM。語義不變（仍取視覺距離最近邊界），成本

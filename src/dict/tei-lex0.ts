@@ -1118,7 +1118,7 @@ export class Lex0Reader {
   }
 
   lookupAll(word: string): Lex0Article[] {
-    this.ensureIndex(); // v0.1.44：deserialize 還原後索引惰性重建
+    this.ensureIndex(); // deserialize 還原後索引惰性重建
     const idxs = this.index.get(word.toLowerCase().trim());
     if (!idxs) return [];
     return idxs.map((i) => this.articles[i]);

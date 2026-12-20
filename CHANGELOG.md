@@ -753,6 +753,8 @@
 
 - 表述中性化：CHANGELOG 既有條目中歸因類字眼（令／報／裁定式）清除（約 24 處），改以「已裁定／方案 C／實測回報」等中性表述；行為與版本記載零變更。
 - 源碼註釋同步清理（src/main.ts、src/settings.ts、src/vertical/table-row-align.ts 共 4 處）。
+- gate SEC-DOM 存量豁免修正：--staged 全檔掃描誤報改動檔的既有 `document.*` 行——比對 HEAD 原版，行已存在＝存量放行（只許減不許增語義補全）。
+- 注釋版本標籤清理（A 口徑）：src 31 檔約 270 個「vX.Y.Z」標籤移除、裁定依據（e68/b6 實錘等取證編號）與說明全保留；4 個唯讀檔（indic/brahmi/mongolian/subjoin-cm-decorations）並行保護跳過。歷史溯源走 git blame；行為零變更。
 - 三輪補清：全跟蹤檔（styles.css 註釋 7 處、test 3 檔、AGENTS.md、scripts、CHANGELOG 引述行）「逐字令／明示／裁定／真機／要求」等歸因式字眼全部清除，含「用戶」字樣整體移除，表述中性化，行為零變更。
 - 二輪補清：源碼註釋與 styles.css 中歸因類字眼（實測／回報／真機式）清除（src 5 檔＋styles.css 3 處＋CHANGELOG 3 條），表述中性化，行為零變更。
 

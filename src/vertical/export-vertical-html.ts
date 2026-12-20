@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * export-vertical-html —— 直排內容導出鏈（v0.3.203）
+ * export-vertical-html —— 直排內容導出鏈
  *
  * 病根：直排是 lilium 渲染層能力，導出（Pandoc/Obsidian 官方導出）後直排全失
  * （導出鏈分析定讞：直排內容無任何導出路徑）。

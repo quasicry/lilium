@@ -150,7 +150,7 @@ export class SortedKeyIndex {
   private ensureNorm(): { keys: string[]; idx: Int32Array } | null {
     if (!this.normalize) return null;
     if (this.normIndex) return this.normIndex;
-    // v0.1.76-r6 預算化：正規化每鍵只算一次（O(n) 次 regex），再按預算鍵排序——
+    // -r6 預算化：正規化每鍵只算一次（O(n) 次 regex），再按預算鍵排序——
     // 比較器內每對鍵重複算 norm 是 O(n log n) 次正規化，10 萬詞頭首次模糊查詢
     // 同步主線程多付約百萬次 regex。
     const n = this.keys.length;

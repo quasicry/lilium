@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * 引用塊邊線整數繪製覆蓋層（v0.3.105，既定裁定：以列盒中心為基準邊線絕對左右對稱）。
+ * 引用塊邊線整數繪製覆蓋層（，既定裁定：以列盒中心為基準邊線絕對左右對稱）。
  *
  * 根 limitation（cf15/cf18/cf29 像素定讞）：列寬 36.78125 非整數 → CSS 絕對定位
  * 線端點落亞像素座標 → 瀏覽器左進位右捨去 = 左右差 0.8~1.2px 固定偏側。
@@ -43,7 +43,7 @@ export function quoteLineOverlayExtension(): Extension {
         window.addEventListener("resize", onScroll);
         this.detachListeners.push(() => sc.removeEventListener("scroll", onScroll));
         this.detachListeners.push(() => window.removeEventListener("resize", onScroll));
-        // v0.3.106（病症①修）：橫→直切換只改 body class/writing-mode（applyEditorFlow），
+        // （病症①修）：橫→直切換只改 body class/writing-mode（applyEditorFlow），
         // CM6 無 docChanged/geometryChanged → overlay update 不觸發＝切換後邊線消失
         // （cf61/cf63 實錘：切回直排後 ovCount 0、滾動/等待均不恢復）。修：observe
         // body class 變化，li-editor-vertical-active 增減即 schedule 重畫。
@@ -94,7 +94,7 @@ export function quoteLineOverlayExtension(): Extension {
           const editor = content.closest(".cm-editor") as HTMLElement | null;
           if (!editor) return;
           this.host = editor;
-          // v0.3.106（病症①真因）：remove 分支只摘 DOM 不清引用——this.overlay 非 null
+          // （病症①真因）：remove 分支只摘 DOM 不清引用——this.overlay 非 null
           // 時不會再 appendChild＝切回直排後線永遠不回。修：掛載前補 isConnected 檢查。
           if (this.overlay && !this.overlay.isConnected) { this.overlay = null; }
           if (!this.overlay) {
@@ -114,7 +114,7 @@ export function quoteLineOverlayExtension(): Extension {
           const ox = snap(eR.left);
           const edX = (v: number) => snap(v) - ox;
           const edY = (v: number) => snap(v - eR.top);
-          // v0.3.105a：按塊分段（first..last 標記收束）——空行隔斷的多塊各自畫線。
+          // 按塊分段（first..last 標記收束）——空行隔斷的多塊各自畫線。
           const hasLast = (l: LineInfo) => l.el.classList.contains("li-quote-last");
           let blockIdx = 0;
           while (blockIdx < lines.length) {

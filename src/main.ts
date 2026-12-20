@@ -68,7 +68,7 @@ import { applyVerticalLsFix, cleanupVerticalFontFix, ensureBundledVMetrics } fro
 import { createModeScrollSync, detectViewMode, viewModeOf, type ModeScrollSync } from "./mode-scroll-sync";
 
 export default class VerticalWriterPlugin extends Plugin {
-  /** v0.3.77：toggle 重入閘 */
+  /** toggle 重入閘 */
   private flowToggleBusy = false;
   /** 虛擬化器所屬書向（lr/rl 隔離——書向翻轉即全拆重掛，防座標語義跨態污染） */
   private pvVirtFlow: string | null = null;
@@ -90,12 +90,12 @@ export default class VerticalWriterPlugin extends Plugin {
   private pvVirtTimer: number | null = null;
   // 預熱輪詢錶：須記錄到實例欄位，onunload 才能清（否則卸載窗口內殘留）
   private warmTimer: number | null = null;
-  // v0.3.234（e68 定讞）：warm 與 install 解耦——leaf 復用重開新檔時
+  // （e68 定讞）：warm 與 install 解耦——leaf 復用重開新檔時
   // install 塊跳過＝新檔快照永不 put。記正在 warm 的 path 防重掛。
   private warmPath: string | null = null;
-  // v0.3.234 常駐快照注入 observer（onload 一次建立、插件生命週期常駐）
+  // 常駐快照注入 observer（onload 一次建立、插件生命週期常駐）
   private injectMo: MutationObserver | null = null;
-  /** v0.3.222（lilith v3.1.9 修法移植）：模式切換滾動錨定——孤兒模組接線。
+  /** （lilith v3.1.9 修法移植）：模式切換滾動錨定——孤兒模組接線。
    *  症狀＝模式切換/面板喚出後跳文檔開頭；錨定（beforeSwitch/afterSwitch）為正統通路，
    *  與 editor-scroll-guard（事件視窗守衛）並行補覆蓋。 */
   private modeScrollSync: ModeScrollSync = createModeScrollSync({
@@ -124,7 +124,7 @@ export default class VerticalWriterPlugin extends Plugin {
   commandIconMap?: Record<string, string>;
 
   async onload(): Promise<void> {
-    // v0.3.150b：構建版本自證——manifest 版本可被舊 main.js 冒用（iPad 真機
+    // 構建版本自證——manifest 版本可被舊 main.js 冒用（iPad 真機
     // 實錘：manifest 顯示新版而行為是舊版，同步鏈只傳了 manifest 未傳 main.js）。
     // 階段化防護原則：loadSettings（data.json 讀取/解析）失敗不得拖垮整個插件載入——
     // 降級為默認設置繼續（命令註冊、dict 模組等後續階段照常），僅 console 留痕。
@@ -321,7 +321,7 @@ export default class VerticalWriterPlugin extends Plugin {
 
     // 內嵌字體：落盤＋@font-face 注入 document.head——
     // 編輯器與閱讀視圖共用同一 document，注入一次全端可用；失敗降級系統字體不阻斷。
-    // v0.3.79（onload 壓縮 A1）：字體落盤出關鍵路徑——@font-face 注入對渲染非關鍵
+    // （onload 壓縮 A1）：字體落盤出關鍵路徑——@font-face 注入對渲染非關鍵
     //（失敗僅豆腐塊），首啟 16 檔 base64 落盤 200-800ms 不應卡載入；改 fire-and-forget
     //，layout-change reattach 兜底重掛機制不變（字體未就緒時首次渲染由它補）。
     try {
@@ -362,7 +362,7 @@ export default class VerticalWriterPlugin extends Plugin {
       console.error("[lilium] 段落高亮初始化失敗（已隔離）:", e);
     }
 
-    // 盤古之白（v0.3.177，自 lilith pangu 模組移植）：CM6 Decoration.mark
+    // 盤古之白（，自 lilith pangu 模組移植）：CM6 Decoration.mark
     // 只掛 class（li-pangu*/li-tcy）不改 DOM——靜態裝飾不參與直排虛擬化
     // 重算（0.3.167 教訓：動態追補＝閃跳）。開關＝body.li-pangu-on 閘。
     try {
@@ -373,7 +373,7 @@ export default class VerticalWriterPlugin extends Plugin {
     // 啟動閘：按設置打 body class（設置頁 onChange 同步，此處為載入初值）
     document.body.classList.toggle("li-pangu-on", this.settings.pangu !== false);
 
-    // 閱讀態盤古之白（v0.3.184 接線，餘項補完）：官方 MarkdownPostProcessor
+    // 閱讀態盤古之白（ 接線，餘項補完）：官方 MarkdownPostProcessor
     // 在預覽每塊渲染後回調——pangu-dom.applyPanguToDom 冪等（data-li-pangu
     // 標記＋PROCESSED_CLASSES），重複回調收斂；lilith r60-C 同款缺口防禦：
     // 首輪跑在渲染中空窗時清標記重跑，避免 walker 全數 FILTER_REJECT。
@@ -397,7 +397,7 @@ export default class VerticalWriterPlugin extends Plugin {
       // 引用塊整體結構標記（lilith r69 editor-quote-block 提取）——
       // 連續 > 行 run 掛 li-quote-first/last/span2/3，直排 CSS 閘消費。
       this.registerEditorExtension(quoteBlockExtension());
-      // v0.3.109（既定裁定 A）：JS 覆蓋層退役——邊線改回原生 CSS ::after/bg 畫法
+      // （既定裁定 A）：JS 覆蓋層退役——邊線改回原生 CSS ::after/bg 畫法
       // （代價＝亞像素左右差 0.8~1.2px，用戶知情接受）。模組檔保留（git 歷史可恢復）。
       // 表格直排互動層——
       // 嵌套格 ArrowUp/Down 列軸導航＋拖移把手直排語義接管（document 級捕獲）。
@@ -409,8 +409,8 @@ export default class VerticalWriterPlugin extends Plugin {
       // 正文列自右向左推進，觸屏向左滑＝滾動方向，與「向左滑喚出左面板」手勢
       // 同向衝突（真機症狀回報）。左起直排向左滑與滾動反向＝官方手勢天然無衝突、
       // 滑到盡頭自然喚面板——0.3.213 一刀切把 lr 也阻斷＝症狀回報「左起滑到盡頭
-      // 無法喚面板」真根因（v0.3.219 收口：閘加 li-vert-rl 限定）。
-      // v0.3.220：rl 也解除常掛阻斷，改 touchstart 捕獲階段同步判定（0.3.216
+      // 無法喚面板」真根因（ 收口：閘加 li-vert-rl 限定）。
+      // rl 也解除常掛阻斷，改 touchstart 捕獲階段同步判定（0.3.216
       // scroll 預掛通路時序競態真機證死已回滾）——未到盡頭掛屬性保滾動、
       // 到盡頭摘屬性放手勢喚面板、touchend 復位；取不到容器保守保滾動。
       try {
@@ -429,7 +429,7 @@ export default class VerticalWriterPlugin extends Plugin {
       } catch (e) {
         console.warn("[lilium] swipe blocker 安裝失敗（已隔離）:", e);
       }
-      // v0.3.249（症狀回報：多標題折疊下展開/折疊連帶＋指示器間歇失效）——
+      // （症狀回報：多標題折疊下展開/折疊連帶＋指示器間歇失效）——
       // 防雙發點擊閘：真機一次觸摸派生兩發 click 時，第二發 toggle 同一指示器
       // ＝淨零（失效）；重排後命中鄰列指示器＝連帶折疊/展開。捕獲階段 350ms
       // 同源抑制（見 fold-click-gate.ts 頭註）。
@@ -445,7 +445,7 @@ export default class VerticalWriterPlugin extends Plugin {
         this.refreshVerticalFlow();
         this.updateDirectionIndicator();
         this.debouncedTickModeScrollSync();
-        // v0.3.242（審計中修）：bornPath 即時檢查——leaf 復用換檔後至下一次
+        // （審計中修）：bornPath 即時檢查——leaf 復用換檔後至下一次
         // schedulePreviewVirtualizer（≥500ms debounce）間，舊虛擬化器（舊快照＋舊
         // ph 鏈）仍掛在新檔 sizer 上活動（pollTimer/scroll rAF 對新檔段落以舊
         // 座標判定→可卸載新檔視口段/插入舊帳殭屍）。此攔截點即時比對、不等
@@ -499,11 +499,11 @@ export default class VerticalWriterPlugin extends Plugin {
         try { if (f && "path" in f) previewCacheDrop((f as { path: string }).path); } catch { /* 隔離 */ }
       }));
       this.refreshVerticalFlow();
-      // v0.3.222（lilith v3.1.9 修法移植②持續取樣）：錨只在事件輪取樣會過期——
+      // （lilith v3.1.9 修法移植②持續取樣）：錨只在事件輪取樣會過期——
       // 捲動後若無新事件，pending 錨停留在進入那一刻（捲動前位置）→ 切回必跳開頭。
       // 補「持續取樣」：捕獲層監聽 scroll，對發生源所在 markdown leaf 節流刷新錨
       // （beforeSwitch）。原生捲動事件不攔不阻（capture 僅讀），行為零副作用。
-      // v0.3.232 持續取樣修：150ms 節流在長文（305 段）直排下仍不夠——
+      // 持續取樣修：150ms 節流在長文（305 段）直排下仍不夠——
       // capturePreviewAnchor 直排分支 O(視窗塊) 量測單次 ~50ms（6× CPU 節流
       // 手機實測），快速滑動中每 150ms 一次＝主線程持續被堵＝真機「震盪、
       // 彈幀、閃跳」主兇（cdp-c10/c11 rect 9191 次/0.6s 實錘）。
@@ -547,7 +547,7 @@ export default class VerticalWriterPlugin extends Plugin {
           this.modeScrollSync.beforeSwitch(hitLeaf);
         } catch { /* 取樣失敗零副作用 */ }
       }, { capture: true, passive: true } as AddEventListenerOptions);
-      // 直排編輯態滾動守衛（v0.3.221 事件視窗版真機無效，v0.3.222 常駐化）：
+      // 直排編輯態滾動守衛（ 事件視窗版真機無效， 常駐化）：
       // 面板 drawer 開合不發 layout-change/active-leaf-change/vv resize——
       // 改為常駐物理簽名判定（一幀 |Δ|>2000 且落到近原點＝非慣性，撤銷），
       // 合法歸零操作（書向切換／檔案切換）走豁免視窗。
@@ -561,7 +561,7 @@ export default class VerticalWriterPlugin extends Plugin {
               ? (view.contentEl.querySelector(".markdown-preview-view") as HTMLElement | null)
               : (view.contentEl.querySelector(".cm-scroller") as HTMLElement | null);
           },
-          // v0.3.276 方案 A：真選字判定——提供活動編輯器 cm6 view 供選區快照
+          // 方案 A：真選字判定——提供活動編輯器 cm6 view 供選區快照
           activeEditorView: () => {
             const view = this.app.workspace.getActiveViewOfType(MarkdownView);
             if (!view || view.getMode() === "preview") return null;
@@ -575,7 +575,7 @@ export default class VerticalWriterPlugin extends Plugin {
         console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
       }
 
-      // v0.3.266（裁定 E）：撤行帶拉齊——直排表格＝行帶不等厚常態
+      // （裁定 E）：撤行帶拉齊——直排表格＝行帶不等厚常態
       //（各帶厚＝自身內容寬，零留白；橫向格線不對齊是直排表格本質形態，
       // lr 表格行高亦隨內容不同；表頭帶在右起始側＝帶序語義正確）。
       // 掃描掛網拆除；一次性 cleanup 撤 0.3.265 殘留 inline 樣式＋observer。
@@ -634,7 +634,7 @@ export default class VerticalWriterPlugin extends Plugin {
     });
     this.mountDirectionToggle();
 
-    // v0.3.202 直排跳轉／定位（DECISIONS 決策 8/10：標題錨點語彙）——
+    // 直排跳轉／定位（DECISIONS 決策 8/10：標題錨點語彙）——
     // 編輯態：游標跳到上一個／下一個標題（CM dispatch 自帶直排視覺座標滾動）；
     // 閱讀態：虛擬化器 reveal 強制插回目標段再滾動；非直排時行為退化為普通跳轉，
     // 不額外設閘（同一命令橫排下語義不變、仍然正確）。
@@ -693,7 +693,7 @@ export default class VerticalWriterPlugin extends Plugin {
         }
       },
     });
-    // v0.3.203 直排導出鏈：當前文檔導出為直排獨立 HTML（writing-mode 可移植，
+    // 直排導出鏈：當前文檔導出為直排獨立 HTML（writing-mode 可移植，
     // 無插件依賴任何瀏覽器可開）。雙命令：vertical-rl＝從右往左（傳統中文直排）、
     // vertical-lr＝從左往右（未來 lr 直排模式預留）；檔名帶方向後綴區分互不覆蓋。
     this.addCommand({
@@ -732,7 +732,7 @@ export default class VerticalWriterPlugin extends Plugin {
       addIcon(LI_DIRECTION_ICON_ID, LI_DIRECTION_ICON_SVG);
       addIcon(LI_DIRECTION_ICON_H_ID, LI_DIRECTION_ICON_H_SVG);
       this.dict = new DictFeature(this);
-      // v0.3.79（onload 壓縮 A2）：dict.init 出關鍵路徑——store 讀檔＋4×ensureFolder
+      // （onload 壓縮 A2）：dict.init 出關鍵路徑——store 讀檔＋4×ensureFolder
       // 落盤 50-150ms；init 內部 registerView/commands 須在 onload 同步完成否則
       // 視圖註冊遲到——保留 init 本體同步，僅把 store 持久化 IO 交 init 內部既有
       // 容錯（此處不改，見 dict.init 自身 deferStartupScan 已 defer 重活）。
@@ -751,7 +751,7 @@ export default class VerticalWriterPlugin extends Plugin {
     guardSync("onunload.pvVirt", () => {
       for (const [, virt] of this.pvVirts) virt.teardown();
       this.pvVirts.clear();
-      // v0.3.242（h55/h63 定讞）：停用路徑對帳兜底——閉包 restore 可能因模式
+      // （h55/h63 定讞）：停用路徑對帳兜底——閉包 restore 可能因模式
       // 切換換 renderer 實例而失效，掃全部 leaf renderer 還原殘留劫持。
       try {
         this.app.workspace.iterateAllLeaves((leaf) => {
@@ -768,17 +768,17 @@ export default class VerticalWriterPlugin extends Plugin {
         window.clearInterval(this.warmTimer);
         this.warmTimer = null;
       }
-      // v0.3.234 常駐注入 observer 斷開
+      // 常駐注入 observer 斷開
       this.injectMo?.disconnect();
       this.injectMo = null;
     });
     guardSync("onunload.dirToggle", () => this.unmountDirectionToggle());
     guardSync("onunload.dict", () => this.dict?.unload());
     guardSync("onunload.fontfaces", () => unloadBundledFontFaces());
-    // v0.3.77（審計修）：卸載清字體棧覆蓋＋草地島拆殼＋observer 斷開——
+    // （審計修）：卸載清字體棧覆蓋＋草地島拆殼＋observer 斷開——
     // 否則 MutationObserver 成幽靈，禁用後繼續改 DOM（審計高嚴度項）。
     guardSync("onunload.fontFix", () => cleanupVerticalFontFix());
-    // v0.3.79（審計 B1）：卸載主動 unpatch CM6 viewState——不等 ViewPlugin.destroy
+    // （審計 B1）：卸載主動 unpatch CM6 viewState——不等 ViewPlugin.destroy
     //（直排中禁用插件時 patch 殘留至視圖銷毀，且重載實例共用旗標命名空間）。
     guardSync("onunload.vpPatch", () => unpatchAllEditorViews(this.app));
     guardSync("onunload.flowFade", () => {
@@ -833,7 +833,7 @@ export default class VerticalWriterPlugin extends Plugin {
     liNotice(t(this.uiLang(), "LI_PLUS_DICT_NOT_READY"), 6000);
   }
 
-  /** v0.3.202 閱讀態直排跳轉定位：經虛擬化器 reveal 強制插回＋scrollIntoView */
+  /**  閱讀態直排跳轉定位：經虛擬化器 reveal 強制插回＋scrollIntoView */
   /** 閱讀態判定（沿 L1095 isPreview 慣例）：getMode() 在部分版本 source 態誤回 preview——
    *  以實際可見容器寬度為準（leaf 隱藏 .cm-editor 寬 0 不可作依據的反向同理）。 */
   private visiblePreviewEl(view: import("obsidian").MarkdownView): HTMLElement | null {
@@ -917,7 +917,7 @@ export default class VerticalWriterPlugin extends Plugin {
    * lilith 的 frontmatter 鎖定檢查不取——lilium 無 writingDirection frontmatter。
    */
   async toggleVerticalFlow(): Promise<void> {
-    // v0.3.77（審計修）：重入閘——快速連點（狀態列/命令/header 鈕）兩個 async
+    // （審計修）：重入閘——快速連點（狀態列/命令/header 鈕）兩個 async
     // 執行體交錯會反轉錯位書向＋動畫類疊加；180ms 窗口內直接忽略後續點擊。
     if (this.flowToggleBusy) return;
     this.flowToggleBusy = true;
@@ -957,11 +957,11 @@ export default class VerticalWriterPlugin extends Plugin {
       const fadeTargets = Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content[data-type='markdown']"));
       try {
         fadeTargets.forEach((el) => el.classList.add("li-flow-fade-out"));
-        // v0.3.91（切換性能優化）：fade-out 180→80ms——切換本體僅 ~15ms
+        // （切換性能優化）：fade-out 180→80ms——切換本體僅 ~15ms
         // （zr3/zr4 實證 refreshVerticalFlow 2-3ms、applyEditorFlow ~10ms），
         // 體感瓶頸是人工等待；80ms 淡出後切換，wm 重建（~220ms）落在
         // fade-in 窗口（80~240ms）內仍被掩蓋。CSS 過渡同步 80ms。
-        // v0.3.93（既定裁定）：動畫時序還原原版 180/240——性能收益保留在
+        // （既定裁定）：動畫時序還原原版 180/240——性能收益保留在
         // 切換本體（本來就僅 ~15ms），節奏以用戶體感為準。
         await new Promise((r) => window.setTimeout(r, 180));
       } catch { /* 隔離 */ }
@@ -980,7 +980,7 @@ export default class VerticalWriterPlugin extends Plugin {
     } catch (e) {
       console.warn("[lilium] toggleVerticalFlow failed:", e);
     } finally {
-      // v0.3.77（審計修）：fade 保險——中途拋錯/卸載窗口不讓 fade-out 永久殘留。
+      // （審計修）：fade 保險——中途拋錯/卸載窗口不讓 fade-out 永久殘留。
       this.flowToggleBusy = false;
       try {
         for (const el of Array.from(document.querySelectorAll<HTMLElement>(".workspace-leaf-content.li-flow-fade-out"))) {
@@ -993,7 +993,7 @@ export default class VerticalWriterPlugin extends Plugin {
   /** 狀態列常駐鈕（Obsidian 狀態列＝右下角）＋各 markdown 視圖 header 切換鈕。 */
   private mountDirectionToggle(): void {
     try {
-      // v0.3.76：設置開關 showFlowToggle（lilith showDirToggle 同構）——
+      // 設置開關 showFlowToggle（lilith showDirToggle 同構）——
       // 關閉時卸載常駐入口（命令不受影響，切換本體效果無損）。
       if (this.settings.showFlowToggle === false) {
         this.unmountDirectionToggle();
@@ -1022,7 +1022,7 @@ export default class VerticalWriterPlugin extends Plugin {
 
   /** 為所有 markdown 視圖 header 注入切換鈕（與編輯/閱讀模式切換同排，插最左）。 */
   private ensureDirectionHeaderButtons(): void {
-    // v0.3.77（審計修）：設置閘——showFlowToggle=false 時 layout-change 不得
+    // （審計修）：設置閘——showFlowToggle=false 時 layout-change 不得
     // 重新注入 header 鈕（舊版只攔 mount，layout 回呼繞過＝開關失效）。
     if (this.settings.showFlowToggle === false) return;
     try {
@@ -1042,7 +1042,7 @@ export default class VerticalWriterPlugin extends Plugin {
           });
           actions.prepend(btn);
           this.dirHeaderBtns.push(btn);
-          // v0.3.78（審計低修 L1）：按所在 leaf 的書向繪製（多 leaf 混排下
+          // （審計低修 L1）：按所在 leaf 的書向繪製（多 leaf 混排下
           // 各鈕顯示自身書向，而非 body 全域態錯位）。
           this.paintDirectionButton(btn, leaf);
         } catch {
@@ -1055,7 +1055,7 @@ export default class VerticalWriterPlugin extends Plugin {
   }
 
   /**
-   * v0.3.178：設置頁開關即時生效——向所有 markdown leaf 的 CM6 實例
+   * 設置頁開關即時生效——向所有 markdown leaf 的 CM6 實例
    * 派發 StateEffect 強制重算裝飾（段落高亮／盤古之白共用工序）。
    * 病竈：ViewPlugin.update 只響應 doc/selection/viewport 變更，
    * 設置 toggle 不觸發任何 update，裝飾停留舊態至下次輸入。
@@ -1082,7 +1082,7 @@ export default class VerticalWriterPlugin extends Plugin {
   }
 
   /** 雙態圖示：直排＝li-direction-v（四線方陣）；橫排＝旋轉 90° 同形（lilith v2.8.7 同構）。
-   * v0.3.78（審計低修 L1）：可傳 leaf——按該 leaf 的 data-liFlow 繪製；
+   * （審計低修 L1）：可傳 leaf——按該 leaf 的 data-liFlow 繪製；
    * 未傳（狀態列等全域入口）沿用 body 全域態。 */
   private paintDirectionButton(btn: HTMLElement, leaf?: WorkspaceLeaf): void {
     let vertical = this.isDocVertical();
@@ -1121,7 +1121,7 @@ export default class VerticalWriterPlugin extends Plugin {
         this.dirStatusEl.setAttribute("aria-label", `${t(this.uiLang(), "cmd.toggleFlow")}（${label}）`);
         this.dirStatusEl.toggleClass("li-status-vertical", vertical);
       }
-      // v0.3.77（審計修）：清失效引用——Obsidian 重建 view-header 後舊鈕脫離 DOM。
+      // （審計修）：清失效引用——Obsidian 重建 view-header 後舊鈕脫離 DOM。
       if (this.dirHeaderBtns.some((b) => !b.isConnected)) {
         this.dirHeaderBtns = this.dirHeaderBtns.filter((b) => b.isConnected);
       }
@@ -1133,7 +1133,7 @@ export default class VerticalWriterPlugin extends Plugin {
 
 
   /**
-   * v0.3.222（lilith v3.1.9 修法移植）：模式切換滾動同步的模式對比鉤。
+   * （lilith v3.1.9 修法移植）：模式切換滾動同步的模式對比鉤。
    * 逐 leaf 對比前後模式：模式不變 → beforeSwitch 刷新錨；模式變化 → afterSwitch 輪詢恢復。
    * 保守性：只對「同一 leaf 的模式變化」觸發；跨檔案切換模式不變 → 不觸發。
    */
@@ -1199,7 +1199,7 @@ export default class VerticalWriterPlugin extends Plugin {
               if (cm) applyVerticalLsFix(cm);
             });
           } catch { /* 隔離 */ }
-          // v0.3.231 同步快照注入通道（cdp-b11/b12/b24 定讞）：原注入點躲在
+          // 同步快照注入通道（cdp-b11/b12/b24 定讞）：原注入點躲在
           // schedulePreviewVirtualizer 500ms debounce 後——hook 跑到時官方漸進
           // 掛載已掛 13~50 段，`childElementCount <= 2` 條件永不滿足＝緩存
           // 永不命中＝每次開檔 1.4s+ 官方慢掛載（真機「不能照常加載」根因）。
@@ -1207,16 +1207,16 @@ export default class VerticalWriterPlugin extends Plugin {
           // 500ms hook 更晚——全部錯過 kids<=2 窗口。本通道用 sizer 首現
           // 即時注入：observe preview container（subtree）首見 sizer 且
           // kids<=2 時命中注入；一次性（注入或首輪 sweep 後斷開）。
-          // v0.3.234 常駐注入 observer（e31/e32 定讞）：rAF×2 後建的 mo 在
+          // 常駐注入 observer（e31/e32 定讞）：rAF×2 後建的 mo 在
           // 6× 節流真機上晚於官方 batch1（1194ms vs mo ~1335ms）＝窗口
           // 永遠錯過。改為 onload 常駐（observe document.body 一次性建立），
           // 回調輕量化＋50ms 節流，命中 kids<=2 即注入；WeakSet 防重注入。
           try {
             if (!this.injectMo) {
-              const tried = new WeakMap<Element, { path: string; ts: number }>(); // leafEl→上次注入記錄（v0.3.236 時間窗防重）
+              const tried = new WeakMap<Element, { path: string; ts: number }>(); // leafEl→上次注入記錄（ 時間窗防重）
               let pend = false;
               this.injectMo = new MutationObserver((muts) => {
-                // v0.3.242（審計中修）：body 級常駐 observer 舊版對每次擊鍵/任意
+                // （審計中修）：body 級常駐 observer 舊版對每次擊鍵/任意
                 // DOM 變更都展開全 leaf 掃描（iterateAllLeaves＋每 leaf 強制 layout
                 // 的 width 判定）＝輸入高峰持續背景開銷。先便宜判斷：mutations 全
                 // 部與 preview/sizer 無關（無 preview-view/sizer/markdown 節點）時
@@ -1244,13 +1244,13 @@ export default class VerticalWriterPlugin extends Plugin {
                     this.app.workspace.iterateAllLeaves((leaf) => {
                       const leafEl = leaf.view?.containerEl?.closest?.(".workspace-leaf") as HTMLElement | null;
                       if (!leafEl) return;
-                      // v0.3.236 防重改版（k3 定讞）：tried 只記 leafEl＝同 leaf
+                      // 防重改版（k3 定讞）：tried 只記 leafEl＝同 leaf
                       // 第二次開檔（含換檔往返）永不重注入＝快照命中卻走官方
                       // 6s 慢掛載。改 WeakMap 記「leafEl→上次注入 path」：同
                       // leaf 同 path 不重注入（防 MO 風暴重入），換 path 即重置。
                       const pvEl = leafEl.querySelector(".markdown-preview-view") as HTMLElement | null;
                       if (!pvEl || pvEl.getBoundingClientRect().width <= 0) return;
-                      // v0.3.234 條件放寬（e39/e40 定讞）：真實時序官方首 batch 一次
+                      // 條件放寬（e39/e40 定讞）：真實時序官方首 batch 一次
                       // 插 13 段，kids<=2 在 DOM 觀測粒度上不存在——條件改為
                       // renderer.sections 齊備且有未渲染段（e30 實證：kids=103 時
                       // 清段＋重建＋sections.el 全換＋rendered=true，官方後續
@@ -1261,7 +1261,7 @@ export default class VerticalWriterPlugin extends Plugin {
                       } | null;
                       const path = mv?.file?.path;
                       if (!path) return;
-                      // v0.3.236 防重時間窗（m5/m6 定讞）：同 leaf 同 path 且
+                      // 防重時間窗（m5/m6 定讞）：同 leaf 同 path 且
                       // 1.5s 內不重入（防 MO 風暴）；窗後允許重注入——同 path
                       // 重開檔（切走切回）正是最需要重注入的場景，永久擋死＝
                       // 快照命中卻走官方 6s 慢掛載。
@@ -1269,7 +1269,7 @@ export default class VerticalWriterPlugin extends Plugin {
                       if (triedEntry && triedEntry.path === path && performance.now() - triedEntry.ts < 1500) return;
                       const secs = mv.previewMode?.renderer?.sections;
                       if (!secs || secs.length === 0) return;
-                      // v0.3.236 切換注入（h9 實錘）：書向切換後官方把樹清到視口
+                      // 切換注入（h9 實錘）：書向切換後官方把樹清到視口
                       // 帶（sizer 僅 ~12 段）且 sections 全 rendered——舊條件
                       // some(!rendered) 恆 false＝注入恆 miss＝空白期全靠官方
                       // 慢掛載（模擬 3.1s／真機數十秒）。補第二態：sections 全
@@ -1281,7 +1281,7 @@ export default class VerticalWriterPlugin extends Plugin {
                       if (!secs.some((s) => !s.rendered) && !stalled) return;
                       tried.set(leafEl, { path, ts: performance.now() });
                       try {
-                        // v0.3.234 stat 核對（e55 定讞）：掛載期間 view.data 不可用
+                        // stat 核對（e55 定讞）：掛載期間 view.data 不可用
                         //（TypeError），改 flowKey＋TFile.stat 同步核對新鮮度。
                         const key = previewCacheFlowKey(path);
                         if (!previewCacheHas(key) || !previewCacheStatMatch(key, mv.file?.stat)) {
@@ -1292,11 +1292,11 @@ export default class VerticalWriterPlugin extends Plugin {
                         if (!szNow) { tried.delete(leafEl); return; }
                         const snapEls = previewCacheInject(key, szNow);
                         if (!snapEls || snapEls.length !== secs.length) { tried.delete(leafEl); return; }
-                        // v0.3.234 sections 對齊注入（e28~e30 定讞）：官方 renderer
+                        // sections 對齊注入（e28~e30 定讞）：官方 renderer
                         // 持 sections 段隊列漸進掛載，單純清段注入會被後續 batch
                         // replace（e20 實錘）。把 sections[i].el 換成快照段＋
                         // rendered=true——官方認可替換、跳過重掛＝注入段存活。
-                        // v0.3.242（審計高修）：動態段（canvas/iframe/video/input/
+                        // （審計高修）：動態段（canvas/iframe/video/input/
                         // footnotes，dataset.liSnapDynamic 標）**不**頂替——保持
                         // rendered=false＋官方原 el 引用不動，官方漸進渲染即重掛
                         // 該段真身（快照靜態殼被官方 replace）＝交互元素不再是死 HTML。
@@ -1309,7 +1309,7 @@ export default class VerticalWriterPlugin extends Plugin {
                             secs[i].rendered = true;
                           }
                         } catch { /* 對齊失敗＝官方照舊掛載，快照段被 replace（零回歸） */ }
-                        // v0.3.236 缺尾修（h1 round2 實錘）：注入後 100ms 即
+                        // 缺尾修（h1 round2 實錘）：注入後 100ms 即
                         // snapshot——此時 sizer kids 可能未到 305（官方 batch
                         // 補掛中），快照帳殘缺＋mountStable 兩輪同數停輪＝尾部
                         // 段永無帳＝ph 鏈蓋不住尾部＝總寬縮水滾不到底。改：等
@@ -1376,7 +1376,7 @@ export default class VerticalWriterPlugin extends Plugin {
         // 直排下屬性面板改「點擊彈窗」——走官方
         // is-collapsed 路徑（heading 點擊 toggle 官方內建，a02/a03 實錘雙向）。
         // 僅首次摺疊（data 標防重入，用戶手動展開後不強制收回）；切回橫排即還原。
-        // v0.3.245（既定裁定）：rl 同適配——0.3.224 只收 vertical-lr，rl 直排
+        // （既定裁定）：rl 同適配——0.3.224 只收 vertical-lr，rl 直排
         // 屬性彈窗漏配預設展開（p48 實錘 collapsed=false once=null）＝彈窗佔位
         // 蓋正文；rl/lr 同屬直排點擊彈窗語義，統一首次摺疊。
         if (mode === "vertical-lr" || mode === "vertical-rl") {
@@ -1389,13 +1389,13 @@ export default class VerticalWriterPlugin extends Plugin {
           const mc = leafEl.querySelector<HTMLElement>(".metadata-container");
           if (mc) {
             delete mc.dataset.liCollapseOnce;
-            // v0.3.78（審計低修 L2）：直排強制摺疊後切回橫排還原 is-collapsed
+            // （審計低修 L2）：直排強制摺疊後切回橫排還原 is-collapsed
             //（與註釋「切回橫排即還原」對齊；橫排屬性面板官方原生展開態）。
             mc.classList.remove("is-collapsed");
           }
         }
       });
-      // v0.3.206（既定裁定）：書向刷新後同步一鍵切換按鈕態——設置頁改
+      // （既定裁定）：書向刷新後同步一鍵切換按鈕態——設置頁改
       // verticalFlow 只走本入口（不觸 active-leaf-change/layout-change），
       // 狀態列＋header 鈕停留舊態；toggleVerticalFlow 路徑原本就補調，
       // 此處統一收口（冪等，重複調無副作用）。
@@ -1436,24 +1436,24 @@ export default class VerticalWriterPlugin extends Plugin {
     }
   }
 
-  /* v0.3.48 撤：metadataObserver（值殼拆包守衛）——面板改橫排島，拆包機制整體廢止。 */
+  /*  撤：metadataObserver（值殼拆包守衛）——面板改橫排島，拆包機制整體廢止。 */
 
-  /* v0.3.48 撤：splitHanRuns——面板改橫排島，拆包機制整體廢止。 */
+  /*  撤：splitHanRuns——面板改橫排島，拆包機制整體廢止。 */
 
   /**
-   * v0.3.40：直排閱讀模式虛擬化管理（preview-virtualizer 安裝/拆除）。
+   * 直排閱讀模式虛擬化管理（preview-virtualizer 安裝/拆除）。
    * 病根＝官方漸進渲染在直排 wm 下失效（全文一次掛載，CDP 實錘 4419 節點 vs 橫排 297）。
    * 條件＝body 直排閘＋leaf 是 markdown preview（.markdown-preview-sizer 存在且無 .cm-editor）。
    * 橫排態或編輯態 leaf 一律拆除（官方原生漸進已在橫排生效，不干預）。
    */
   /**
-   * v0.3.234 預熱（warm put）：與 install 解耦。完成信號＝renderer.sections
+   *  預熱（warm put）：與 install 解耦。完成信號＝renderer.sections
    * 全 rendered（官方權威；e59/e60 定讞「兩輪 kids 相等」在節流真機永不成立）。
    * 鍵＝flowKey（無 hash，e55：掛載期間 view.data 不可用）＋stat 對核對新鮮度。
    * 每 900ms 輪詢一次，put 成功或 16s 兜底停錶。
    */
   private ensureWarm(leaf: unknown, _leafEl: HTMLElement, _sz: HTMLElement): void {
-    // v0.3.234（e81 定讞）：mv2/閉包 view 物件在官方開檔流程中整個換新——
+    // （e81 定讞）：mv2/閉包 view 物件在官方開檔流程中整個換新——
     // 閉包捕獲的舊 view.data 恆不是函數、舊 sections 恆不全 rendered＝
     // 輪詢 16s 空轉。改每輪動態讀 leaf.view。
     const view0 = (leaf as { view?: { file?: { path?: string } | null } } | null)?.view;
@@ -1462,7 +1462,7 @@ export default class VerticalWriterPlugin extends Plugin {
     if (this.warmPath === path) return; // 已在輪詢同檔
     if (this.warmTimer !== null) { window.clearInterval(this.warmTimer); this.warmTimer = null; }
     this.warmPath = path;
-    // v0.3.242（審計低修＋復核修）：16s 兜底歸屬——首版 genTimer() 讀「呼叫當下」
+    // （審計低修＋復核修）：16s 兜底歸屬——首版 genTimer() 讀「呼叫當下」
     // 的 this.warmTimer，換檔後 B 輪新建 interval 時 A 輪的 warmBoot 到點會拿到
     // B 的 timer id＝照樣誤殺（復核子代理實錘）。終版：先建 interval，warmBoot
     // 內捕獲**本輪 id**，到點僅當 this.warmTimer === myId 才清。
@@ -1484,7 +1484,7 @@ export default class VerticalWriterPlugin extends Plugin {
             previewMode?: { renderer?: { sections?: Array<{ rendered?: boolean }> } };
           } | null;
         })?.view;
-        // v0.3.234（e88 定讞）：本 Obsidian 版本 view.data 是**檔案內容字串**
+        // （e88 定讞）：本 Obsidian 版本 view.data 是**檔案內容字串**
         // （快取屬性，非函數）——0.3.231 的 mv.data() 假設在此版恆失敗。
         // 兩態兼容：string 直接取值；函數則調用。
         const dataVal = view?.data;
@@ -1492,7 +1492,7 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!view || !rawReady) return; // 掛載中 data 尚不可用——續輪詢
         const secs = view.previewMode?.renderer?.sections;
         if (secs && secs.length > 0 && secs.every((s) => s.rendered)) {
-          // v0.3.252（真機症狀回報：閱讀態折疊連帶展開/折疊定讞）：折疊態拒存——
+          // （真機症狀回報：閱讀態折疊連帶展開/折疊定讞）：折疊態拒存——
           // 快照 outerHTML 會凍結 is-collapsed class，注入後官方 sections 賬本
           // （headingCollapsed/shown）與注入 DOM 折疊態錯位：用戶 toggle 一個標
           // 題 → updateShownSections 依賬本重算 shown → sweep hiddenEls（按賬
@@ -1506,7 +1506,7 @@ export default class VerticalWriterPlugin extends Plugin {
           this.warmPath = null;
           const key = previewCacheFlowKey(path);
           previewCacheSetStat(key, view.file?.stat ?? { mtime: 0, size: 0 });
-          // v0.3.235（真機「加載到中途後面內容沒有」定讞）：sizer children 源
+          // （真機「加載到中途後面內容沒有」定讞）：sizer children 源
           // 受虛擬化卸載污染（遠段已換 ph 空殼）→ 改官方 sections el 為源
           // （卸載段 el 仍被官方持有、內容完整、天然 1:1 對齊）。
           previewCachePutFromSections(key, secs);
@@ -1514,7 +1514,7 @@ export default class VerticalWriterPlugin extends Plugin {
       } catch { window.clearInterval(this.warmTimer!); this.warmTimer = null; this.warmPath = null; }
     }, 900);
     this.warmTimer = warmIntervalId;
-    // v0.3.242：16s 兜底歸屬修復見上方 warmBoot（捕獲本輪 id 判屬）。
+    // 16s 兜底歸屬修復見上方 warmBoot（捕獲本輪 id 判屬）。
     void warmBoot;
   }
 
@@ -1543,7 +1543,7 @@ export default class VerticalWriterPlugin extends Plugin {
         if (!vertical) {
           for (const [, virt] of this.pvVirts) virt.teardown();
           this.pvVirts.clear();
-          // v0.3.242（h55/h63 定讞）：renderExtra 對帳兜底——模式切換間 renderer
+          // （h55/h63 定讞）：renderExtra 對帳兜底——模式切換間 renderer
           // 可能換新實例致閉包 restore 失效，殘留 2000＝官方虛擬化被永久關閉
           // （橫排大文檔 DOM/記憶體暴增）。掃全部 leaf renderer，凡帶 __liReOrig
           // 標記即還原（teardown 正常跑過會先刪標記，此處只接漏網）。
@@ -1556,7 +1556,7 @@ export default class VerticalWriterPlugin extends Plugin {
               }
             });
           } catch { /* 隔離 */ }
-          // v0.3.57 去污染：teardown 把直排期卸載（detached、querySelectorAll
+          // 去污染：teardown 把直排期卸載（detached、querySelectorAll
           // 夠不著）的校正元素插回官方流——此刻才清得掉。延後一幀兜兩輪。
           const cleanup = (): void => {
             try {
@@ -1595,13 +1595,13 @@ export default class VerticalWriterPlugin extends Plugin {
             const dval = mv?.data;
             if (path && (typeof dval === "string" || typeof dval === "function") && sz.childElementCount <= 2) {
               // sizer 只剩 pusher（掛載剛開始）——此時機點才注入（晚了官方已掛完）
-              // v0.3.234（e88）：view.data 兩態兼容（string＝內容快取；function＝方法）
+              // （e88）：view.data 兩態兼容（string＝內容快取；function＝方法）
               const onData = (): void => {
                 try {
                   const key = previewCacheFlowKey(path);
                   if (previewCacheHas(key) && previewCacheStatMatch(key, mv.file?.stat)) {
                     previewCacheInject(key, sz);
-                    // v0.3.55 關鍵：注入改變 sizer 內容——虛擬化快照須重採，否則
+                    // 關鍵：注入改變 sizer 內容——虛擬化快照須重採，否則
                     // 舊快照 x（注入前）與實際佔位錯位→sweep 恆卸載不插回
                     //（f05/f06 實錘滾全文 maxLive 3685 << 30780）。
                     window.setTimeout(() => {
@@ -1620,13 +1620,13 @@ export default class VerticalWriterPlugin extends Plugin {
           const mv2 = leaf.view as unknown as { file?: { path?: string; stat?: { mtime: number; size: number } } | null; data?: () => Promise<string>; previewMode?: { renderer?: { renderExtra?: number } } | null } | null;
           const warmPath = mv2?.file?.path;
           if (!this.pvVirts.has(leafEl)) {
-            // v0.3.239：安裝時記錄出生檔案路徑（跨檔污染判定源）
-            // v0.3.242：renderer 由安裝點傳入（審計高修——舊版虛擬化器內部以
+            // 安裝時記錄出生檔案路徑（跨檔污染判定源）
+            // renderer 由安裝點傳入（審計高修——舊版虛擬化器內部以
             // getMostRecentLeaf 反查，多 leaf 時可能劫持非目標 leaf 的 renderer）。
             const virt = installPreviewVirtualizer(leafEl, { bornPath: warmPath ?? null, renderer: mv2?.previewMode?.renderer ?? null });
             if (virt) {
               this.pvVirts.set(leafEl, virt);
-              // v0.3.57：直排正文 code/pre 漢字疊印校正（lilith 字體度量自適應
+              // 直排正文 code/pre 漢字疊印校正（lilith 字體度量自適應
               // 精簡移植——vmtx 確定值層＋DOM 實測降級；疊印快篩閘門防誤傷）
               try { applyVerticalLsFix(sz); } catch { /* 隔離 */ }
               window.setTimeout(() => {
@@ -1638,13 +1638,13 @@ export default class VerticalWriterPlugin extends Plugin {
               }, 1200);
             }
           }
-          // v0.3.234（e68 定讞）：warm 與 install 解耦——leaf 復用（已裝）重開
+          // （e68 定讞）：warm 與 install 解耦——leaf 復用（已裝）重開
           // 新檔時 install 塊跳過＝新檔快照永不 put（「兩輪穩定」時代的
           // 首開-only 假設崩塌）。每次 schedule 輪詢對當前檔案 ensureWarm。
           this.ensureWarm(leaf, leafEl, sz);
           if (this.pvVirts.has(leafEl)) {
             const virt = this.pvVirts.get(leafEl)!;
-            // v0.3.239（b6 實錘）：跨檔污染判定——leaf 復用重開檔時 pv/sz 元素
+            // （b6 實錘）：跨檔污染判定——leaf 復用重開檔時 pv/sz 元素
             // 不換新＝isStale 恆 false＝舊實例（連同 ph 佔位鏈）跨檔存活。切檔
             // 後舊 ph 佔位符留新檔 sizer（b6 實錘 39 個空殼、sw 3818→3850）
             // ＝佔位鏈頂替內容＋sweep 座標錯亂＝震盪彈幀（真機「兩文檔內容
@@ -1709,7 +1709,7 @@ export default class VerticalWriterPlugin extends Plugin {
         sponsorshipUrl: this.settings.sponsorshipUrl,
         enableTransliteration: this.settings.enableTransliteration,
         translitVisibleGroups: this.settings.translitVisibleGroups,
-        // v0.3.77（審計修）：白名單漏 4 鍵＝設置重啟回退默認——補齊全量落盤。
+        // （審計修）：白名單漏 4 鍵＝設置重啟回退默認——補齊全量落盤。
         verticalFlow: this.settings.verticalFlow,
         showFlowToggle: this.settings.showFlowToggle,
         editorParaHighlight: this.settings.editorParaHighlight,

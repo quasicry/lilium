@@ -37,7 +37,7 @@ export interface VWSettings {
   uiLang: LangCode | "auto";
   /** 反饋郵箱。點擊「反饋」按鈕合打開郵件客戶端寄給此郵箱。默認 quasicry@gmail.com */
   feedbackEmail: string;
-  /** 贊助（v0.3.206：設置頁按鈕退役，欄位保留供未來復用；官方入口＝manifest fundingUrl） */
+  /** 贊助（：設置頁按鈕退役，欄位保留供未來復用；官方入口＝manifest fundingUrl） */
   sponsorshipUrl: string;
   /** 多文種轉寫方案為常駐功能，恆為 true（欄位保留為兼容舊 data.json；UI 開關已移除） */
   enableTransliteration: boolean;
@@ -221,7 +221,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           const subject = encodeURIComponent(this.T("set.feedback.open"));
           window.open(`mailto:${email}?subject=${subject}`, "_blank");
         });
-        // 贊助按鈕已退役（v0.3.206 ）：捐贈入口改走官方 manifest
+        // 贊助按鈕已退役（ ）：捐贈入口改走官方 manifest
         // fundingUrl（Obsidian 設置→第三方插件頁的官方捐贈連結）。
         const resetBtn = tabBar.createEl("button", {
           text: this.T("set.reset"),
@@ -250,7 +250,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
     consumeRequestedSettingsSection();
 
     if (section === "writing") {
-      // v0.3.206「書寫」分區：書向／書寫主題聚攏——
+      // 「書寫」分區：書向／書寫主題聚攏——
       // showFlowToggle（直排切換入口顯隱）＋fontStackOverride（字體棧覆蓋）＋
       // verticalFlow（文檔書向四態下拉）。自 dict 分區遷入，邏輯逐字不變。
       // 介面語言（自 dict 分區遷入）
@@ -267,7 +267,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             (this as unknown as { display(): void }).display();
           });
         });
-      // v0.3.76（A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
+      // （A 案收尾）：書向常駐入口顯隱開關（lilith showDirToggle 同構）——
       // 只控狀態列 item＋header 切換鈕的顯隱，命令與切換本體不受影響。
       new Setting(containerEl)
         .setName(this.T("set.showFlowToggle"))
@@ -279,7 +279,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             this.plugin.refreshDirectionToggle();
           });
         });
-      // 文檔書向（v0.3.206 四態：auto 跟隨文字屬性；橫排／左起直排／右起直排強制）
+      // 文檔書向（ 四態：auto 跟隨文字屬性；橫排／左起直排／右起直排強制）
       new Setting(containerEl)
         .setName(this.T("set.verticalFlow"))
         .setDesc(this.T("set.verticalFlow.desc"))
@@ -305,11 +305,11 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           tg.setValue(this.plugin.settings.editorParaHighlight !== false).onChange(async (v) => {
             this.plugin.settings.editorParaHighlight = v;
             await this.plugin.saveSettings();
-            // v0.3.178：即時生效——getEnabled 閉包下次 update 讀新值，派發強制重算。
+            // 即時生效——getEnabled 閉包下次 update 讀新值，派發強制重算。
             this.plugin.refreshEditorDecorations();
           });
         });
-      // 盤古之白開關（v0.3.177，自 lilith pangu 模組移植；預設開）——
+      // 盤古之白開關（，自 lilith pangu 模組移植；預設開）——
       // onChange 同步 body.li-pangu-on 閘（CM6 擴展與閱讀態 walker 共用）。
       new Setting(containerEl)
         .setName(this.T("set.pangu"))
@@ -319,7 +319,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
             this.plugin.settings.pangu = v;
             document.body.classList.toggle("li-pangu-on", v !== false);
             await this.plugin.saveSettings();
-            // v0.3.178：即時生效——閘已切，派發強制重算（重建/清空裝飾）。
+            // 即時生效——閘已切，派發強制重算（重建/清空裝飾）。
             this.plugin.refreshEditorDecorations();
           });
         });
@@ -331,7 +331,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
         .addText((tx) => {
           tx.setValue(`${zoomPct}%`).setDisabled(true);
         });
-      // v0.3.79（審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
+      // （審計 B2）：全域字體棧 !important 覆蓋開關——關閉後 lilium 不再
       // 強制覆蓋正文字體族（與 Custom Font/Style Settings 類插件共存）；
       // @font-face 注入保留，直排文種 fallback 仍由 applyVerticalLsFix 承接。
       new Setting(containerEl)

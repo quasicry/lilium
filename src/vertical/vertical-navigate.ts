@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * vertical-navigate —— 直排模式的跳轉／定位（v0.3.202）
+ * vertical-navigate —— 直排模式的跳轉／定位
  *
  * 病根：直排下官方大綱（Outline）按「文檔縱向位置」定位——但直排塊軸是物理 x 軸，
  * 官方 scrollIntoView／setPosition 的滾動語義在 writing-mode 變換後錯位；且兩處
@@ -38,7 +38,7 @@ function scanHeadings(lines: string[]): Array<{ line: number; text: string; leve
 		// eslint-disable-next-line no-control-regex -- tab 為標題判定合法分隔（CommonMark）
 		const m = /^( {0,3}#{1,6})([ 	])/.exec(text);
 		if (m) {
-			// v0.3.215：level 只取 # 數——m[1] 含前導空格（( {0,3}#{1,6}) 單 group），
+			// level 只取 # 數——m[1] 含前導空格（( {0,3}#{1,6}) 單 group），
 			// 直接 length 會把縮進計入級別（3 空格+##＝5 級＝錯）。
 			const level = m[1].replace(/ /g, "").length;
 			// eslint-disable-next-line no-control-regex -- tab 為標題判定合法分隔（CommonMark）
@@ -88,7 +88,7 @@ export function neighborHeading(
 }
 
 /**
- * 直排塊軸幾何的方向因子（v0.3.209 rl 鏡像基建，提案 §4.1/§4.2 共享）。
+ * 直排塊軸幾何的方向因子（ rl 鏡像基建，提案 §4.1/§4.2 共享）。
  *
  * 病根：直排下 preview 沿塊軸＝物理 x 軸推進，但 vertical-rl 下列從右往左推進——
  * ① rect 相對 sizer 的 x 語義反轉（x 越小＝越靠後的列）；② Chrome 規範行為：

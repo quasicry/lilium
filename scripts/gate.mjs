@@ -80,8 +80,17 @@ for (const f of tsFiles) {
         /\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(line)) return;
     if (/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(line))
       add(f, i + 1, "SEC-DOM", "禁新增 innerHTML/outerHTML/insertAdjacentHTML，改用 createEl() 等 helper（存量見 SECURITY-BASELINE.md，只許減不許增）");
-    if (/\bdocument\.querySelector\b|\bdocument\.getElementById\b/.test(line))
-      add(f, i + 1, "SEC-DOM", "禁直接 document 查詢，DOM 應從 Obsidian 傳入的容器元素建構");
+    if (/\bdocument\.querySelector\b|\bdocument\.getElementById\b/.test(line)) {
+      // 存量豁免：--staged 模式掃改動檔全檔行——行在 HEAD 原版已存在＝存量
+      //（「只許減不許增」語義），僅本次新增的行報警。無 HEAD 版或行為新增才報。
+      let isPreexisting = false;
+      try {
+        const headSrc = execSync(`git show HEAD:${f}`, { encoding: "utf8" });
+        isPreexisting = headSrc.split("\n").includes(line);
+      } catch { /* 新檔無 HEAD 版＝全部視為新增 */ }
+      if (!isPreexisting)
+        add(f, i + 1, "SEC-DOM", "禁直接 document 查詢，DOM 應從 Obsidian 傳入的容器元素建構");
+    }
   });
 }
 

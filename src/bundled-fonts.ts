@@ -66,11 +66,11 @@ function allBundledFonts() {
 }
 
 /**
- * v0.3.67：全量內嵌族尾（供直排 sizer 棧拼接）。直排 sizer inline 棧斷掉
+ * 全量內嵌族尾（供直排 sizer 棧拼接）。直排 sizer inline 棧斷掉
  * body !important 棧的繼承（w01/w04 CDP 實證：八思巴/回鶻 fallback 系統碎
  * 字體微縮）——sizer 棧尾須補全量內嵌族，文種字元 fallback 才有字形。
  *
- * v0.3.186：族序以 languages.ts 各文種 fontStack 為序鍵重排（debug302
+ * 族序以 languages.ts 各文種 fontStack 為序鍵重排（debug302
  * 取證實錘：八思巴文檔 sizer 棧尾 fallback 先命中條目序靠前的
  * Noto Sans PhagsPa——0.3.185 新增 BabelStone Phags-pa Book 作為
  * SCRIPTS.phagspa.fontStack 首選卻被 tail 尾段吃掉＝Book 永不命中）。
@@ -149,7 +149,7 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
   // 不變（var(--font-text) 展開即用戶主題/設定族鏈），文種字元在主題族中缺字形時
   // 逐族 fallback 到內嵌字體。覆蓋閱讀器（.markdown-preview-view/.markdown-rendered）
   // 與編輯器（.cm-content）兩路。
-  // v0.3.79（審計 B2）：全域 !important font-family 覆蓋可關——與 Custom Font/
+  // （審計 B2）：全域 !important font-family 覆蓋可關——與 Custom Font/
   // Style Settings 等字體管理插件互壓時，用戶可關閉本覆蓋（@font-face 注入保留，
   // 文種 fallback 鏈仍在；僅撤 !important 強制）。默認 true＝現狀無損。
   if (stackOverride === false) {
@@ -159,13 +159,13 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
   try {
     const families = [...new Set(all.map((f) => `"${cssEscape(f.family)}"`))];
     const tail = families.join(", ");
-    // eslint-disable-next-line obsidianmd/no-forbidden-elements -- 字體棧動態樣式＝插件樣式表不可預知的字體清單（v0.3.71 契約）
+    // eslint-disable-next-line obsidianmd/no-forbidden-elements -- 字體棧動態樣式＝插件樣式表不可預知的字體清單（ 契約）
     stackStyle = createEl("style");
     stackStyle.id = "lilium-fontstack";
     stackStyle.textContent =
-      // v0.3.71：data-li-font-fix 豁免——applyVerticalLsFix inline important 淨化棧
+      // data-li-font-fix 豁免——applyVerticalLsFix inline important 淨化棧
       // （cm-content 編輯態疊印修）不被本 !important 命中（每個複合段各自
-      // :not()；初版誤寫成獨立後代段 `.cm-scroller :not(...)`＝命中全部行/span
+      // not()；初版誤寫成獨立後代段 `.cm-scroller :not(...)`＝命中全部行/span
       // 後代且 !important 蓋 inline 繼承＝二次疊印，z77 實證後改正）。
       `body:not([data-li-font-fix]), .markdown-preview-view:not([data-li-font-fix]), .markdown-rendered:not([data-li-font-fix]), ` +
       `.cm-editor .cm-content:not([data-li-font-fix]), .cm-editor .cm-scroller:not([data-li-font-fix]) ` +
@@ -173,7 +173,7 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
       // 匯出 MD／代碼塊：code 元素走 --font-monospace（無文種字形），等寬主族保留、
       // 文種字元 fallback 到內嵌族（translit 匯出把原文/輸出放 code fence——實機實錘豆腐）。
       // 覆蓋閱讀模式（pre/code）與編輯模式（.cm-hmd-codeblock 等含 code 字樣的 span）。
-      // v0.3.66：棧尾追加 data-li-font-fix="mono" 元素豁免——等寬疊印修
+      // 棧尾追加 data-li-font-fix="mono" 元素豁免——等寬疊印修
       // （vertical-ls-fix.ts applyMonospaceFontFix）inline 淨化棧不被本 !important 蓋掉。
       `.markdown-rendered code, .markdown-rendered pre, ` +
       `.cm-editor span[class*="code"] ` +
@@ -193,7 +193,7 @@ export async function ensureBundledFonts(app: App, stackOverride = true): Promis
 }
 
 /**
- * v0.3.79（審計 B2）：設置開關即時切換——true 重建 stack（需 full 規則），false 僅摘除。
+ * （審計 B2）：設置開關即時切換——true 重建 stack（需 full 規則），false 僅摘除。
  * 重建走 ensureBundledFonts 由調用端帶 settings 重跑；此處只處理關閉態即時生效。
  */
 export function disableFontStackOverride(): void {
@@ -252,10 +252,10 @@ const FRAME_SCRIPT_RANGES: Array<[number, number, string]> = [
   [0x10ac0, 0x10aff, "Noto Sans Manichaean"], // Manichaean U+10AC0–U+10AFF（含縮寫符/數字/標點）
   [0x11580, 0x115ff, "Noto Sans Siddham"], // Siddham U+11580–U+115FF
   // 蘭朒體無標準 Unicode，插件文本走天城碼位 U+0900–U+097F（languages.ts ranjana.note
-  //   體例）——映射須對準實際碼位，否則 familiesForText 檢測不到蘭朒文本，
-  //   iframe 內聯 @font-face 與正文棧免尾都會漏掋 Nithya Ranjana DU（實鏈：字體
-  //   cmap 收 0900 區段、11D40 區塊反而無字形）。排序在 NOTO 組之後＝天城文
-  //   由 Noto Sans Devanagari 前位命中，蘭朒僅兜尾，天城減染零變化。
+  // 體例）——映射須對準實際碼位，否則 familiesForText 檢測不到蘭朒文本，
+  // iframe 內聯 @font-face 與正文棧免尾都會漏掋 Nithya Ranjana DU（實鏈：字體
+  // cmap 收 0900 區段、11D40 區塊反而無字形）。排序在 NOTO 組之後＝天城文
+  // 由 Noto Sans Devanagari 前位命中，蘭朒僅兜尾，天城減染零變化。
   [0x0900, 0x097f, "Nithya Ranjana DU"],
   // Doulos SIL：IPA 擴展音標與拼音/轉寫用拉丁擴展（編輯器主棧已全量覆蓋，此處供詞條 iframe 按需內聯）
   [0x0250, 0x02af, "Doulos SIL"], // IPA Extensions

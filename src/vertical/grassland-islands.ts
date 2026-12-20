@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * v0.3.68：草地文種（蒙/滿/回鶻/八思巴）直排島——文檔正文對齊轉寫面板效果。
+ * 草地文種（蒙/滿/回鶻/八思巴）直排島——文檔正文對齊轉寫面板效果。
  *
  * 病根（w01/w04/w06 CDP 實證）：文檔直排＝整篇 vertical-rl + mixed + 全域棧，
  * 草地文種字符（蒙 U+1800–18AA、回鶻 U+10F70–10FAF、八思巴 U+A840–A87F）混在
@@ -28,7 +28,7 @@ const GRASSLAND_RANGES: ReadonlyArray<[number, number, ScriptId]> = [
 	[0xa840, 0xa87f, "phagspa"], // 八思巴文
 ];
 
-/** observer 範圍過濾用：草地字符快篩（v0.3.144 修：蒙文段原誤寫 [\u1800]
+/** observer 範圍過濾用：草地字符快篩（ 修：蒙文段原誤寫 [\u1800]
  *  單碼位——蒙/滿正文字符 U+1820-1842 等不含 U+1800 即漏判，observer 補拆失效；
  *  對齊 scriptForCode 的 GRASSLAND_RANGES 全段。模組級常量免每回調 new RegExp）。 */
 const GRASS_RE = new RegExp("[\u1800-\u18af]|[\u{10f70}-\u{10faf}]|[\u{a840}-\u{a87f}]", "u");
@@ -78,11 +78,11 @@ function splitGrasslandRuns(node: Text): void {
 			i = j;
 			continue;
 		}
-		// 草地 run：草地字符＋段內空白/ZWJ 保持連續（v0.3.144 修：v0.3.143 的
+		// 草地 run：草地字符＋段內空白/ZWJ 保持連續（ 修： 的
 		// 純連續截斷把蒙文詞間空格 U+0020 與 ZWJ U+200D 切開成多島——直排下
 		// 各島獨立斷列逐詞換列、ZWJ 破壞詞中形式 shaping。語義＝run 內收錄
 		// 「草地字符＋空白系＋ZWJ」，僅遇**實義非草地字符**（漢/拉丁/標點等）
-		// 截斷——v0.3.143 修的吞字（蒙-漢-蒙整段吞島）同時不復發）。
+		// 截斷—— 修的吞字（蒙-漢-蒙整段吞島）同時不復發）。
 		let j = i;
 		let end = i;
 		while (j < text.length) {
@@ -107,7 +107,7 @@ function splitGrasslandRuns(node: Text): void {
 }
 
 /** 島樣式：vertical-lr＋sideways＋文種專用棧（同轉寫面板 setWriting＋groupFontStack）
- *  v0.3.70（既定裁定）曾將八思巴改 upright——v0.3.146（既定裁定 A）回退：
+ *  （既定裁定）曾將八思巴改 upright——（既定裁定 A）回退：
  *  languages.ts phagspa profile 註釋明載「同蒙古文版式，字形側立」＝sideways，
  *  且 Noto Sans PhagsPa 字形按側立書寫設計（Unicode 官方豎排側立方案），
  *  upright 疊加旋轉致字形躺倒方向錯誤。蒙/滿/回鶻/八思巴全 sideways 對齊。 */
@@ -118,14 +118,14 @@ function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
 	span.style.setProperty("text-orientation", UPRIGHT_SCRIPTS.has(script) ? "upright" : "sideways");
 	span.style.setProperty("direction", "ltr");
 	span.style.display = "inline-block";
-	// v0.3.160（直排島列跑位修復·v0.3.159 方案反實錘重做）：島 inline-block
+	// （直排島列跑位修復· 方案反實錘重做）：島 inline-block
 	// 的 block 向厚度＝繼承 line-height。三組實測（preview CDP 幾何）：
 	// ①繼承 24px：box 佔滿列行進、起邊 baseline 橫移偏右 3px 侵下列；
-	// ②v0.3.159 line-height:1：box 收窄 16px 但 sideways 八思巴字形視覺
-	//   寬 22px（字體行高）左右溢出 box 各 3px——左壓同列「他」字
-	//   （179-194 交疊 15px）、右侵下列＝「向右跑位更多」真機實錘；
+	// ② line-height:1：box 收窄 16px 但 sideways 八思巴字形視覺
+	// 寬 22px（字體行高）左右溢出 box 各 3px——左壓同列「他」字
+	// （179-194 交疊 15px）、右侵下列＝「向右跑位更多」真機實錘；
 	// ③line-height:1.4＋vertical-align:top：box 174-196（22px 容字形
-	//   22px）、不侵下列（199 起）、與列起邊僅差 1px——最優。
+	// 22px）、不侵下列（199 起）、與列起邊僅差 1px——最優。
 	span.style.setProperty("line-height", "1.4");
 	span.style.setProperty("vertical-align", "top");
 	const stack = buildScriptFontStack(script);
@@ -139,7 +139,7 @@ function applyIslandStyle(span: HTMLElement, script: ScriptId): void {
  * 冪等：已有島標的元素跳過；已是島內文本不重入（TreeWalker 不入 span 子樹
  * 由 span 過濾器擋）。
  *
- * v0.3.68 迟到兜底：首輪拆殼時正文可能未掛（官方漸進渲染／快照注入後到），
+ *  迟到兜底：首輪拆殼時正文可能未掛（官方漸進渲染／快照注入後到），
  * 外部重調源不可靠（x01/x09 實證：szTag 已掛、島恆 0）——掛 MutationObserver
  * 觀察 root 子樹新增文本節點，自動補拆（防重：全量碼位快篩＋島標防重入；
  * observer 每 root 一個、root 移除時斷開）。
@@ -158,7 +158,7 @@ const activeObserverRoots = new Set<HTMLElement>();
 export function applyGrasslandIslands(root: HTMLElement): void {
 	if (tornDownRoots.has(root)) return; // 已拆除：不重掃不重掛（防卸載後復活）
 	try {
-		// v0.3.145（既定裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
+		// （既定裁定）：編輯態停用草地島——CM6 對編輯器 DOM 有控制權，
 		// 外部 replaceChild 插島被立即回滾（cf228/229 實錘 1s 內島數歸 0），
 		// 掛了也是白掛還白付 TreeWalker 成本；編輯態字形由 cm-content 字體修復
 		// 內嵌族 fallback 供給。閱讀態（preview sizer）不受影響。
@@ -179,7 +179,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 		while ((n = walker.nextNode())) targets.push(n as Text);
 		for (const t of targets) splitGrasslandRuns(t);
 		// 迟到兜底 observer：一次掛上常駐（root 存續期內新增文本自動補拆）。
-		// v0.3.143（P0 性能修）：實測滿/蒙文直排插入 ≥4 字元即渲染進程無限凍結
+		// （P0 性能修）：實測滿/蒙文直排插入 ≥4 字元即渲染進程無限凍結
 		// （100% CPU >30min，cf204-213 實錘）——舊回調無 debounce 且處理自身
 		// mutation 再觸發，每次擊鍵 O(全 root) TreeWalker 重掃失控。修三件：
 		// ① mutation 範圍過濾：僅處理「新增了含草地字符的文本節點」的記錄；
@@ -208,7 +208,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 							if (!el || el.closest(".li-grassland-island")) continue;
 							const tx = t.textContent ?? "";
 							if (!tx) continue;
-							// v0.3.144：512 上限只作「快篩捷徑」——過大文本直接觸發全掃，
+							// 512 上限只作「快篩捷徑」——過大文本直接觸發全掃，
 							// 不得靜默丟棄（大段蒙文粘貼漏拆實錘隱患）。
 							if (tx.length > 512 || GRASS_RE.test(tx)) { relevant = true; break; }
 						}
@@ -237,7 +237,7 @@ export function applyGrasslandIslands(root: HTMLElement): void {
 					// 取證 debug 已移除（mutation handling failed）
 				}
 			});
-			// v0.3.144：補 characterData——CM6 contenteditable 拼寫修正/normalize()
+			// 補 characterData——CM6 contenteditable 拼寫修正/normalize()
 			// 就地改寫文本不產生 addedNodes，舊配置漏掉此類合法更新。
 			mo.observe(root, { childList: true, subtree: true, characterData: true, characterDataOldValue: false });
 			islandObservers.set(root, mo);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 quasicry
 /**
- * preview-snapshot-cache —— 直排閱讀模式渲染快照緩存（v0.3.55，既定裁定方案 C＝快照緩存＋後台預熱）
+ * preview-snapshot-cache —— 直排閱讀模式渲染快照緩存（，既定裁定方案 C＝快照緩存＋後台預熱）
  *
  * 病根：直排首次開檔延遲＝官方全量解析＋掛載重子樹（0.3.40 虛擬化只治「掛載後滾動」，
  * 首屏解析沒繞過；CPU 降速真機 1-2s 級）。二次開同一檔時，解析結果（HTML）與上次完全
@@ -42,7 +42,7 @@ const hashStr = (s: string): string => {
 /**
  * 內容簽名：檔案路徑＋原文。直排橫排共用（快照本身是橫排語義 HTML，
  * 注入目標容器由調用方保證同書向）。
- * v0.3.234 起緩存鍵改用 previewCacheFlowKey（path@flow，無 hash）——
+ *  起緩存鍵改用 previewCacheFlowKey（path@flow，無 hash）——
  * 注入時刻 view.data 不可用（e55），hash 無法計算；新鮮度由
  * previewCacheSetStat/previewCacheStatMatch（mtime/size）核對。
  * 本函數保留供舊調用點兼容。
@@ -56,7 +56,7 @@ export function previewCacheKey(path: string, raw: string): string {
 	return `${path}@${flow}#${hashStr(raw)}`;
 }
 
-/** v0.3.234 緩存鍵（無內容 hash 版）：書向維度同 previewCacheKey。 */
+/**  緩存鍵（無內容 hash 版）：書向維度同 previewCacheKey。 */
 export function previewCacheFlowKey(path: string): string {
 	const flow = document.body.classList.contains("li-vert-rl")
 		? "rl"
@@ -64,13 +64,13 @@ export function previewCacheFlowKey(path: string): string {
 	return `${path}@${flow}`;
 }
 
-/** 是否有緩存可命中（v0.3.234 stat 版：key 不含內容 hash，新鮮度由調用方以 mtime/size 核對） */
+/** 是否有緩存可命中（ stat 版：key 不含內容 hash，新鮮度由調用方以 mtime/size 核對） */
 export function previewCacheHas(key: string): boolean {
 	return cache.has(key);
 }
 
 /**
- * v0.3.234 stat 對（e55 定讞）：官方漸進掛載期間 view.data 不可用
+ *  stat 對（e55 定讞）：官方漸進掛載期間 view.data 不可用
  * （TypeError: mv.data is not a function）——內容 hash 無法在注入時刻算出。
  * 改為 put 時記 stat（mtime/size），注入時同步讀 TFile.stat 核對一致才注入。
  */
@@ -97,7 +97,7 @@ function take(key: string): CacheEntry | null {
 /** 存快照（LRU 淘汰最舊） */
 export function previewCachePut(key: string, sizer: HTMLElement): void {
 	try {
-		// v0.3.235 警示（真機症狀「加載到中途後面內容沒有」定讞）：本函數以
+		// 警示（真機症狀「加載到中途後面內容沒有」定讞）：本函數以
 		// sizer children 為源——虛擬化器卸載過後 sizer 內是 ph 空殼，存進快照
 		// ＝注入態後半文檔空白。改用 previewCachePutFromSections（官方 sections
 		// el 為源，卸載段 el 仍在記憶體、outerHTML 完整且與 sections 1:1 對齊）。
@@ -106,11 +106,11 @@ export function previewCachePut(key: string, sizer: HTMLElement): void {
 			(e) => e.instanceOf(HTMLElement) && !e.classList.contains("markdown-preview-pusher"),
 		) as HTMLElement[];
 		if (kids.length < 3) return; // 過小文檔不值得緩存（渲染本來就快）
-		// v0.3.235 防污閘：含 ph 空殼＝快照殘缺，拒存（寧可 cache miss 走慢路）
+		// 防污閘：含 ph 空殼＝快照殘缺，拒存（寧可 cache miss 走慢路）
 		if (kids.some((el) => el.dataset.liVirtPh === "1")) return;
 		const segments = kids.map((el) => ({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) }));
 		cache.set(key, { hash: key, segments, count: kids.length, ts: Date.now() });
-		// v0.3.242（審計高修）：LRU 淘汰時同步 delete statMap 對應 key——statMap
+		// （審計高修）：LRU 淘汰時同步 delete statMap 對應 key——statMap
 		// 舊版只進不出（LRU 只清 cache）＝長會話無限累積。
 		while (cache.size > MAX_ENTRIES) {
 			let oldest: string | null = null;
@@ -123,7 +123,7 @@ export function previewCachePut(key: string, sizer: HTMLElement): void {
 }
 
 /**
- * v0.3.235 sections 源快照（真機「加載到中途後面內容沒有」定讞）：
+ *  sections 源快照（真機「加載到中途後面內容沒有」定讞）：
  * sizer children 源受虛擬化卸載污染（遠段已換 ph 空殼）——改從官方
  * renderer.sections[i].el 取 outerHTML：卸載段 el 仍被官方持有（detached
  * 但內容完整）、天然與 sections 1:1 對齊、不受滾動卸載時序影響。
@@ -142,7 +142,7 @@ export function previewCachePutFromSections(
 			segments.push({ html: el.outerHTML, dynamic: !!el.querySelector(DYNAMIC_SEL) });
 		}
 		cache.set(key, { hash: key, segments, count: segments.length, ts: Date.now() });
-		// v0.3.242（審計高修）：LRU 淘汰同步清 statMap（同 previewCachePut）
+		// （審計高修）：LRU 淘汰同步清 statMap（同 previewCachePut）
 		while (cache.size > MAX_ENTRIES) {
 			let oldest: string | null = null;
 			let ots = Infinity;
@@ -158,7 +158,7 @@ export function previewCachePutFromSections(
 
 /** 淘汰指定 key（檔案編輯／切書向時調用） */
 export function previewCacheDrop(pathPrefix: string): void {
-	// v0.3.242（審計中修）：舊 startsWith 全串比對會把 `a.md@rl` 連 `a.md2@rl`
+	// （審計中修）：舊 startsWith 全串比對會把 `a.md@rl` 連 `a.md2@rl`
 	// 一起誤刪（前綴無邊界）。改對 @ 前的 path 部分比對，且要求邊界——精確相等
 	// （檔案 drop）或前綴止於 `/`（目錄批量 drop 語義，gate 契約保留）。
 	const dropOne = (map: Map<string, unknown>): void => {
@@ -169,7 +169,7 @@ export function previewCacheDrop(pathPrefix: string): void {
 		}
 	};
 	dropOne(cache);
-	// v0.3.242（審計中修）：同步清 statMap——舊版只清 cache，statMap 只進不出
+	// （審計中修）：同步清 statMap——舊版只清 cache，statMap 只進不出
 	// ＝長會話下無限累積（含已刪檔/已換書向的舊 key）。
 	dropOne(statMap);
 }
@@ -185,12 +185,12 @@ function htmlToEl(html: string): Element | null {
 
 /**
  * 快照注入：把緩存段重建為元素插進 sizer（清掉官方已掛段落）。
- * v0.3.234 返回注入元素陣列（與官方 renderer.sections 逐位對齊用——
+ *  返回注入元素陣列（與官方 renderer.sections 逐位對齊用——
  * 調用方將 sections[i].el 換為本陣列元素＋rendered=true，官方即認可
  * 替換不再重掛＝e20 舊方案被 batch replace 的教訓根除）。
  * 注入後不主動觸發虛擬化——調用方（schedulePreviewVirtualizer 輪詢）會接管。
  *
- * v0.3.253（震盪排查 r9 Profiler 定讞）：舊版 2002 段逐段 DOMParser.parseFromString
+ * （震盪排查 r9 Profiler 定讞）：舊版 2002 段逐段 DOMParser.parseFromString
  * ＝106ms 單段自體成本＋與官方掛載同窗互搶主線程（lt 曲線 1.2~1.7s 集中 20 個
  * 長任務、ltMax 483ms＝真機彈幀殘留）。修兩層：
  * ① 逐段 DOMParser 改 createContextualFragment 單次批量解析（瀏覽器原生
@@ -232,7 +232,7 @@ export function previewCacheInject(key: string, sizer: HTMLElement): HTMLElement
 }
 
 /**
- * v0.3.242（審計高修）：動態段重掛通路——快照注入把 canvas/iframe/video/
+ * （審計高修）：動態段重掛通路——快照注入把 canvas/iframe/video/
  * input/footnotes 段以靜態 outerHTML 頂替＋rendered=true（main.ts 對齊注入），
  * 舊版無任何「交回官方重掛」通路＝交互元素全死（DYNAMIC_SEL 只寫 dataset 標，
  * 註釋宣稱會重掛、代碼沒有）。本函數由 main.ts 注入後調用：對動態段恢復

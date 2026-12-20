@@ -28,7 +28,7 @@ import { StateEffect } from "@codemirror/state";
 
 const PANGU_ON_CLASS = "li-pangu-on";
 
-/** v0.3.178：設置頁開關即時生效——派發強制重算（toggle 不觸發 CM update）。 */
+/** 設置頁開關即時生效——派發強制重算（toggle 不觸發 CM update）。 */
 export const forcePanguRefresh = StateEffect.define<null>();
 
 export function buildPanguExtension(): Extension[] {
