@@ -3738,23 +3738,14 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
    反向＝真機「書寫方向亂序」。恢復 rl 鏡像＝格內文字與文檔同向。
    嵌套 CM scroller/content（官方 cell 編輯器）同步鏡像。 */
 
-/* 0.3.280 反轉 0.3.279＋表頭帶釘邊（sticky thead）——0.3.279 的 r9 鏡像
-   （wrapper height/min-height max-content）讓超長表頭單列縱走 2968px：
-   桌面真機「文字不折行溢出頁面」＋移動端表頭失去原生皮膚形態（用戶兩症
-   實錘）。裁定反轉：超長表頭回歸官方原生行為＝在格內沿 block 軸折行
-   （帶加寬、表格加寬、widget 橫滾——與橫排原生表格「行加高、頁豎滾」
-   完全鏡像）。橫滾代價由 sticky 釘邊消源：表頭帶 block-start（rl＝物理
-   右緣）釘在 widget 滾動口右緣，任何 pan（點格官方 cell.scrollIntoView
-   scrollBy／鍵盤讓位／用戶慣性）表頭恆在——「點擊漂移／未點擊不可見」
-   的機制性根治（不依賴滾位復位）。不透明背景＝釘邊重疊 tbody 帶時不透
-   字；z-index 5 < 彈窗 10＝彈窗恆在上。桌面 CDP 已驗釘邊幾何；移動端
-   WebView（Chromium 同源，表格 sticky 支持同族）待真機復測。 */
-body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget table thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 5;
-  background: var(--background-primary);
-}
+/* 0.3.281 反轉 0.3.280（既定裁定：點擊表格＝表頭回未點擊位置，不做右緣
+   釘邊）——0.3.280 的 sticky thead 在 pan 發生時把表頭黏在滾動口右緣＝
+   「點擊時表頭向右跑位」態本身（把手錨在內容座標＝與 sticky 表頭錯位）。
+   裁定鏈回歸 0.3.280 折行態（超長表頭格內折行＝原生行為、帶加寬、widget
+   橫滾），橫滾代價不再用 sticky 消源，改由守衛「輕點消源」承擔：輕點
+   表格後 500ms 短窗內官方 caret scrollIntoView 的橫向 scrollBy 回寫點擊前
+   滾位（editor-scroll-guard.ts 0.3.281 tapAnchorScroll 鏈）——表頭恆在
+   內容座標＝點擊態與未點擊態同位，把手自然對齊。sticky 規則整段撤除。 */
 
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget td .table-cell-wrapper,
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .cm-table-widget th .table-cell-wrapper,

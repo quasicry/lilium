@@ -107,6 +107,17 @@ export function installEditorScrollGuard(opts: {
   // line+ch 序列化），pointerdown 時記基準、短窗內比對。
   const SELECTION_WINDOW_MS = 400;
   const SELECTION_JUMP_PX = 120;
+  // 0.3.281 輕點消源（點擊表格＝表頭回未點擊位置，不釘右緣）：rl 編輯態
+  // 表格上「無位移輕點」後 500ms 短窗內，任一橫向滾動容器（外層 scroller／
+  // widget 本體）橫漂 >8px 即回寫點擊前快照＝官方 caret scrollIntoView 的
+  // scrollBy 消源；用戶滑動（touchstart 起手）不 arm＝零誤傷；滑動會話後
+  // pointerup 落表格才 arm——選字 pan（真選字）由 276/A 短窗先判（撤銷後
+  // return 不再進本閘）；快照取「點擊前」值，撤銷後 lastStable 同步重錨，
+  // 常駐簽名守衛不把恢復本身當跳變。
+  const TAP_WINDOW_MS = 500;
+  const TAP_DRIFT_PX = 8;
+  let tapGuardUntil = 0;
+  let tapAnchorScroll = 0;
   let selectionArmUntil = 0;
   let selectionSnapshot = "";
   const selSnapshotOf = (): string => {
@@ -120,6 +131,10 @@ export function installEditorScrollGuard(opts: {
     const target = ev.target as Element | null;
     if (target && target.closest?.(".cm-table-widget")) {
       selectionSnapshot = selSnapshotOf();
+      // 0.3.281 輕點消源：點擊落表格即取「點擊前」橫滾錨（外層 scroller
+      // 為準——官方 pan 寫它；widget 本體橫滾由 scroll 跟蹤補位）。
+      const sc = opts.activeScroller();
+      if (sc) tapAnchorScroll = sc.scrollLeft;
     }
   };
   document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
@@ -128,6 +143,10 @@ export function installEditorScrollGuard(opts: {
     const target = ev.target as Element | null;
     if (target && target.closest?.(".cm-table-widget")) {
       selectionArmUntil = Date.now() + SELECTION_WINDOW_MS;
+      // 0.3.281 輕點守衛 arm：pointerup 落表格＝輕點結束，短窗開始。
+      // 滑動手勢不會走到這（touchstart 已清窗且 pointerup 後臂由
+      // onPointerDown 每次重設）——輕點＝按下與抬起間視口未動。
+      tapGuardUntil = Date.now() + TAP_WINDOW_MS;
     }
   };
   document.addEventListener("pointerup", onPointerUp, { capture: true, passive: true });
@@ -137,6 +156,21 @@ export function installEditorScrollGuard(opts: {
     const sc = opts.activeScroller();
     if (!sc || sc !== curEl) return;
     const sl = sc.scrollLeft;
+    // 0.3.281 輕點消源（先於 276/A 短窗）：輕點表格後短窗內橫漂 >8px＝
+    // 官方 caret scrollIntoView 的 pan——回寫點擊前快照＋重錨 lastStable。
+    // 方向閘 towardEdge：僅「遠離原點」（|sl| 增大，rl＝朝文檔開頭/表頭側）
+    // 的漂移撤銷；用戶朝表體的滾動（|sl| 收縮）放行。點擊態表頭恆在
+    // 未點擊位置＝「點擊時表頭跑位」消源；非輕點時段零干預。
+    if (Date.now() < tapGuardUntil) {
+      const drift = sl - tapAnchorScroll;
+      const towardEdge = Math.abs(sl) > Math.abs(tapAnchorScroll) + TAP_DRIFT_PX;
+      if (Math.abs(drift) > TAP_DRIFT_PX && towardEdge) {
+        sc.scrollLeft = tapAnchorScroll;
+        state.lastStable = tapAnchorScroll; // 重錨：恢復本身不算跳變
+        tapGuardUntil = 0;
+        return;
+      }
+    }
     // v0.3.258→259：選字短窗撤銷——加朝開頭方向閘（見上注釋）
     // v0.3.276 方案 A：真選字判定——selection 與 pointerdown 基準一致＝純滾動
     // 手勢，一律放行（rl 朝表頭滑動解禁）；selection 變化才執行撤銷。
@@ -181,6 +215,7 @@ export function installEditorScrollGuard(opts: {
   // 防禦）；桌面滑鼠點擊不受影響。
   const onTouchStart = (): void => {
     selectionArmUntil = 0;
+    tapGuardUntil = 0; // 0.3.281 滑動起手＝非輕點，消源窗即撤
   };
   document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
   const onTouchEnd = (): void => {

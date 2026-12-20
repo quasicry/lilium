@@ -79,3 +79,14 @@ assert.ok(src.includes("isRealSelection"), "276/A 真選字判定閘");
 assert.ok(src.includes('"pointerdown"'), "276/A pointerdown 記基準");
 assert.ok(src.includes('document.removeEventListener("pointerdown", onPointerDown'), "276/A 卸載摘除 pointerdown");
 console.log("[scroll-guard-gate] 276/A 增補 5 斷言通過");
+
+// 0.3.281 輕點消源（點擊表格＝表頭回未點擊位置，不釘右緣）：
+// 輕點快照 + 500ms 短窗 + 方向閘（遠離原點 pan 才撤）+ 卸載摘除
+assert.ok(src.includes("tapAnchorScroll"), "281 輕點橫漂錨（tapAnchorScroll 快照）");
+assert.ok(src.includes("tapGuardUntil"), "281 輕點守衛短窗（tapGuardUntil）");
+assert.ok(src.includes("TAP_WINDOW_MS = 500"), "281 輕點短窗常量 500ms");
+assert.ok(src.includes("TAP_DRIFT_PX = 8"), "281 輕點漂移閾 8px");
+assert.ok(src.includes("towardEdge"), "281 方向閘：僅遠離原點的 pan 撤銷");
+assert.ok(src.includes('document.removeEventListener("pointerup", onPointerUp'), "281 卸載摘除 pointerup");
+assert.ok(src.includes("lastStable = sl;"), "281 撤銷後重錨 lastStable");
+console.log("[scroll-guard-gate] 281 輕點消源 7 斷言通過");

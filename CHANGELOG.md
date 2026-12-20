@@ -739,5 +739,12 @@
 - 品牌與文檔文案清理：README／LICENSE／SECURITY／manifest description 更新。
 
 # Changelog
+## 0.3.281
+
+### fix(vertical)
+
+- **rl 編輯態表頭點擊漂移反轉修（0.3.280 sticky 撤除＋守衛輕點消源）**：既定裁定「點擊表格＝表頭回未點擊位置，不做右緣釘邊」。0.3.280 的 `thead th { position: sticky }` 在 pan 發生時把表頭黏在滾動口右緣＝跑位態本身（把手錨在內容座標＝與 sticky 表頭錯位）。裁定反轉：sticky 整段撤除；橫滾代價改由 editor-scroll-guard「輕點消源」承擔——輕點表格後 500ms 短窗內任一橫向滾動容器（外層 scroller）橫漂 >8px 即回寫點擊前快照（tapAnchorScroll），方向閘 towardEdge 僅撤遠離原點的 caret pan、用戶朝表體滾動放行；touchstart 起手即摘窗＝滑動零誤傷；撤銷後 lastStable 同步重錨（恢復本身不算跳變）。表頭恆在內容座標＝點擊態與未點擊態同位，把手自然對齊。
+- **門禁**：scroll-guard-gate 281 增補 7 斷言（tapAnchorScroll／tapGuardUntil／TAP_WINDOW_MS 500／TAP_DRIFT_PX 8／towardEdge／pointerup 卸載摘除／lastStable 重錨）；全池 140 過 0 失敗；tsc 0 error；build 0 error（17 warnings 存量）。
+
 
 All notable changes to this project will be documented in this file.
