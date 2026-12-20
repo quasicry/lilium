@@ -24,7 +24,7 @@
   {
    "w": "ན་མོ་རཏྣ་ཏྲ་ཡཱ་ཡ།",
    "rom": "na mo ratna tra yA ya<.>",
-   "rom2": "na mo rtna tar yA ya<.>"
+   "rom2": "na mo rtna tra yA ya<.>"
   },
   {
    "w": "པྲ་ཏི་ཧ་ན་པྲ་ཏི་ཧ་ན།",
@@ -34,12 +34,12 @@
   {
    "w": "ཨོཾ་བཛྲ་སཏྭ་ས་མ་ཡ༔",
    "rom": "oM bdzra satwa sa ma ya<|>",
-   "rom2": "oM bdzar stwa sa ma ya<|>"
+   "rom2": "oM bdzra stwa sa ma ya<|>"
   },
   {
    "w": "བཛྲ་སཏྭ་ཏྭེ་ནོ་པ༔",
    "rom": "bdzra satwa twe no pa<|>",
-   "rom2": "bdzar stwa twe no pa<|>"
+   "rom2": "bdzra stwa twe no pa<|>"
   },
   {
    "w": "སརྦ་སིདྡྷི་མྨེ་པྲ་ཡཙྪ༔",
@@ -49,7 +49,7 @@
   {
    "w": "བྷ་ག་ཝཱན྄་སརྦ་ཏ་ཐཱ་ག་ཏཱ་བཛྲ་མཱ་མེ་མུཉྩ༔",
    "rom": "bha ga wAn? sarba ta thA ga tA bdzra mA me ma<-><v-u><->nytsa<|>",
-   "rom2": "bha ga wAn? sarba ta thA ga tA bdzar mA me ma<-><v-u><->nya<->tsa<|>"
+   "rom2": "bha ga wAn? sarba ta thA ga tA bdzra mA me ma<-><v-u><->nya<->tsa<|>"
   },
   {
    "w": "བཛྲཱི་བྷ་བ་མ་ཧཱ་ས་མ་ཡ་སཏྭ་ཨཱ༔",
@@ -134,7 +134,7 @@
   {
    "w": "ན་མཤྩཎྜ་བཛྲ་ཀྲོ་དྷ་ཡ་ཧུ་ལུ་ཧུ་ལུ་ཏིཥྛ་ཏིཥྛ་བྷནྡྷ་བྷནྡྷ་ཧ་ན་ཧ་ན་ཨ་མྲྀཏེ་ཧཱུྃ་ཕཊ༔",
    "rom": "na ma<->shtsa<->NDa bdzra kro dha ya hu lu hu lu tiSTha tiSTha bha<->ndha bha<->ndha ha na ha na a mra<-><v--i><->ta<-><v-e> hAuM pha<->Ta<|>",
-   "rom2": "na ma<->sha<->tsa<->Na<->Da bdzar kro dha ya hu lu hu lu tiSTha tiSTha bha<->ndha bha<->ndha ha na ha na a ma<->ra<-><v--i><->ta<-><v-e> hAuM pha<->Ta<|>"
+   "rom2": "na ma<->sha<->tsa<->Na<->Da bdzra kro dha ya hu lu hu lu tiSTha tiSTha bha<->ndha bha<->ndha ha na ha na a mra<-><v--i><->ta<-><v-e> hAuM pha<->Ta<|>"
   },
   {
    "w": "ཨོཾ་བཛྲ་ཨ་མྲྀཏ་ཀུཎྜ་ལཱི་ཧ་ན་ཧ་ན་ཧཱུྃ་ཕཊ༔",
@@ -159,7 +159,7 @@
   {
    "w": "ཡཿ་པྲཏཱིཏྱསམུཏྤཱདཾ་པྲཔཉྩོཔཤམཾ་ཤིབམ་།",
    "rom": "yH pra<->ta<-><v-A><-><v-i><->tya<->sa<->ma<-><v-u><->tpa<-><v-A><->da<-><v-M> pra<->pa<->nytsa<-><v-o><->pa<->sha<->ma<-><v-M> sha<-><v-i><->ba<->ma<ts><.>",
-   "rom2": "yH pa<->ra<->ta<-><v-A><-><v-i><->tya<->sa<->ma<-><v-u><->ta<->pa<-><v-A><->da<-><v-M> pa<->ra<->pa<->nya<->tsa<-><v-o><->pa<->sha<->ma<-><v-M> sha<-><v-i><->ba<->ma<ts><.>"
+   "rom2": "yH pra<->ta<-><v-A><-><v-i><->tya<->sa<->ma<-><v-u><->ta<->pa<-><v-A><->da<-><v-M> pra<->pa<->nya<->tsa<-><v-o><->pa<->sha<->ma<-><v-M> sha<-><v-i><->ba<->ma<ts><.>"
   }
  ],
  "epub": {
@@ -350,6 +350,11 @@
     "w": "ལེནྡྲའི",
     "rom": "la<-><v-e><->ndra<->'a<-><v-i>",
     "rom2": "la<-><v-e><->na<->dra<->'a<-><v-i>"
+   },
+   {
+    "w": "མལླ",
+    "rom": "malla",
+    "rom2": "mlal"
    }
   ],
   "tibetan-epub-corpus12.json": [

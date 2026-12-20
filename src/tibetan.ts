@@ -837,7 +837,13 @@ function buildTibetan(p: Parsed): string {
     // 0F4E+0F9C、padma 0F51+0FA8、karma/sarba/kalpa/karka 同構。
     // 例外：ratna 語料 ta sub（0F9F）——ta 不適用，維持例外清單。
     const isSub0 = p.subs[0] === sub && !p.subForced;
-    const midSuper = (isSub0 && (p.mainYa === true || !SUB0_SUBSET.has(sub)));
+    // v0.3.281 修（存量紅燈 bkra shis / sgra bla ma 往返實錘）：midSuper 主碼位
+    // 例外限縮到「真中段」——subs.length > 1 時 subs[0] 才可能用主碼位形（語料
+    // 三層堆疊定讞 badzra/indra/karma 型）；單下加（subs.length === 1）是堆疊
+    // 最末位，規範字形恆 subjoined（bkra=0FB2/bla=0FB3/gza=0FAF），舊條件把
+    // 單下加 r/l/z 等誤出主碼位＝往返碎裂。mainYa 顯式點（g.yung 主碼位 ya）
+    // 不受長度限制，維持特例。
+    const midSuper = (isSub0 && (p.mainYa === true || (p.subs.length > 1 && !SUB0_SUBSET.has(sub)) || (p.subs.length === 1 && sub !== "r" && sub !== "l" && !SUB0_SUBSET.has(sub)) || (p.subs.length === 1 && (sub === "r" || sub === "l") && p.vowel !== null)));
     const subCp =
       midSuper ? base :
       sub === "y" ? 0x0fb1 :
