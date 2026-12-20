@@ -28,6 +28,7 @@ class Plugin {
   /* 直排選取接管（CM6 擴展）註冊。真實 Obsidian 為 Plugin 方法，
      mock 只記錄，供斷言使用。 */
   registerEditorExtension(ext) { (this._editorExtensions ||= []).push(ext); return ext; }
+  registerMarkdownPostProcessor(fn) { (this._mdPostProcessors ||= []).push(fn); return fn; }
   /* 全域滾輪攔截（capture）。mock 的 document / body 未必實現
      事件接口，故加 try 保護——無 DOM 事件能力時僅記錄，不拋錯。 */
   registerDomEvent(el, type, handler, opts) {
@@ -104,6 +105,15 @@ class Editor {}
 
 function normalizePath(p) { return String(p).replace(/\\/g, "/"); }
 
+/* Platform 樁（0.3.281 device-smoke harness 債同步補齊）：src value import 引用
+   Platform.*——headless 測試統一桌面態；裝置模擬（device-mock）在 makeApp(mobile)
+   內按環境重寫字段。 */
+const Platform = {
+  isMobile: false, isDesktopApp: true, isIosApp: false,
+  isMacOS: false, isWin: false,
+};
+function setIcon(el, iconId) { if (el && typeof el.setIcon === "function") el.setIcon(iconId); }
+
 class MarkdownRenderer {
   static async render() { return ""; }
 }
@@ -151,7 +161,7 @@ function makeEl(tag) {
     appendChild(c) { return c; }, removeChild() {}, remove() {},
     setAttribute() {}, getAttribute() { return null; }, addEventListener() {},
     querySelector() { return null; }, querySelectorAll() { return []; }, children: [],
-    setIcon() {}, empty() {},
+    setIcon() {}, empty() {}, setText(t) { this.textContent = String(t); },
   };
   el.toggleClass = (c, f) => el.classList.toggle(c, f);
   el.addClass = (c) => el.classList.add(c);
@@ -203,9 +213,22 @@ if (typeof globalThis.window === "undefined" || !globalThis.window.addEventListe
   }));
   globalThis.window = winStub;
 }
+/* Obsidian 全局 createEl（bundled-fonts 建 <style> 等用）——headless 補樁，
+   語義等價 document.createElement。 */
+/* Obsidian 全局 activeDocument（直排基建等讀當前文檔）——真實語義是「值」
+   （main.ts 405/419/515 直接當 document 用），且隨環境切換動態跟隨——
+   getter 形態，device-mock makeApp(mobile) 重寫 globalThis.document 後
+   activeDocument 自動跟隨新 doc。 */
+if (!Object.getOwnPropertyDescriptor(globalThis, "activeDocument")) {
+  Object.defineProperty(globalThis, "activeDocument", { get: () => globalThis.document, configurable: true });
+}
+if (typeof globalThis.createEl === "undefined") {
+  globalThis.createEl = (tag) => globalThis.document.createElement(tag);
+}
 if (typeof globalThis.document === "undefined") {
   const docBody = makeEl("body");
   globalThis.document = {
+    head: makeEl("head"),
     body: docBody,
     // documentElement 亦須備（CodeMirror 頂層瀏覽器偵測讀
     // document.documentElement.style——缺了會炸 import 期，device-smoke 實錘）。
@@ -222,7 +245,7 @@ module.exports = {
   ButtonComponent, DropdownComponent, Menu, MarkdownRenderer, Notice,
   getFrontMatterInfo, arrayBufferToBase64, debounce, requestUrl,
   EditorSuggest, MarkdownView, TFolder, Editor, normalizePath,
-  addIcon,
+  addIcon, Platform, setIcon, activeDocument,
   // 僅作類型佔位的值符號（插件以 value import 引入，但僅作類型使用）
   App: class {}, TFile: class {}, WorkspaceLeaf: class {},
 };
