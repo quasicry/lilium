@@ -154,7 +154,7 @@
 ## 0.3.47
 
 ### Fixed
-- **值殼拆包 iPad 失效修＋面板去污染（用戶實測兩令）**：
+- **值殼拆包 iPad 失效修＋面板去污染（實測兩項）**：
   1. **iPad 修**：0.3.46 拆包只在 refreshVerticalFlow 勾掛瞬間跑一次——官方面板重渲染（leaf 切換、屬性編輯後重掛 metadata-container）把拆包 span 整體丟棄，桌面時序碰巧覆蓋、iPad 時序不同＝落空。新增 `installMetadataObserver()`（onload 安裝、onunload 摘除）：MutationObserver 守 body 子樹，新掛 `metadata-input-longtext` 自動重拆包——時序無關，任何重掛路徑都覆蓋。
   2. **面板去污染**：①CSS 作用域——屬性面板段 17 條規則前綴從 `body.li-editor-vertical-active`（body 級＝命中所有 leaf 含橫排）收窄到 leaf 級 `data-li-flow="vert"`（refreshVerticalFlow 為每個 markdown leaf 打標）。②DOM 去污染——切橫排時 `applyMetadataColWidths()` 拆還原：把拆包值殼展開回純文字（CDP 實錘切橫排後 valSpanCount 95 殘留→修後 0）。
 - 實證：直排 leaf 拆包 span 在（漢字 h21 推進正常）；切橫排後四 leaf 值殼 valSpanCount 全 0、writing-mode 回官方 horizontal-tb 原值；門禁 130/0＋build 0。
@@ -177,7 +177,7 @@
 ## 0.3.43
 
 ### Fixed
-- **直排閱讀虛擬化兩大缺陷修正（用戶回報「效果不夠流暢」＋再確認無損觸發的全面審計定讞）**：
+- **直排閱讀虛擬化兩大缺陷修正（實測回報流暢度不足＋再確認無損觸發的全面審計定讞）**：
   1. **offsetLeft 直排失真**：CDP 實錘直排下 `el.offsetLeft` 語義失真（mod-header offL=33 vs rect 內 x=1；offsetParent 是 preview-view 非 sizer）＝快照 x 全錯→sweep off 判定恆真。改用 `getBoundingClientRect()` 相對 sizer 的 x。
   2. **快照全量重建剔除卸載段條目**（真兇）：poll 每輪 snapshot 以樹上段重建 Map，**已卸載段條目被剔除**→sweep 遍歷快照看不到它們→插回分支永不觸發——0.3.40-0.3.42 滾動後視口段停在佔位符（live 段恆 0-2）、僅初始 sweep「看似」生效。改**合併式**：繼承舊快照全部條目＋更新樹上段幾何。
 - 修後實證：滾動插回全通（x0 live 2 → x5000 live 18 → x10000 live 22 雙向對稱）；**內容無損逐字元對拍**：全程滾動累計見過段 297、串接文字 23248 字元＝官方全掛載基準（296 段＋23248 字元）完全一致；CPU4 感知開檔 tFirst 925ms、sweep 後活節點 297（0.3.40 為 2008ms/534——更優）。
@@ -190,7 +190,7 @@
 ## 0.3.41
 
 ### Fixed
-- 屬性面板三病糾偏（用戶實測回報 0.3.39 三處改錯）：
+- 屬性面板三病糾偏（實測回報 0.3.39 三處改錯）：
   1. **值文字方向**：0.3.39 sideways（全體側躺）撤——值文字回 `text-orientation: mixed`（漢字直立沿列、拉丁側躺）。list/date 類原方向本就正確（用戶明示「原本值的文字方向是對的」）；title/description 漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」。⚠️ layout 僵死陷阱（同動 display）在案續守。
   2. **鍵名吞字**：72px 列厚下鍵名豎排 input 被裁（title/source/author 全不可見實錘）——撤 min-height 0，恢復 input 自然高度（keyH 182 完整）。
   3. **列厚自適應**：純 CSS max-content 被官方 flex 鏈蓋掉（rowW 恆 144 實錘）——新增 `applyMetadataColWidths()`（main.ts）：量鍵名長度注入列厚 clamp(56,120)px（title 110／tags 96／其他 120 實證有別），refreshVerticalFlow 勾掛。
@@ -753,6 +753,7 @@
 
 - 表述中性化：CHANGELOG 既有條目中「用戶令／用戶報／用戶裁定」等歸因字眼清除（約 24 處），改以「已裁定／方案 C／實測回報」等中性表述；行為與版本記載零變更。
 - 源碼註釋同步清理（src/main.ts、src/settings.ts、src/vertical/table-row-align.ts 共 4 處）。
+- 二輪補清：源碼註釋與 styles.css 中「用戶實測／用戶回報／用戶真機」等歸因字眼清除（src 5 檔＋styles.css 3 處＋CHANGELOG 3 條），表述中性化，行為零變更。
 
 
 All notable changes to this project will be documented in this file.

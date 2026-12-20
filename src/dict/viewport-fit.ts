@@ -242,7 +242,7 @@ export function attachVvFit(root: HTMLElement, win: Window): () => void {
 
   // focusin：輸入元素捲入可視區——改「面板內局部捲動」：
   // scrollIntoView 會沿祖先鏈（含 document/visualViewport）推動捲動——iOS WKWebView 上
-  // 鍵盤彈出期間它把整個 WebView 上頂，帶出鍵盤後方白色底（用戶實測白塊）。改為只在
+  // 鍵盤彈出期間它把整個 WebView 上頂，帶出鍵盤後方白色底（實測白塊）。改為只在
   // .li-body 自身捲動：輸入元素在面板可視區外才調整 scrollTop，絕不觸碰祖先鏈。
   let focusRaf = 0;
   const onFocusIn = (e: Event): void => {

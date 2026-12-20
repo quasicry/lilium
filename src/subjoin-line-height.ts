@@ -116,7 +116,7 @@ const PAD_PROP = "--li-subjoin-pad";
  * .cm-line.li-sj-lh-N.HyperMD-codeblock padding-bottom 對照）——
  * bucket=ceil(lh)：3→0.75、4→1.25、5→1.75、6→2.25、7→2.75、8→3.25（每檔＋0.5）。
  * 修復：閱讀態原一律 0.5em，run>=2 時垂串深度遞增、缺口越檔越大，
- * Zanabazar 正文末行下疊下緣仍被後繼塊吃（用戶真機實錘，編輯態不受影響——
+ * Zanabazar 正文末行下疊下緣仍被後繼塊吃（真機實錘，編輯態不受影響——
  * 編輯態 fence 檔位表早已分檔）。線性式 0.25+0.5×bucket 與表值逐檔核對一致。
  */
 export function subjoinPadForText(text: string): number | null {

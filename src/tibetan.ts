@@ -1077,7 +1077,7 @@ export function tibetanToWylie(input: string, pref: TibAmbigPref = "auto"): stri
       // v0.3.149：explicit 判定跳過零寬/空白系字符（U+200B ZWSP、U+00A0 NBSP、
       // U+200A-200C 等）看真實 next——iPad/移動端實錘「tsheg+200B」序列在
       // 未清洗路徑下 200B 觸發 flush、buf 尾 tsheg 被判 EOF（next=0）誤輸出
-      // <ts>+200B（用戶真機迴歸）；跳過後依真實後續字符決定，行為與已清洗
+      // <ts>+200B（真機迴歸）；跳過後依真實後續字符決定，行為與已清洗
       // 路徑一致（雙保險：Ext 層入口清洗仍在）。
       let ni = ci + 1;
       while (ni < chars.length) {

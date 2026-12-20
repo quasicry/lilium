@@ -288,7 +288,7 @@ export class LiDictView extends ItemView {
         // （選中跟隨主題 accent 色；下方文字頁籤 li-tabs 頂層兩鈕同步撤除，見 renderTabs）。
         const topNow = this.activeTop();
         // B41a-f（2026-10-25 六輪迭代終案）：SVG 三條通路（setIcon 內建 id／inline path／
-        // addIcon+setIcon 官方註冊庫）桌面全綠但用戶移動端回報全敗（「只剩純色」），且
+        // addIcon+setIcon 官方註冊庫）桌面全綠但移動端實測回報全敗（「只剩純色」），且
         // CSS media 掃查、is-mobile 模擬、樣式表掃描均無異常——遠端無移動真機可除錯。
         // 終案采本 codebase 已被移動端長期驗證的 A2 通路：textContent 靜態字元圖示
         // （同書籤 '★/☆'、分享 '🖼'——字元渲染由系統字型保證，零 svg 管線依賴）。

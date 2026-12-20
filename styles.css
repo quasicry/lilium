@@ -2213,7 +2213,7 @@ body.li-editor-vertical-active .li-native-page .MJX-TEX {
    段落 padding-bottom 補垂串深度缺口（與編輯態 fence 同構：框內不被蓋）。
    r53：預留量改讀 --li-subjoin-pad（subjoin-line-height.ts subjoinPadForText
    按檔位寫入，與編輯態 fence 檔位表同構：run 越大垂串越深、預留越多）——
-   原固定 0.5em 對 run>=2 不足，Zanabazar 三層垂串下緣仍被吃（用戶真機複錘，
+   原固定 0.5em 對 run>=2 不足，Zanabazar 三層垂串下緣仍被吃（真機複錘，
    編輯態因 fence 檔位表分檔不受影響＝兩態差異根因）。 */
 .markdown-rendered p[style*="--li-subjoin-lh"],
 .markdown-rendered li[style*="--li-subjoin-lh"],
@@ -3732,7 +3732,7 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
    ——表頭裁切/跑位疊列/空白列——全是鏡像鏈衍生病；表頭位置已由
    0.3.255 表格骨架 vertical-rl 承擔＝表頭在右起始側，內部 lr 是
    lilith 線上驗證過的穩定態）。書寫方向錯位消源。 */
-/* v0.3.268（用戶真機回報反轉 0.3.264①）：格內 wrapper/嵌套 CM rl 鏡像
+/* v0.3.268（真機回報反轉 0.3.264①）：格內 wrapper/嵌套 CM rl 鏡像
    恢復（0.3.257 態）——「疊列」真兇已由 0.3.265/267 定讞＝行帶不等厚
    （非鏡像），鏡像是可接受態；而撤鏡像後格內文字 lr 推進與 rl 文檔
    反向＝真機「書寫方向亂序」。恢復 rl 鏡像＝格內文字與文檔同向。
@@ -4107,7 +4107,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    static 慣例使 indicator 與 title 各佔一行（indicator 行=行首右側，g05 幾何
    x140-171 vs title x121）。改 absolute 疊到 title 列頂端：以 heading 為錨
    （position:relative），inline-start 對齊 title 列、block-start 0＝字頂之上。
-   v0.3.81：用戶實測指示器未在「屬性」正上方＋零縮進貼字（zi2 幾何：ind x116-147
+   v0.3.81：實測指示器未在「屬性」正上方＋零縮進貼字（zi2 幾何：ind x116-147
    vs title x120-139 僅 4px 交疊、svg 24px 被壓成 h10 變形）。修正：指示器
    與 title 列軸心對齊（left 對準 title 列起點）＋block 方向（直排=縱向）
    上移讓出完整 24px 高＋間距 6px；svg 尺寸回正。
@@ -4428,7 +4428,7 @@ body.li-editor-vertical-active .markdown-source-view.mod-cm6 .cm-editor .cm-line
    indent-spacing 同源聯動（同值覆蓋，單把手）。**邊界披露**：
    逐行精確對齊（「> -」與「> 」同把手反向值、L4/L5 同類名不可
    分）＝唯 JS 可達——既定裁定 B（CSS 近似），JS 逐行方案未解禁。
-   v0.3.180-181（用戶回報「引用1 與 无序2 距離太大」連令續收）：
+   v0.3.180-181（實測回報「引用1 與 无序2 距離太大」續收）：
    45→38→30。**30＝CSS 可達下限**（debug295 實驗 27/24/22px 皆
    語法字元「>」「.」露出＝破版回潮；30 及以上乾淨）。引用內列
    表階 43px＝此把手終值；進引用階同步 30（兩階綁死，收引用內
