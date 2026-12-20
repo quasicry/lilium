@@ -575,7 +575,7 @@ export default class VerticalWriterPlugin extends Plugin {
         console.warn("[lilium] scroll guard 安裝失敗（已隔離）:", e);
       }
 
-      // v0.3.266（用戶裁定 E）：撤行帶拉齊——直排表格＝行帶不等厚常態
+      // v0.3.266（裁定 E）：撤行帶拉齊——直排表格＝行帶不等厚常態
       //（各帶厚＝自身內容寬，零留白；橫向格線不對齊是直排表格本質形態，
       // lr 表格行高亦隨內容不同；表頭帶在右起始側＝帶序語義正確）。
       // 掃描掛網拆除；一次性 cleanup 撤 0.3.265 殘留 inline 樣式＋observer。

@@ -221,7 +221,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
           const subject = encodeURIComponent(this.T("set.feedback.open"));
           window.open(`mailto:${email}?subject=${subject}`, "_blank");
         });
-        // 贊助按鈕已退役（v0.3.206 用戶令）：捐贈入口改走官方 manifest
+        // 贊助按鈕已退役（v0.3.206 ）：捐贈入口改走官方 manifest
         // fundingUrl（Obsidian 設置→第三方插件頁的官方捐贈連結）。
         const resetBtn = tabBar.createEl("button", {
           text: this.T("set.reset"),
@@ -250,7 +250,7 @@ export abstract class LiSettingsTabBase extends PluginSettingTab {
     consumeRequestedSettingsSection();
 
     if (section === "writing") {
-      // v0.3.206「書寫」分區（用戶令）：書向／書寫主題聚攏——
+      // v0.3.206「書寫」分區：書向／書寫主題聚攏——
       // showFlowToggle（直排切換入口顯隱）＋fontStackOverride（字體棧覆蓋）＋
       // verticalFlow（文檔書向四態下拉）。自 dict 分區遷入，邏輯逐字不變。
       // 介面語言（自 dict 分區遷入）

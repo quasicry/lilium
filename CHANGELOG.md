@@ -1,6 +1,6 @@
 ## 0.3.63
 
-- feat(vertical-fontfix-official-fontsettings)：接入官方「外觀→字型」設置（用戶令）。
+- feat(vertical-fontfix-official-fontsettings)：接入官方「外觀→字型」設置。
 
 ### 改動
 
@@ -15,7 +15,7 @@
 
 ## 0.3.62
 
-- feat(vertical-fontfix-userfonts)：用戶自裝字體兜底（用戶令「按方案補這層」）。
+- feat(vertical-fontfix-userfonts)：用戶自裝字體兜底（已裁定）。
 
 ### 改動
 
@@ -47,7 +47,7 @@
 
 ## 0.3.60
 
-- fix(vertical-han-overlap-fallback-ls)：字體族探測全滅保底層（用戶令補上）。
+- fix(vertical-han-overlap-fallback-ls)：字體族探測全滅保底層。
 
 ### 改動
 
@@ -99,7 +99,7 @@
 
 ### Added
 
-- 直排下筆記屬性面板改「點擊彈窗」（用戶裁定方案 A，官方路徑）：refreshVerticalFlow 對 vert leaf 首次注入官方 is-collapsed（data 標防重入，用戶手動展開後不強制收回；切回橫排即還原）；heading（Properties）點擊收展＝官方內建 listener（a02/a03 實錘雙向）。展開時 metadata-content 浮層化（absolute＋邊框圓角陰影＋max-width calc(100vw-60px) 視口內），不擠佔直排列；橫排面板零覆蓋。
+- 直排下筆記屬性面板改「點擊彈窗」（裁定方案 A，官方路徑）：refreshVerticalFlow 對 vert leaf 首次注入官方 is-collapsed（data 標防重入，用戶手動展開後不強制收回；切回橫排即還原）；heading（Properties）點擊收展＝官方內建 listener（a02/a03 實錘雙向）。展開時 metadata-content 浮層化（absolute＋邊框圓角陰影＋max-width calc(100vw-60px) 視口內），不擠佔直排列；橫排面板零覆蓋。
 
 ## 0.3.52
 
@@ -114,7 +114,7 @@
 ### Fixed
 
 - 外鏈圖示（方形右箭頭）自然位於值列尾：真病根＝圖示是 metadata-link-inner 官方背景圖（background-position 50% 100% 盒中央底部，d15 實錘），直排下 inner 繪製寬失真→圖示視覺疊值文字中間（d09/d14 實錘）。vert 島內錨定 100% 100%（盒右底）＝圖示貼值文字尾（d20 六倍 HD 實證 ellipsis 後緊跟，不疊字）。前版 flair（lucide-pencil 編輯圖示，hover 慣例）非此圖示。
-- Add property 隨面板摺疊：官方 is-collapsed 慣例隱藏 metadata-add-button（d02 實錘摺疊態仍顯示＋用戶令）。
+- Add property 隨面板摺疊：官方 is-collapsed 慣例隱藏 metadata-add-button（d02 實錘摺疊態仍顯示）。
 - collapse 指示器歸位列首：heading vertical-rl 後官方 absolute 定位指示器被頂緣裁半（d02 實錘），vert 島內改 static 隨 flow 佈局完整顯示（d17 實證）。
 
 ## 0.3.54
@@ -127,19 +127,19 @@
 
 ### Fixed
 
-- 直排正文代碼塊漢字疊印治癒（用戶裁定方案 C＋整套 vmtx 二進位解析；lilith v2.9.182「字體度量自適應」r121 機制移植）。病根 h 系列取證定讞：Chromium 直排 mixed 下代碼塊 monospace 棧對 fallback CJK 字形推進歸零（Range 字形矩形 h=0，iPad WebKit 無此缺陷）。三層架構（新檔 vertical/vertical-ls-fix.ts）：①vmtx/VORG 二進位確定值層——啟動時對內嵌字體（noto/siddham/doulos base64 在手）逐檔 readFontVerticalMetricsSync → font-registry fontVMetrics 索引（woff2/解析失敗降級）；②DOM 實測降級層（font-metrics.measureVerticalAdvanceEm，null 不緩存承襲）；③疊印快篩＋letter-spacing 校正——Range h=0 快篩閘門（寧可漏保不可誤傷）→ 疊印元素設 letter-spacing 1em（k10 實驗 zero 3~15→0；m03 取證 DOM probe 在「??」族名棧回報 1.0em 假值＝量測值不可信，校正直接取 target−0）。接線：preview 掛載兩輪＋layout-change 直排態重跑＋preview-virtualizer sweep 插回段補校正（sweep 重掛丟 data 標場景，m02 實錘 fixed 3→36）。校正值 1em 不可從量測推導（probe 假值），疊印即步進 0 定義。終驗：最重疊印區「语言种类/代码内容」4 倍 HD 逐字清晰；橫排零殘留（切橫排 cleanup 兩輪——teardown 把 detached 校正元素插回後才清得掉，m12/m15 實錘 withLS 69→0）。紅燈：letter-spacing 校正後 Range rects 合併＝zero rect 量測指標失效（校正後元素快篩不復觸發＝防重入自然成立，無功能影響）；vmtx 層現階段內嵌清單無 CJK 字體（v3.1.0 撤非 CJK 後 CJK 交系統棧）——機制完整落地，未來供 CJK 字體自動生效。
+- 直排正文代碼塊漢字疊印治癒（方案 C＋整套 vmtx 二進位解析；lilith v2.9.182「字體度量自適應」r121 機制移植）。病根 h 系列取證定讞：Chromium 直排 mixed 下代碼塊 monospace 棧對 fallback CJK 字形推進歸零（Range 字形矩形 h=0，iPad WebKit 無此缺陷）。三層架構（新檔 vertical/vertical-ls-fix.ts）：①vmtx/VORG 二進位確定值層——啟動時對內嵌字體（noto/siddham/doulos base64 在手）逐檔 readFontVerticalMetricsSync → font-registry fontVMetrics 索引（woff2/解析失敗降級）；②DOM 實測降級層（font-metrics.measureVerticalAdvanceEm，null 不緩存承襲）；③疊印快篩＋letter-spacing 校正——Range h=0 快篩閘門（寧可漏保不可誤傷）→ 疊印元素設 letter-spacing 1em（k10 實驗 zero 3~15→0；m03 取證 DOM probe 在「??」族名棧回報 1.0em 假值＝量測值不可信，校正直接取 target−0）。接線：preview 掛載兩輪＋layout-change 直排態重跑＋preview-virtualizer sweep 插回段補校正（sweep 重掛丟 data 標場景，m02 實錘 fixed 3→36）。校正值 1em 不可從量測推導（probe 假值），疊印即步進 0 定義。終驗：最重疊印區「语言种类/代码内容」4 倍 HD 逐字清晰；橫排零殘留（切橫排 cleanup 兩輪——teardown 把 detached 校正元素插回後才清得掉，m12/m15 實錘 withLS 69→0）。紅燈：letter-spacing 校正後 Range rects 合併＝zero rect 量測指標失效（校正後元素快篩不復觸發＝防重入自然成立，無功能影響）；vmtx 層現階段內嵌清單無 CJK 字體（v3.1.0 撤非 CJK 後 CJK 交系統棧）——機制完整落地，未來供 CJK 字體自動生效。
 
 ## 0.3.56
 
 ### Fixed
 
-- 直排摺疊指示器歸位「Properties」字頂上方（用戶令）：vertical-rl 下官方 absolute 慣例被頂緣裁半（0.3.53 改 static 後指示器佔獨立行＝字右側行首，g05 幾何 x140-171 vs title x121 實錘）；vertical 父下邏輯 inset（inset-block-start/end）實測定位到字尾（g08 兩輪試錘）＝邏輯軸 absolute 在直排反直覺，改物理座標 top:-2px/left:0 相對 heading 錨。終驗 ind y116 貼 title y122 字頂（5 倍 HD）＋展開態浮層 888×490 脫流交互不受影響＋摺疊佔位 96px 延續。
+- 直排摺疊指示器歸位「Properties」字頂上方：vertical-rl 下官方 absolute 慣例被頂緣裁半（0.3.53 改 static 後指示器佔獨立行＝字右側行首，g05 幾何 x140-171 vs title x121 實錘）；vertical 父下邏輯 inset（inset-block-start/end）實測定位到字尾（g08 兩輪試錘）＝邏輯軸 absolute 在直排反直覺，改物理座標 top:-2px/left:0 相對 heading 錨。終驗 ind y116 貼 title y122 字頂（5 倍 HD）＋展開態浮層 888×490 脫流交互不受影響＋摺疊佔位 96px 延續。
 
 ## 0.3.55
 
 ### Added
 
-- 直排閱讀模式渲染快照緩存＋後台預熱（用戶裁定方案 C）：新增 vertical/preview-snapshot-cache.ts——首次渲染完成後存 preview HTML 快照（LRU 5 檔），二次開檔 sizer 空窗期注入跳過解析渲染。實測重開 1772/1285/1307ms（首開 ~7000ms，降 ~80%）。保真措施：①含 canvas/iframe/video/input/contenteditable 的動態段標記 data-li-snap-dynamic 不凍結交互；②注入後 100ms 補採虛擬化快照（f05/f06 實錘不重採則 sweep 恆卸載不插回 maxLive 3685）；③逐字元對拍 seenChars 23248＝0.3.43 基線一致無損；④vault modify 事件即棄該檔快照（編輯失效）；⑤僅直排態讀寫，橫排零污染。
+- 直排閱讀模式渲染快照緩存＋後台預熱（方案 C）：新增 vertical/preview-snapshot-cache.ts——首次渲染完成後存 preview HTML 快照（LRU 5 檔），二次開檔 sizer 空窗期注入跳過解析渲染。實測重開 1772/1285/1307ms（首開 ~7000ms，降 ~80%）。保真措施：①含 canvas/iframe/video/input/contenteditable 的動態段標記 data-li-snap-dynamic 不凍結交互；②注入後 100ms 補採虛擬化快照（f05/f06 實錘不重採則 sweep 恆卸載不插回 maxLive 3685）；③逐字元對拍 seenChars 23248＝0.3.43 基線一致無損；④vault modify 事件即棄該檔快照（編輯失效）；⑤僅直排態讀寫，橫排零污染。
 - 預熱：虛擬化安裝後輪詢觀察 sizer 段數達標即存快照（16s 上限防呆）。
 
 ### 已知紅燈（非本版引入）
@@ -149,7 +149,7 @@
 ## 0.3.48
 
 ### Changed
-- **直排屬性面板重裁定＝橫排島（用戶令「改為橫排島，用官方原生樣式；橫排面板已被污染」）**：直排面板適配全鏈（v0.3.36-0.3.47：key 裁字、值欄直排化、列厚自適應、sideways/mixed 拉鋸、漢字拆包、Observer 守衛、leaf 作用域）**整段撤除**——Chromium 直排 contenteditable 漢字推進為 0 的渲染缺陷＋WebKit/iPad 行為不一致，逐段繞法不可持續。改為：直排 leaf 內 `.metadata-container` 強制 `horizontal-tb`＝**官方原生橫排樣式原樣呈現（島）**，島作為直排文檔一塊沿塊軸推進——零覆蓋＝零污染。JS 同步清理：`applyMetadataColWidths` 僅餘殘留清掃（0.3.46/47 拆包 span＋列寬 inline 殘留自動還原）；`splitHanRuns`/`metadataObserver` 廢止。實證：直排 leaf 面板 mcWM/keyWM/inpWM 全 horizontal-tb、spanCount 0、row inline 寬清空；截圖＝官方原生面板完整（Properties＋9 鍵名＋Add property 全水平可讀）；門禁 130/0＋build 0。
+- **直排屬性面板重裁定＝橫排島（已裁定）**：直排面板適配全鏈（v0.3.36-0.3.47：key 裁字、值欄直排化、列厚自適應、sideways/mixed 拉鋸、漢字拆包、Observer 守衛、leaf 作用域）**整段撤除**——Chromium 直排 contenteditable 漢字推進為 0 的渲染缺陷＋WebKit/iPad 行為不一致，逐段繞法不可持續。改為：直排 leaf 內 `.metadata-container` 強制 `horizontal-tb`＝**官方原生橫排樣式原樣呈現（島）**，島作為直排文檔一塊沿塊軸推進——零覆蓋＝零污染。JS 同步清理：`applyMetadataColWidths` 僅餘殘留清掃（0.3.46/47 拆包 span＋列寬 inline 殘留自動還原）；`splitHanRuns`/`metadataObserver` 廢止。實證：直排 leaf 面板 mcWM/keyWM/inpWM 全 horizontal-tb、spanCount 0、row inline 寬清空；截圖＝官方原生面板完整（Properties＋9 鍵名＋Add property 全水平可讀）；門禁 130/0＋build 0。
 
 ## 0.3.47
 
@@ -162,7 +162,7 @@
 ## 0.3.46
 
 ### Fixed
-- **值殼漢字直排繞法（footref 同構變體，用戶裁定「給值殼漢字套 inline-block 粒度」）**：病根定讞＝Chromium 直排 mixed 下 contenteditable 長文（`.metadata-input-longtext`）**漢字字形推進為 0——逐字疊印成黑塊**（4 倍 HD 截圖實錘：latin「MarkDown」正常、漢字「语法 超详细教程」全疊；0.3.38「與腳注」h0 同源病）。裸 inline-block span 無效（span 內部字形仍塌，六種組合掃測實錘）——**繞法＝漢字 span 內部自帶 `writing-mode: horizontal-tb`**（字形橫排推進 h21 正常），外層 vertical 容器把 span 當原子盒沿列推進。實作＝main.ts `splitHanRuns()`（逐漢字包 span、拉丁保持原 text 流；非聚焦態處理保護光標；data-li-han-split 防重入）；值殼回 mixed 正確直排。HD 截圖終驗：title 值漢字直立逐字分明、與 author/published/created/tags 排版形態一致。
+- **值殼漢字直排繞法（footref 同構變體，已裁定）**：病根定讞＝Chromium 直排 mixed 下 contenteditable 長文（`.metadata-input-longtext`）**漢字字形推進為 0——逐字疊印成黑塊**（4 倍 HD 截圖實錘：latin「MarkDown」正常、漢字「语法 超详细教程」全疊；0.3.38「與腳注」h0 同源病）。裸 inline-block span 無效（span 內部字形仍塌，六種組合掃測實錘）——**繞法＝漢字 span 內部自帶 `writing-mode: horizontal-tb`**（字形橫排推進 h21 正常），外層 vertical 容器把 span 當原子盒沿列推進。實作＝main.ts `splitHanRuns()`（逐漢字包 span、拉丁保持原 text 流；非聚焦態處理保護光標；data-li-han-split 防重入）；值殼回 mixed 正確直排。HD 截圖終驗：title 值漢字直立逐字分明、與 author/published/created/tags 排版形態一致。
 
 ## 0.3.45
 
@@ -172,7 +172,7 @@
 ## 0.3.44
 
 ### Fixed
-- 屬性面板值方向統一（用戶令）：撤 0.3.42 的 title/description 值殼 `text-orientation: sideways`——整體側躺形態被用戶判讀「變成橫排」，與 author/published/created/tags 的 mixed（漢字直立沿列）不一致。**全部值欄統一 mixed**，排版方式對齊（data-li-prop 標保留供列厚自適應）。
+- 屬性面板值方向統一：撤 0.3.42 的 title/description 值殼 `text-orientation: sideways`——整體側躺形態被用戶判讀「變成橫排」，與 author/published/created/tags 的 mixed（漢字直立沿列）不一致。**全部值欄統一 mixed**，排版方式對齊（data-li-prop 標保留供列厚自適應）。
 
 ## 0.3.43
 
@@ -185,7 +185,7 @@
 ## 0.3.42
 
 ### Changed
-- 屬性面板值方向分欄裁定（用戶令）：**title 與 description 兩欄的值文字單獨順時針旋轉 90°**（`text-orientation: sideways`，字頭朝右），其餘欄位維持 mixed（漢字直立）。實作＝main.ts `applyMetadataColWidths()` 同輪為屬性行打 `data-li-prop="<鍵名>"` 標＋CSS `[data-li-prop="title"]/[data-li-prop="description"]` 值殼 sideways（不動 display——layout 僵死陷阱續守）。HD 4 倍放大實證 title 值「MarkDown语法 超详细教程」整體側躺可讀、author/published/created 等漢字直立不變。
+- 屬性面板值方向分欄裁定：**title 與 description 兩欄的值文字單獨順時針旋轉 90°**（`text-orientation: sideways`，字頭朝右），其餘欄位維持 mixed（漢字直立）。實作＝main.ts `applyMetadataColWidths()` 同輪為屬性行打 `data-li-prop="<鍵名>"` 標＋CSS `[data-li-prop="title"]/[data-li-prop="description"]` 值殼 sideways（不動 display——layout 僵死陷阱續守）。HD 4 倍放大實證 title 值「MarkDown语法 超详细教程」整體側躺可讀、author/published/created 等漢字直立不變。
 
 ## 0.3.41
 
@@ -198,32 +198,32 @@
 ## 0.3.40
 
 ### Added
-- 直排閱讀模式虛擬化 preview-virtualizer（用戶報「閱讀模式加載後面內容延遲非常高」＋方案 A 批准）：病根＝Obsidian 官方閱讀模式漸進渲染（視口附近掛載＋離屏卸載，橫排節點 40-519 波動）在直排 writing-mode 下失效——全文一次掛載（CDP 實錘 4419 節點 vs 橫排 297，真機 CPU4 降速 ~10s 級）。修＝插件端接手：段落幾何快照（步進寬＝下一段 offsetLeft 差，含內部 p/h margin-block 1rem 段距）＋視口緩衝（±2×clientWidth）外真 detach＋同步進寬佔位符＋scroll rAF sweep 插回。實證：活節點 4419→534（-88%）、首屏/重開（leaf 復用 isStale 重裝）/滾動插回三場景全綠、中段視覺無損、CPU4 開檔到可讀 2.0s。陷阱四案在案：①佔位須步進寬（offsetWidth 塌縮 13%）②判定須快照值（動態 offset 隨塌縮漂移）③閱讀態判定須 preview-view 實寬（leaf 常駐隱藏 cm-editor）④官方漸進掛載遲到段須輪詢重採（800ms×15 上限）。
+- 直排閱讀模式虛擬化 preview-virtualizer（方案 A）：病根＝Obsidian 官方閱讀模式漸進渲染（視口附近掛載＋離屏卸載，橫排節點 40-519 波動）在直排 writing-mode 下失效——全文一次掛載（CDP 實錘 4419 節點 vs 橫排 297，真機 CPU4 降速 ~10s 級）。修＝插件端接手：段落幾何快照（步進寬＝下一段 offsetLeft 差，含內部 p/h margin-block 1rem 段距）＋視口緩衝（±2×clientWidth）外真 detach＋同步進寬佔位符＋scroll rAF sweep 插回。實證：活節點 4419→534（-88%）、首屏/重開（leaf 復用 isStale 重裝）/滾動插回三場景全綠、中段視覺無損、CPU4 開檔到可讀 2.0s。陷阱四案在案：①佔位須步進寬（offsetWidth 塌縮 13%）②判定須快照值（動態 offset 隨塌縮漂移）③閱讀態判定須 preview-view 實寬（leaf 常駐隱藏 cm-editor）④官方漸進掛載遲到段須輪詢重採（800ms×15 上限）。
 
 ## 0.3.39
 
 ### Fixed
-- 屬性面板二輪＋值文字旋轉（用戶令）：①「筆記屬性」標題被面板擋——標題 margin-block-start 12→24px＋與首行間 8px；②每列太寬——屬性行 w144→72px（CDP 實錘 9 行 w144 面板 w1388 溢出 leaf 380）；③title/description 等值文字沒有旋轉 90°——值殼 text-orientation mixed→sideways !important（拉丁/漢字全側躺沿列讀，與 URL link 同形態；CDP 實證 editable 值殼純 orientation 注入即生效，同時動 display 會 layout 僵死——陷阱在案）。
+- 屬性面板二輪＋值文字旋轉：①「筆記屬性」標題被面板擋——標題 margin-block-start 12→24px＋與首行間 8px；②每列太寬——屬性行 w144→72px（CDP 實錘 9 行 w144 面板 w1388 溢出 leaf 380）；③title/description 等值文字沒有旋轉 90°——值殼 text-orientation mixed→sideways !important（拉丁/漢字全側躺沿列讀，與 URL link 同形態；CDP 實證 editable 值殼純 orientation 注入即生效，同時動 display 會 layout 僵死——陷阱在案）。
 
 ## 0.3.38
 
 ### Fixed
-- 腳注序號疊字/緊挨（用戶令）：CDP 實錘兩組腳注間 0px（[^1] 底=[^2] 頂同 y）＋inline margin 不參與 CM6 直排推進。修＝cm-footref 三段 display inline-block＋margin-inline 0.25em（inline-block 原子盒讓推進含間距），組間 6px、組內段間 5-10px——序號不再疊字。
+- 腳注序號疊字/緊挨：CDP 實錘兩組腳注間 0px（[^1] 底=[^2] 頂同 y）＋inline margin 不參與 CM6 直排推進。修＝cm-footref 三段 display inline-block＋margin-inline 0.25em（inline-block 原子盒讓推進含間距），組間 6px、組內段間 5-10px——序號不再疊字。
 
 ## 0.3.37
 
 ### Fixed
-- 編輯模式引用區塊邊線對齊閱讀模式（用戶令）：①嵌套層線 y 階梯下移（閱讀態每層塊頂分層線 +0/+22/+45px CDP 定讞）——從「同 y 一條斷線」改為同構三條分層線；②線端內縮 6px→9.6px（閱讀態 ::before left/right 定讞值）；③editor-quote-block 增掛 li-quote-first-2/first-3（每層塊首=level 跳深行）供分層線端內縮取用（含 JS，main.js 哈希變）。
+- 編輯模式引用區塊邊線對齊閱讀模式：①嵌套層線 y 階梯下移（閱讀態每層塊頂分層線 +0/+22/+45px CDP 定讞）——從「同 y 一條斷線」改為同構三條分層線；②線端內縮 6px→9.6px（閱讀態 ::before left/right 定讞值）；③editor-quote-block 增掛 li-quote-first-2/first-3（每層塊首=level 跳深行）供分層線端內縮取用（含 JS，main.js 哈希變）。
 
 ## 0.3.36
 
 ### Fixed
-- 屬性面板直排適配（用戶令）：①鍵名欄 key-input 沿列軸伸長（官方 h56 固定遺留裁字＝第一欄吃字根因）；②值欄直排化 vertical-lr＋overflow auto !important（值未直排＋長值溢出無滾動）；③Properties 標題 margin-block-start 12px 防遮擋；④面板容器 overflow auto＋滾動軸顯式繪製 8px；⑤scrollbar-gutter 前置系列不動，頁面級捲動可達第三行屬性（CDP scrollLeft 314 實證 visible=true）。
+- 屬性面板直排適配：①鍵名欄 key-input 沿列軸伸長（官方 h56 固定遺留裁字＝第一欄吃字根因）；②值欄直排化 vertical-lr＋overflow auto !important（值未直排＋長值溢出無滾動）；③Properties 標題 margin-block-start 12px 防遮擋；④面板容器 overflow auto＋滾動軸顯式繪製 8px；⑤scrollbar-gutter 前置系列不動，頁面級捲動可達第三行屬性（CDP scrollLeft 314 實證 visible=true）。
 
 ## 0.3.35
 
 ### Fixed
-- 三類塊溢出滾動軸（用戶令）：①閱讀態表格 display:block＋max-width 40vw＋overflow auto（原 w1008 撐爆 preview-sizer 1606px——CDP 實錘，現收 410px 塊內滾）；②blockquote 40vw 上限＋塊內滾動；③滾動軸顯式繪製 10px（三類塊兩態＋頁面級——直排下原生軸 2px 物理不可見，前案同源）。
+- 三類塊溢出滾動軸：①閱讀態表格 display:block＋max-width 40vw＋overflow auto（原 w1008 撐爆 preview-sizer 1606px——CDP 實錘，現收 410px 塊內滾）；②blockquote 40vw 上限＋塊內滾動；③滾動軸顯式繪製 10px（三類塊兩態＋頁面級——直排下原生軸 2px 物理不可見，前案同源）。
 
 ## 0.3.34
 
@@ -237,11 +237,11 @@
 
 ## 0.3.32
 
-- 編輯模式列表嵌套線向 lilium 閱讀態看齊（用戶令：向 lilium 自己學習）：CDP 實測 lr 直排下行內圓點中線距 indent 盒頂——ul 行 78px（top 2.09em→4.9em，殘差 0.4/4.6px；2.09em 為 lilith r52 rl 幾何遺留偏上 45px）、ol 行 52px（新增 :has(.cm-formatting-list-ol) 分支 top 3.25em，殘差 0px）。
+- 編輯模式列表嵌套線向 lilium 閱讀態看齊（已裁定）：CDP 實測 lr 直排下行內圓點中線距 indent 盒頂——ul 行 78px（top 2.09em→4.9em，殘差 0.4/4.6px；2.09em 為 lilith r52 rl 幾何遺留偏上 45px）、ol 行 52px（新增 :has(.cm-formatting-list-ol) 分支 top 3.25em，殘差 0px）。
 
 ## 0.3.31
 
-- 代碼塊語言徽章去掉背景框線（用戶令）：background transparent＋border none＋radius 0——純文字徽章（直排 sideways 形態保留）。
+- 代碼塊語言徽章去掉背景框線：background transparent＋border none＋radius 0——純文字徽章（直排 sideways 形態保留）。
 
 ## 0.3.30
 
@@ -249,15 +249,15 @@
 
 ## 0.3.29
 
-- 編輯模式引用區塊重製（用戶令「向 Lilith 學習，加以改進」）：提取 lilith r67/r69/r71b/r75 終態組＋lr 鏡像——①線改背景漸變繪製（::before 退役，列間連續、圓角裁切）②editor-quote-block.ts（99 行 ViewPlugin 提取）掛 li-quote-first/last/span2/3＝跨列同一塊圓角灰底（lr：first 左圓角/last 右圓角）③r75 兩端收 6px④r67 嵌套階梯 lr 化（padding-block-end 21/42px＋塊首雙線層右跨 21/42px 蓋嵌套列）。
+- 編輯模式引用區塊重製（已裁定）：提取 lilith r67/r69/r71b/r75 終態組＋lr 鏡像——①線改背景漸變繪製（::before 退役，列間連續、圓角裁切）②editor-quote-block.ts（99 行 ViewPlugin 提取）掛 li-quote-first/last/span2/3＝跨列同一塊圓角灰底（lr：first 左圓角/last 右圓角）③r75 兩端收 6px④r67 嵌套階梯 lr 化（padding-block-end 21/42px＋塊首雙線層右跨 21/42px 蓋嵌套列）。
 
 ## 0.3.28
 
-- 嵌套參考線上移對準上一層序號（用戶令）：CDP 實測 lr 直排下圓點中線在 ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）偏低 ~22px，改 -0.81em 伸出盒頂；對齊殘差 0.16px。
+- 嵌套參考線上移對準上一層序號：CDP 實測 lr 直排下圓點中線在 ul 盒上方（bulletY 129 vs ulTop 142）——top 0.552em（r52 橫排幾何遺留）偏低 ~22px，改 -0.81em 伸出盒頂；對齊殘差 0.16px。
 
 ## 0.3.27
 
-- 代碼塊語言徽章（code-block-flair）改直排（用戶令，撤 v0.3.24 橫排島）：vertical-lr＋text-orientation sideways（字母旋轉 90° 沿列讀）＋pill 視覺保留；display/書向 !important 對抗官方 inline-block 普通規則壓制。
+- 代碼塊語言徽章（code-block-flair）改直排（撤 v0.3.24 橫排島）：vertical-lr＋text-orientation sideways（字母旋轉 90° 沿列讀）＋pill 視覺保留；display/書向 !important 對抗官方 inline-block 普通規則壓制。
 
 ## 0.3.26
 
@@ -307,7 +307,7 @@
 ## 0.3.19（2026-12-10）
 
 ### 維護
-- 清理源碼註釋／斷言訊息中「用戶裁定」字眼（13 處，src/styles/test）——表述中性化，行為零變更；CHANGELOG 與提案文檔的歷史記載保留。
+- 清理源碼註釋／斷言訊息中「裁定」字眼（13 處，src/styles/test）——表述中性化，行為零變更；CHANGELOG 與提案文檔的歷史記載保留。
 - `.gitignore` 補 `*.zip`（安裝包不入庫）。
 
 ## 0.3.17（2026-12-10）
@@ -316,15 +316,15 @@
 - **五草原文種 auto 直排**：`mongolian` 傳統蒙古文／`manchu` 滿文／`olduyghur` 回鶻文／`xibe` 錫伯文／`phagspa` 八思巴文——偵測到即編輯器自動切 vertical-lr（從左往右直排），切回漢文自動回橫排；零配置。
 - 設置三態：`auto`（預設，跟隨文種）／`off`（全橫排）／`on`（強制直排）。
 - 移植 lilith 直排基建：分批視口＋選區守衛；class 契約沿 lilith（`li-editor-vertical-active`／`li-vert-lr`）——現有直排座標消費端（vertical-anchor／mode-scroll-sync／hover lr 定位）即刻命中。
-- **直排 lr 適配 CSS（僅兩類，用戶裁定）**：折疊指示器（cm-fold 流內懸掛＋箭頭 lr −90°）＋縮進參考線（cm-indent 層級橫線 2.09em）。列表記號懸掛／三態留白對齊延後（未定讞）；**不取分頁閱讀（li-native-page）**——lilium 無此形態。
+- **直排 lr 適配 CSS（僅兩類）**：折疊指示器（cm-fold 流內懸掛＋箭頭 lr −90°）＋縮進參考線（cm-indent 層級橫線 2.09em）。列表記號懸掛／三態留白對齊延後（未定讞）；**不取分頁閱讀（li-native-page）**——lilium 無此形態。
 - rl（從右往左）明確排除本次範圍。
 
 ## 0.3.16
 
 ### 新增
 
-- **編輯器段落高亮／其餘變暗**（整合自 lilith `editor-para-highlight.ts`）：CM6 `Decoration.mark` 包段落文字——游標所在段落完整亮度、其餘段落變暗（`color-mix` 42% 隨主題自適應）；空行分段、僅 docChanged/selectionSet 重建；表格/MathJax/刪除線塊級適配（r78 語義）；三層 try/catch 全降級。**預設開**，設置頁「編輯器段落高亮」開關（用戶裁定）。
-- **捏合縮放字級**（整合自 lilith `editor-pinch-zoom.ts`）：縮的是字級非畫面（CM6 幾何假設保護——CSS zoom 會破 `posAtCoords`）；範圍 0.5–3×；手勢 rAF 合併＋落盤 debounce 300ms（r136 語義）；作用範圍＝編輯＋閱讀兩態（用戶裁定）；另有 zoom-in/out/reset 三條命令（桌面無捏合也可用）。消費點掛 Obsidian 官方 `--font-text-size`（倍率乘官方字級，與用戶字級設置疊加正確），不引入 lilith typeset 體系。
+- **編輯器段落高亮／其餘變暗**（整合自 lilith `editor-para-highlight.ts`）：CM6 `Decoration.mark` 包段落文字——游標所在段落完整亮度、其餘段落變暗（`color-mix` 42% 隨主題自適應）；空行分段、僅 docChanged/selectionSet 重建；表格/MathJax/刪除線塊級適配（r78 語義）；三層 try/catch 全降級。**預設開**，設置頁「編輯器段落高亮」開關（裁定）。
+- **捏合縮放字級**（整合自 lilith `editor-pinch-zoom.ts`）：縮的是字級非畫面（CM6 幾何假設保護——CSS zoom 會破 `posAtCoords`）；範圍 0.5–3×；手勢 rAF 合併＋落盤 debounce 300ms（r136 語義）；作用範圍＝編輯＋閱讀兩態（裁定）；另有 zoom-in/out/reset 三條命令（桌面無捏合也可用）。消費點掛 Obsidian 官方 `--font-text-size`（倍率乘官方字級，與用戶字級設置疊加正確），不引入 lilith typeset 體系。
 
 ### 質量
 
@@ -745,6 +745,14 @@
 
 - **rl 編輯態表頭點擊漂移反轉修（0.3.280 sticky 撤除＋守衛輕點消源）**：既定裁定「點擊表格＝表頭回未點擊位置，不做右緣釘邊」。0.3.280 的 `thead th { position: sticky }` 在 pan 發生時把表頭黏在滾動口右緣＝跑位態本身（把手錨在內容座標＝與 sticky 表頭錯位）。裁定反轉：sticky 整段撤除；橫滾代價改由 editor-scroll-guard「輕點消源」承擔——輕點表格後 500ms 短窗內任一橫向滾動容器（外層 scroller）橫漂 >8px 即回寫點擊前快照（tapAnchorScroll），方向閘 towardEdge 僅撤遠離原點的 caret pan、用戶朝表體滾動放行；touchstart 起手即摘窗＝滑動零誤傷；撤銷後 lastStable 同步重錨（恢復本身不算跳變）。表頭恆在內容座標＝點擊態與未點擊態同位，把手自然對齊。
 - **門禁**：scroll-guard-gate 281 增補 7 斷言（tapAnchorScroll／tapGuardUntil／TAP_WINDOW_MS 500／TAP_DRIFT_PX 8／towardEdge／pointerup 卸載摘除／lastStable 重錨）；全池 140 過 0 失敗；tsc 0 error；build 0 error（17 warnings 存量）。
+
+
+## 0.3.282
+
+### docs
+
+- 表述中性化：CHANGELOG 既有條目中「用戶令／用戶報／用戶裁定」等歸因字眼清除（約 24 處），改以「已裁定／方案 C／實測回報」等中性表述；行為與版本記載零變更。
+- 源碼註釋同步清理（src/main.ts、src/settings.ts、src/vertical/table-row-align.ts 共 4 處）。
 
 
 All notable changes to this project will be documented in this file.
