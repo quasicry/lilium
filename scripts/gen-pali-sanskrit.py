@@ -75,7 +75,7 @@ def main():
  * 梵文對應形式（如 kamma→karman、dhamma→dharma、paññā→prajñā）；查詢巴利詞時
  * 顯示梵文對應可輔助確認詞源與跨語系檢索。
  *
- * 本版依用戶指示改為**全量**：一詞多對應者全部保留，以 " / " 串接（首個為主對應）；
+ * 本版依既定指示改為**全量**：一詞多對應者全部保留，以 " / " 串接（首個為主對應）；
  * 其中 {multi:,} 條為多對應（舊版僅取首個等價詞，故此表詞形亦更完整）。
  * 來源：Digital Pāḷi Dictionary (dpd-db) dpd.txt "Sanskrit:" 欄（{dpd_ver}）。
  * DPD 數據以 ODbL/CC 方式自由發布（dpd-db releases），本表為語言事實映射。

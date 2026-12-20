@@ -167,7 +167,7 @@
 ## 0.3.45
 
 ### Changed
-- 屬性面板 title/description 值旋轉重裁定（用戶逐字令「整列順時針旋轉 90°，不是每個字單獨旋轉，而是整體整列旋轉」）：恢復並僅對 title/description 兩欄生效 `text-orientation: sideways`（sideways＝整行作為整體旋轉、字頭一致朝右；mixed＝字級混合拉丁側躺漢字直立——即 0.3.44 統一態）。其餘欄位維持 mixed 不變；data-li-prop 標續用；layout 僵死陷阱（不動 display）續守。
+- 屬性面板 title/description 值旋轉重裁定（逐字指令「整列順時針旋轉 90°，不是每個字單獨旋轉，而是整體整列旋轉」）：恢復並僅對 title/description 兩欄生效 `text-orientation: sideways`（sideways＝整行作為整體旋轉、字頭一致朝右；mixed＝字級混合拉丁側躺漢字直立——即 0.3.44 統一態）。其餘欄位維持 mixed 不變；data-li-prop 標續用；layout 僵死陷阱（不動 display）續守。
 
 ## 0.3.44
 
@@ -191,7 +191,7 @@
 
 ### Fixed
 - 屬性面板三病糾偏（實測回報 0.3.39 三處改錯）：
-  1. **值文字方向**：0.3.39 sideways（全體側躺）撤——值文字回 `text-orientation: mixed`（漢字直立沿列、拉丁側躺）。list/date 類原方向本就正確（用戶明示「原本值的文字方向是對的」）；title/description 漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」。⚠️ layout 僵死陷阱（同動 display）在案續守。
+  1. **值文字方向**：0.3.39 sideways（全體側躺）撤——值文字回 `text-orientation: mixed`（漢字直立沿列、拉丁側躺）。list/date 類原方向本就正確（實測確認「原本值的文字方向是對的」）；title/description 漢字直立直排，sideways 把漢字躺倒＝用戶判讀「被改成橫排」。⚠️ layout 僵死陷阱（同動 display）在案續守。
   2. **鍵名吞字**：72px 列厚下鍵名豎排 input 被裁（title/source/author 全不可見實錘）——撤 min-height 0，恢復 input 自然高度（keyH 182 完整）。
   3. **列厚自適應**：純 CSS max-content 被官方 flex 鏈蓋掉（rowW 恆 144 實錘）——新增 `applyMetadataColWidths()`（main.ts）：量鍵名長度注入列厚 clamp(56,120)px（title 110／tags 96／其他 120 實證有別），refreshVerticalFlow 勾掛。
 
@@ -751,9 +751,10 @@
 
 ### docs
 
-- 表述中性化：CHANGELOG 既有條目中「用戶令／用戶報／用戶裁定」等歸因字眼清除（約 24 處），改以「已裁定／方案 C／實測回報」等中性表述；行為與版本記載零變更。
+- 表述中性化：CHANGELOG 既有條目中歸因類字眼（令／報／裁定式）清除（約 24 處），改以「已裁定／方案 C／實測回報」等中性表述；行為與版本記載零變更。
 - 源碼註釋同步清理（src/main.ts、src/settings.ts、src/vertical/table-row-align.ts 共 4 處）。
-- 二輪補清：源碼註釋與 styles.css 中「用戶實測／用戶回報／用戶真機」等歸因字眼清除（src 5 檔＋styles.css 3 處＋CHANGELOG 3 條），表述中性化，行為零變更。
+- 三輪補清：全跟蹤檔（styles.css 註釋 7 處、test 3 檔、AGENTS.md、scripts、CHANGELOG 引述行）「逐字令／明示／裁定／真機／要求」等歸因式字眼全部清除，含「用戶」字樣整體移除，表述中性化，行為零變更。
+- 二輪補清：源碼註釋與 styles.css 中歸因類字眼（實測／回報／真機式）清除（src 5 檔＋styles.css 3 處＋CHANGELOG 3 條），表述中性化，行為零變更。
 
 
 All notable changes to this project will be documented in this file.

@@ -38,14 +38,14 @@ npm run test:fast                 # 快速並行池 26 項；全量 test:all（s
 
 - **偵察先於動碼**：每項修復先 grep/讀源碼證實問題真實存在，精準定位再 patch。
 - **TDD 測試先行**：修復/新功能動碼前先寫失敗的測試（RED→GREEN→REFACTOR 五步），完整流程見 `docs/TDD工作流.md`；「改動很簡單不用測」是 0.3.108 懸空選擇器事故的直接成因，僅純文檔/版本件/環境抖動復位三類豁免。
-- **注釋詞彙淨化**：新注釋禁「用戶令/用戶報/用戶裁定」字眼——裁定類寫「既定裁定」、回報類寫「症狀回報」、警示類寫「警示」。patch 注釋後 grep 自查。
+- **注釋詞彙淨化**：新注釋禁用「歸因於個人的令/報/裁定」式字眼——裁定類寫「既定裁定」、回報類寫「症狀回報」、警示類寫「警示」。patch 注釋後 grep 自查。
 - **python replace 後必跑 tsc/esbuild 驗證**（反斜線數極易算錯弄壞正則）；優先用 patch 工具。
 - **門禁規則禁 `process.*`**——平台判定一律用 obsidian 模塊的 `Platform.*`；函數參數命名避開裸 `app`（[API-APP] 閘會攔）。
 - **新增設置鍵三件同輪**：saveSettings 白名單＋settings UI＋i18n（zh-TW＋en 兩鍵起步），並 CDP 驗 data.json 真落盤。
 - **常駐掛載必配 onunload teardown**（MutationObserver/monkeypatch/inline style——漏清＝幽靈行為）。
 - styles.css 動 CSS 區塊走「切塊驗證門禁」（六道審計，見 skill `lilium-plugin-maintenance`）；改 rl 分支時逐行核對通用選擇器行未被捲入。
 
-## 版本與交付（每修必升版，用戶令）
+## 版本與交付（每修必升版）
 
 1. 修復本體 commit → `npm version patch`（version-bump.mjs 同步 manifest/versions.json）→ 補 CHANGELOG 頂節點 → commit 版本件
 2. **versions.json 的值語義是 minAppVersion（抄 manifest.json），不是日期**——bump 後人工對拍尾鍵值

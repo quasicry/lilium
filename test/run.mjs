@@ -592,7 +592,7 @@ test(`r53 subjoinPadForText：與編輯態 fence 檔位表逐檔一致`, () => {
   assert.equal(m.subjoinPadForText(z3), 1.75);
   // 無疊字 → null（不寫 pad 變數）
   assert.equal(m.subjoinPadForText("plain"), null);
-  // 用戶真機案例（Zanabazar 梵咒行，run=3）→ 1.75em（原固定 0.5em 被吃）
+  // 真機案例（Zanabazar 梵咒行，run=3）→ 1.75em（原固定 0.5em 被吃）
   const userCase = "\u{11A00}\u{11A2E}\u{11A0A}\u{11A2E}\u{11A47}\u{11A2D}\u{11A47}\u{11A19}\u{11A47}\u{11A22}\u{11A34}";
   assert.equal(m.subjoinMaxRun(userCase), 3);
   assert.equal(m.subjoinPadForText(userCase), 1.75);

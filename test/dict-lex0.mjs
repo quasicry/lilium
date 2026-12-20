@@ -588,7 +588,7 @@ await test("CBETA 缺字慣例：charDecl 無 mapping 時退回 charProp 組字�
 });
 
 // 詞頭重複防回歸：頂層裸 form（無 type，舊 CBETA/DILA 格式）由 renderHeadword 消費後，
-// renderBody 不得再渲染（06aa502 修 lemma 型；此處補裸 form 型——用戶實測詞頭重複實錘）
+// renderBody 不得再渲染（06aa502 修 lemma 型；此處補裸 form 型——實測詞頭重複實錘）
 await test("hw-dedup: 頂層裸 form 不重複渲染詞頭", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0" type="lex-0">

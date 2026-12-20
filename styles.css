@@ -3424,7 +3424,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   }
 }
 
-/* ── v0.3.30 / 0.3.274：表格直排適配——三鏈架構（用戶裁定，基於 0.3.270 重做）──
+/* ── v0.3.30 / 0.3.274：表格直排適配——三鏈架構（既定裁定，基於 0.3.270 重做）──
    分層契約：表格骨架直排（writing-mode vertical-lr＝行變列、表頭在起始側）；
    拖把手/增行增列按鈕以物理屬性重定位到表格邊上（不在表格內部）；
    拖移互動軸向由 editor-table-cell-nav/drag-vertical JS 層接管。
@@ -3461,7 +3461,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .ma
   background-color: transparent;
 }
 
-/* v0.3.254（用戶裁定）：rl 書向表格鏡像——骨架寫死 vertical-lr＝rl 文檔中
+/* v0.3.254（既定裁定）：rl 書向表格鏡像——骨架寫死 vertical-lr＝rl 文檔中
    表頭落在左側（lr 語義殘留）。rl 下行應從右往左推進＝vertical-rl（表頭
    在右起始側，與 rl 正文列推進方向一致）。閱讀態＋編輯態 widget 同構。 */
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view table,
@@ -3726,7 +3726,7 @@ body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="mar
   height: auto !important;
 }
 
-/* v0.3.264（lilith v3.1.9 方法移植——用戶令「參考 lilith 修法，不能抄毛病」）：
+/* v0.3.264（lilith v3.1.9 方法移植——指令「參考 lilith 修法，不能抄毛病」）：
    ①撤 0.3.257 格內 wrapper/嵌套 CM rl 強制鏡像，回歸 lilith §5 十二輪
    裁定「表格內部保持 lr 不鏡像」（鏡像＝重走十二輪深水區，真機三紅
    ——表頭裁切/跑位疊列/空白列——全是鏡像鏈衍生病；表頭位置已由
@@ -4234,7 +4234,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"] .cm
    static 左錨）區分。「屬性」詞（heading 含指示器）移到屬性面板欄右邊＝
    mc text-align:right 推 inline-block heading 貼欄右緣（meta28 實測 heading
    x924.8＝欄 x848+96-19.2）。
-   v0.3.229（用戶裁定）：mc 欄 96px 偏窄，往右延伸到接近「屬性」詞／標題列
+   v0.3.229（既定裁定）：mc 欄 96px 偏窄，往右延伸到接近「屬性」詞／標題列
    ＝112px（右緣 960 貼標題列，CDP meta44 原型實測 mc x832 w112；兩態同步，
    collapsed 態 0.3.54 的 96px 規則被後出同權重覆蓋）。彈窗錨 right:104px
    保持（mc 右緣未變）。 */
@@ -4282,7 +4282,7 @@ body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[dat
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-container:not(.is-collapsed) .metadata-content .metadata-add-button {
   writing-mode: horizontal-tb !important;
 }
-/* v0.3.228（用戶裁定）：rl 屬性折疊指示器朝左‹——原生 chevron-down（V 尖朝下）
+/* v0.3.228（既定裁定）：rl 屬性折疊指示器朝左‹——原生 chevron-down（V 尖朝下）
    在 rl 屬性欄語義應鏡像為尖朝左（列展開方向反向）。rotate(90deg) 順時針＝尖朝左
    （CDP meta41 實測 ‹ 形）。lr 指示器不動。 */
 body.li-vert-rl .workspace-leaf[data-li-flow="vert"] .workspace-leaf-content[data-type="markdown"] .metadata-properties-heading .collapse-indicator svg.svg-icon {
@@ -4466,7 +4466,7 @@ body.li-editor-vertical-active .cm-content .cm-line:not(.HyperMD-quote) > span:f
 /* —— rl 折疊指示器＋縮進參考線：lr/rl 同值（第一類直排通用）—— */
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-preview-view .heading-collapse-indicator svg.svg-icon,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-preview-view .heading-collapse-indicator svg.svg-icon {
-  /* v0.3.253（用戶裁定）：rl 展開＝尖朝左‹。chevron-down 尖朝下，rotate(90deg)
+  /* v0.3.253（既定裁定）：rl 展開＝尖朝左‹。chevron-down 尖朝下，rotate(90deg)
      順時針＝尖朝左（屬性面板 L4001 同款語義）；舊值 rotate(-90deg)＝尖朝右›
      是 lr 鏡像抄錯。 */
   transform: rotate(90deg) !important;
@@ -4483,7 +4483,7 @@ body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-
 }
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon,
 body.li-editor-vertical-active .workspace-leaf-content[data-type="markdown"].li-vert-rl .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-indicator svg.svg-icon {
-  /* v0.3.253（用戶裁定）：rl 編輯態同語義——展開尖朝左‹（rotate(90deg)） */
+  /* v0.3.253（既定裁定）：rl 編輯態同語義——展開尖朝左‹（rotate(90deg)） */
   transform: rotate(90deg) !important;
 }
 body.li-editor-vertical-active.li-vert-rl .workspace-leaf-content[data-type="markdown"] .markdown-source-view.mod-cm6 .cm-line .cm-fold-indicator .collapse-icon.is-collapsed svg.svg-icon,
